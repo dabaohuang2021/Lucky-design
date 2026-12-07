@@ -1,0 +1,6 @@
+/* Lucky design Element Plus theme build.
+ * The source tree is a local copy of element-plus 2.14.8 theme-chalk/src;
+ * common/var.scss is only a compatibility entry that forwards to
+ * element-plus-lucky-var.scss, the single source of truth for brand Sass vars.
+ */
+@use './element-plus-src/index.scss';

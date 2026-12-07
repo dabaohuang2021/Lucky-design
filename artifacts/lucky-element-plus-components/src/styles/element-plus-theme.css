@@ -1,0 +1,1481 @@
+/* Lucky design × Element Plus theme adapter — v1.1.16-spec
+ * Baseline: Element Plus 2.14.8.
+ * Source of truth: tokens.json; adapter consumes only --lucky-*.
+ * Scope: .lucky-theme. Teleported content must be assigned this class (or an
+ * equivalent theme context) explicitly.
+ */
+.lucky-theme {
+  /* Typography */
+  --el-font-family: var(--lucky-font-family-sans);
+  --el-font-size-base: var(--lucky-font-size-body);
+  --el-font-size-small: var(--lucky-font-size-caption);
+  --el-font-size-large: var(--lucky-font-size-title);
+  --el-font-line-height-primary: var(--lucky-line-height-body);
+  --el-font-weight-primary: var(--lucky-font-weight-body);
+
+  /* Brand ramp: Lucky design owns the five named brand values. */
+  --el-color-primary: var(--lucky-color-brand-primary);
+  --el-color-primary-dark-2: var(--lucky-color-brand-dark);
+  --el-color-primary-light-3: var(--lucky-color-brand-light);
+  --el-color-primary-light-7: var(--lucky-color-brand-lighter);
+  --el-color-primary-light-9: var(--lucky-color-brand-extralight);
+
+  /* Adapter-derived only: needed because Element Plus has a denser ramp. */
+  --el-color-primary-light-5: color-mix(in srgb, var(--lucky-color-brand-primary) 50%, var(--lucky-color-neutral-white));
+  --el-color-primary-light-8: color-mix(in srgb, var(--lucky-color-brand-primary) 16%, var(--lucky-color-neutral-white));
+
+  /* State semantics: map Element Plus's built-in status scale to Lucky design. */
+  --el-color-success: var(--lucky-color-status-success-text);
+  --el-color-success-light-9: var(--lucky-color-status-success-bg);
+  --el-color-success-light-8: var(--lucky-color-status-success-border);
+
+  --el-color-warning: var(--lucky-color-status-warning-text);
+  --el-color-warning-light-9: var(--lucky-color-status-warning-bg);
+  --el-color-warning-light-8: var(--lucky-color-palette-warning-lighter);
+
+  --el-color-danger: var(--lucky-color-status-danger-text);
+  --el-color-danger-light-9: var(--lucky-color-status-danger-bg);
+  --el-color-danger-light-8: var(--lucky-color-palette-danger-lighter);
+  --el-color-error: var(--lucky-color-palette-danger-primary);
+  --el-color-error-light-9: var(--lucky-color-status-danger-bg);
+  --el-color-error-light-8: var(--lucky-color-palette-danger-lighter);
+
+  --el-color-info: var(--lucky-color-status-info-text);
+  --el-color-info-light-9: var(--lucky-color-status-info-bg);
+  --el-color-info-light-8: var(--lucky-color-status-info-border);
+
+  /* Text */
+  --el-text-color-primary: var(--lucky-color-neutral-primary);
+  --el-text-color-regular: var(--lucky-color-neutral-regular);
+  --el-text-color-secondary: var(--lucky-color-neutral-secondary);
+  --el-text-color-placeholder: var(--lucky-color-neutral-placeholder);
+  --el-text-color-disabled: var(--lucky-color-neutral-secondary);
+
+  /* Surfaces and borders */
+  --el-bg-color: var(--lucky-color-neutral-white);
+  --el-bg-color-page: var(--lucky-color-neutral-border-extralight);
+  --el-bg-color-overlay: var(--lucky-color-neutral-white);
+  --el-fill-color-light: var(--lucky-color-neutral-border-extralight);
+  --el-fill-color-lighter: var(--lucky-color-neutral-border-lighter);
+  --el-fill-color-extra-light: var(--lucky-color-neutral-border-extralight);
+  --el-border-color: var(--lucky-border-color-control);
+  --el-border-color-light: var(--lucky-border-color-weak);
+  --el-border-color-lighter: var(--lucky-color-neutral-border-lighter);
+  --el-border-color-extra-light: var(--lucky-color-neutral-border-extralight);
+  --el-border-radius-base: var(--lucky-radius-small);
+  --el-border-radius-small: var(--lucky-radius-small);
+
+  /* Controls: large 40 / standard 32 / compact 28 */
+  --el-component-size-large: var(--lucky-control-height-large);
+  --el-component-size: var(--lucky-control-height-standard);
+  --el-component-size-small: var(--lucky-control-height-compact);
+
+  /* Overlays */
+  --el-dialog-border-radius: var(--lucky-radius-medium);
+  --el-dialog-box-shadow: var(--lucky-effect-shadow-overlay);
+  --el-messagebox-border-radius: var(--lucky-radius-medium);
+  --el-messagebox-box-shadow: var(--lucky-effect-shadow-overlay);
+  --el-popper-border-radius: var(--lucky-radius-medium);
+  --el-popover-border-radius: var(--lucky-radius-medium);
+  --el-notification-radius: var(--lucky-radius-medium);
+  --el-notification-shadow: var(--lucky-effect-shadow-overlay);
+
+  /* Table public variables */
+  --el-table-bg-color: var(--lucky-color-neutral-white);
+  --el-table-tr-bg-color: var(--lucky-color-neutral-white);
+  --el-table-header-bg-color: var(--lucky-color-neutral-border-extralight);
+  --el-table-header-text-color: var(--lucky-color-neutral-primary);
+  --el-table-text-color: var(--lucky-color-neutral-primary);
+  --el-table-border-color: var(--lucky-color-neutral-border-light);
+  --el-table-border: var(--lucky-border-width) solid var(--lucky-border-color-weak);
+  --el-table-current-row-bg-color: var(--lucky-color-brand-extralight);
+  --el-table-row-hover-bg-color: var(--lucky-color-neutral-border-extralight);
+  --el-table-fixed-left-column: var(--lucky-effect-shadow-sticky-left);
+  --el-table-fixed-right-column: var(--lucky-effect-shadow-sticky-right);
+
+  /* Checkbox */
+  --el-checkbox-input-width: var(--lucky-checkbox-size);
+  --el-checkbox-input-height: var(--lucky-checkbox-size);
+  --el-checkbox-border-radius: var(--lucky-radius-checkbox);
+
+  /* Tag */
+  --el-tag-bg-color: var(--lucky-color-status-in-progress-bg);
+  --el-tag-border-color: var(--lucky-color-brand-extralight);
+  --el-tag-border-radius: var(--lucky-radius-small);
+  --el-tag-font-size: var(--lucky-font-size-caption);
+  --el-tag-text-color: var(--lucky-color-status-in-progress-text);
+
+  /* Radio, Pagination, Dialog, Popover, Form, Badge, Empty */
+  --el-radio-input-width: 16px;
+  --el-radio-input-height: 16px;
+  --el-radio-font-size: var(--lucky-font-size-body);
+  --el-pagination-border-radius: var(--lucky-radius-small);
+  --el-pagination-button-width: var(--lucky-control-height-standard);
+  --el-pagination-button-height: var(--lucky-control-height-standard);
+  --el-pagination-button-width-small: var(--lucky-control-height-compact);
+  --el-pagination-button-height-small: var(--lucky-control-height-compact);
+  --el-pagination-button-width-large: var(--lucky-control-height-large);
+  --el-pagination-button-height-large: var(--lucky-control-height-large);
+  --el-dialog-padding-primary: var(--lucky-space-20) var(--lucky-space-24);
+  --el-dialog-title-font-size: var(--lucky-font-size-title);
+  --el-dialog-content-font-size: var(--lucky-font-size-body);
+  --el-popover-padding: var(--lucky-space-16);
+  --el-popover-font-size: var(--lucky-font-size-body);
+  --el-form-label-font-size: var(--lucky-font-size-body);
+  --el-badge-size: var(--lucky-badge-size);
+  --el-badge-radius: var(--lucky-badge-radius);
+}
+
+/*
+ * Controlled adapters. Element Plus 2.14.8 does not expose native variables for
+ * these component dimensions. They stay in this one adapter, never on pages.
+ */
+.lucky-theme .el-tag {
+  height: var(--lucky-status-tag-height);
+  padding-inline: var(--lucky-status-tag-padding-x);
+  font-weight: var(--lucky-font-weight-regular);
+  line-height: var(--lucky-line-height-caption);
+}
+
+/* Multi-select values reuse the neutral solid Tag while keeping ElTag's
+ * built-in remove action and keyboard semantics. */
+.lucky-theme .el-select__wrapper .el-tag {
+  color: var(--lucky-color-status-neutral-text);
+  background: var(--lucky-color-status-neutral-bg);
+  border-color: transparent;
+}
+
+.lucky-theme .el-select__wrapper .el-select__selection.is-near {
+  margin-left: var(--lucky-space-0);
+}
+
+.lucky-theme .el-select__wrapper .el-tag .el-tag__close {
+  color: inherit;
+}
+
+.lucky-theme .el-select__wrapper .el-tag .el-tag__close:hover {
+  color: var(--lucky-color-neutral-regular);
+  background: var(--lucky-color-neutral-border-base);
+}
+
+.lucky-theme .el-button.is-link {
+  color: var(--lucky-color-brand-primary);
+}
+
+.lucky-theme .el-button.is-link:hover {
+  color: var(--lucky-color-brand-dark);
+}
+
+/* Table row overflow action is neutral at rest; hover/focus promotes it. */
+.lucky-theme .el-button.is-link.pattern-operation-more {
+  color: var(--lucky-color-neutral-regular);
+}
+
+.lucky-theme .el-button.is-link.pattern-operation-more:hover,
+.lucky-theme .el-button.is-link.pattern-operation-more:focus-visible {
+  color: var(--lucky-color-brand-primary);
+}
+
+/* Split query button: 60 / 32 segments at the standard 32px control height. */
+.lucky-theme .lucky-split-button {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.lucky-theme .lucky-split-button > .el-button:first-child {
+  min-width: calc(var(--lucky-space-40) + var(--lucky-space-20));
+  margin-right: var(--lucky-space-0);
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.lucky-theme .lucky-split-button > .el-dropdown {
+  display: inline-flex;
+}
+
+.lucky-theme .lucky-split-button > .el-dropdown > .el-button {
+  width: var(--lucky-space-32);
+  height: var(--lucky-control-height-standard);
+  padding: 0;
+  margin-left: var(--lucky-space-0);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.lucky-theme .lucky-split-button > .el-dropdown > .el-button svg {
+  width: var(--lucky-icon-size-sm);
+  height: var(--lucky-icon-size-sm);
+}
+
+.lucky-theme .lucky-split-button__arrow {
+  display: inline-grid;
+  place-items: center;
+  transition: transform var(--lucky-motion-duration-base) var(--lucky-motion-ease-standard);
+}
+
+.lucky-theme .lucky-split-button__arrow.is-open {
+  transform: rotate(180deg);
+}
+
+/* Dropdown menus reuse the branded Select/Tooltip surface and T4 body text. */
+.lucky-theme .el-dropdown__popper {
+  box-shadow: var(--lucky-effect-shadow-popover);
+}
+
+.lucky-theme .el-dropdown-menu {
+  padding: var(--lucky-space-4) 0;
+}
+
+.lucky-theme .el-dropdown-menu__item {
+  min-height: var(--lucky-control-height-standard);
+  padding: 0 var(--lucky-space-16);
+  gap: var(--lucky-space-8);
+  color: var(--lucky-color-neutral-primary);
+  font-size: var(--lucky-font-size-body);
+  line-height: var(--lucky-line-height-body);
+}
+
+.lucky-theme .el-dropdown-menu__item:not(.is-disabled):focus,
+.lucky-theme .el-dropdown-menu__item:not(.is-disabled):hover {
+  color: var(--lucky-color-brand-primary);
+  background: var(--lucky-color-brand-extralight);
+}
+
+.lucky-theme .el-dropdown-menu__item.is-disabled {
+  color: var(--lucky-color-neutral-placeholder);
+}
+
+/* Date range picker uses the standard control shell and T4 typography. */
+.lucky-theme .lucky-date-picker.el-range-editor {
+  height: var(--lucky-control-height-standard);
+  padding-inline: var(--lucky-space-12);
+  border-radius: var(--lucky-radius-small);
+}
+
+.lucky-theme .lucky-date-picker .el-range-input,
+.lucky-theme .lucky-date-picker .el-range-separator {
+  font-size: var(--lucky-font-size-t4);
+  line-height: var(--lucky-line-height-t4);
+}
+
+.lucky-theme .lucky-date-picker .el-range__icon {
+  font-size: var(--lucky-icon-size-sm);
+}
+
+/* Capsule: default is one neutral operation style. Filled content may use a
+ * finite business variant while retaining the same 24px height. */
+.lucky-theme .lucky-capsule.el-button {
+  --lucky-capsule-text: var(--lucky-color-neutral-regular);
+  --lucky-capsule-background: var(--lucky-color-neutral-border-extralight);
+  --lucky-capsule-border: var(--lucky-border-color-control);
+  height: var(--lucky-capsule-height);
+  padding: 0 var(--lucky-capsule-padding-x);
+  color: var(--lucky-capsule-text);
+  font-size: var(--lucky-font-size-caption);
+  line-height: var(--lucky-line-height-caption);
+  background: var(--lucky-capsule-background);
+  border: var(--lucky-border-width) solid var(--lucky-capsule-border);
+  border-radius: var(--lucky-radius-pill);
+}
+
+.lucky-theme .lucky-capsule.el-button:hover {
+  color: var(--lucky-color-brand-primary);
+  border-color: var(--lucky-color-brand-lighter);
+  background: var(--lucky-color-brand-extralight);
+}
+
+.lucky-theme .lucky-capsule--small.el-button {
+  border-radius: var(--lucky-radius-small);
+}
+
+.lucky-theme .lucky-capsule--outline.el-button {
+  --lucky-capsule-background: var(--lucky-color-neutral-white);
+}
+
+.lucky-theme .lucky-capsule--dashed.el-button {
+  --lucky-capsule-background: var(--lucky-color-neutral-white);
+  --lucky-capsule-border: var(--lucky-color-neutral-border-base);
+  padding-inline: var(--lucky-space-8);
+  border-style: dashed;
+}
+
+.lucky-theme .lucky-capsule--success.el-button {
+  --lucky-capsule-text: var(--lucky-color-status-success-deep);
+  --lucky-capsule-border: var(--lucky-color-status-success-border);
+  --lucky-capsule-background: var(--lucky-color-neutral-white);
+}
+
+.lucky-theme .lucky-capsule--warning.el-button {
+  --lucky-capsule-text: var(--lucky-color-status-warning-text);
+  --lucky-capsule-border: var(--lucky-color-palette-warning-lighter);
+  --lucky-capsule-background: var(--lucky-color-status-warning-bg);
+}
+
+.lucky-theme .lucky-capsule--danger.el-button {
+  --lucky-capsule-text: var(--lucky-color-status-danger-text);
+  --lucky-capsule-border: var(--lucky-color-palette-danger-lighter);
+  --lucky-capsule-background: var(--lucky-color-status-danger-bg);
+}
+
+.lucky-theme .lucky-capsule--info.el-button {
+  --lucky-capsule-text: var(--lucky-color-status-info-deep);
+  --lucky-capsule-border: var(--lucky-color-status-info-border);
+  --lucky-capsule-background: var(--lucky-color-status-info-bg);
+}
+
+.lucky-theme .lucky-capsule--pending.el-button {
+  --lucky-capsule-text: var(--lucky-color-status-pending-text);
+  --lucky-capsule-border: var(--lucky-color-palette-purple-lighter);
+  --lucky-capsule-background: var(--lucky-color-status-pending-bg);
+}
+
+.lucky-theme .lucky-capsule--progress.el-button {
+  --lucky-capsule-text: var(--lucky-color-status-in-progress-text);
+  --lucky-capsule-border: var(--lucky-color-brand-lighter);
+  --lucky-capsule-background: var(--lucky-color-status-in-progress-bg);
+}
+
+.lucky-theme .lucky-capsule.el-button > span {
+  gap: var(--lucky-space-4);
+}
+
+/* Status filter group: 32 high, T4 14/22; selected is a brand underline across
+ * the full item, including the count badge. */
+.lucky-theme .lucky-filter-group.el-radio-group {
+  width: 100%;
+  flex-wrap: wrap;
+  gap: var(--lucky-status-filter-gap);
+}
+
+.lucky-theme .lucky-filter-group--divided.el-radio-group {
+  position: relative;
+  padding-bottom: var(--lucky-space-0);
+  border-bottom: var(--lucky-border-width) solid var(--lucky-border-color-weak);
+}
+
+.lucky-theme .lucky-filter-group--divided.lucky-filter-group--full-bleed.el-radio-group {
+  border-bottom: 0;
+}
+
+.lucky-theme
+  .lucky-filter-group--divided.lucky-filter-group--full-bleed.el-radio-group::after {
+  position: absolute;
+  right: calc(var(--lucky-space-16) * -1);
+  bottom: 0;
+  left: calc(var(--lucky-space-16) * -1);
+  height: var(--lucky-border-width);
+  background: var(--lucky-border-color-weak);
+  content: "";
+}
+
+.lucky-theme .lucky-filter-group .el-radio-button__inner {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--lucky-space-8);
+  height: var(--lucky-status-filter-height);
+  padding: 0 var(--lucky-status-filter-padding-x) var(--lucky-space-10);
+  color: var(--lucky-color-neutral-regular);
+  font-size: var(--lucky-font-size-body);
+  font-weight: var(--lucky-font-weight-semibold);
+  line-height: var(--lucky-line-height-body);
+  background: transparent;
+  border: 0;
+  border-radius: var(--lucky-radius-none);
+  outline: 0;
+  box-shadow: none;
+  transition: color var(--lucky-motion-duration-fast) var(--lucky-motion-ease-standard);
+}
+
+.lucky-theme
+  .lucky-filter-group
+  .el-radio-button.is-active
+  .el-radio-button__original-radio:not(:disabled)
+  + .el-radio-button__inner {
+  color: var(--lucky-color-neutral-primary);
+  background: transparent;
+  border-color: transparent;
+  font-weight: var(--lucky-font-weight-semibold);
+  outline: 0;
+  /* Element Plus adds a -1px checked edge for every item after the first. */
+  box-shadow: none;
+}
+
+.lucky-theme .lucky-filter-group .el-radio-button.is-active .el-radio-button__inner::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--lucky-tab-indicator-height);
+  background: var(--lucky-color-brand-primary);
+  content: "";
+}
+
+.lucky-theme .lucky-filter-group .el-radio-button:not(.is-active) .el-radio-button__inner:hover {
+  color: var(--lucky-color-brand-primary);
+}
+
+.lucky-theme .lucky-status-filter__label {
+  display: inline-flex;
+  align-items: center;
+  height: var(--lucky-line-height-body);
+  line-height: var(--lucky-line-height-body);
+}
+
+.lucky-theme .lucky-status-filter__count {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--lucky-status-filter-count-min-width);
+  height: var(--lucky-status-filter-count-height);
+  padding: 0 var(--lucky-status-filter-count-padding-x);
+  color: var(--lucky-color-brand-primary);
+  background: var(--lucky-color-neutral-border-extralight);
+  border-radius: var(--lucky-radius-pill);
+  font-size: var(--lucky-font-size-t5);
+  font-weight: var(--lucky-font-weight-semibold);
+  line-height: var(--lucky-line-height-t5);
+}
+
+.lucky-theme .lucky-filter-group .el-radio-button:first-child .el-radio-button__inner,
+.lucky-theme .lucky-filter-group .el-radio-button:last-child .el-radio-button__inner {
+  border-radius: var(--lucky-radius-none);
+}
+
+/* Status children: only the categories with a deeper state tree expose this
+ * row. The parent divider remains fixed above this compact row. */
+.lucky-theme .lucky-status-filter__children.el-radio-group {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lucky-space-16);
+  margin-top: var(--lucky-space-12);
+}
+
+.lucky-theme .lucky-status-filter__children .el-radio-button {
+  margin: 0;
+}
+
+.lucky-theme .lucky-status-filter__children .el-radio-button__inner {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--lucky-control-height-compact);
+  padding: var(--lucky-space-4) var(--lucky-space-8);
+  color: var(--lucky-color-neutral-primary);
+  background: var(--lucky-color-neutral-border-extralight);
+  border: var(--lucky-border-width) solid transparent;
+  border-radius: var(--lucky-radius-small);
+  box-shadow: none;
+  font-size: var(--lucky-font-size-t5);
+  font-weight: var(--lucky-font-weight-regular);
+  line-height: var(--lucky-line-height-t5);
+  transition:
+    color var(--lucky-motion-duration-fast) var(--lucky-motion-ease-standard),
+    background var(--lucky-motion-duration-fast) var(--lucky-motion-ease-standard);
+}
+
+.lucky-theme
+  .lucky-status-filter__children
+  .el-radio-button.is-active
+  .el-radio-button__original-radio:not(:disabled)
+  + .el-radio-button__inner {
+  color: var(--lucky-color-brand-primary);
+  background: var(--lucky-color-neutral-white);
+  border-color: var(--lucky-color-brand-primary);
+  box-shadow: none;
+}
+
+.lucky-theme
+  .lucky-status-filter__children
+  .el-radio-button:not(.is-active)
+  .el-radio-button__inner:hover {
+  color: var(--lucky-color-brand-primary);
+  background: var(--lucky-color-brand-extralight);
+}
+
+.lucky-theme
+  .lucky-status-filter__children
+  .el-radio-button__original-radio:focus-visible
+  + .el-radio-button__inner {
+  box-shadow: 0 0 0 var(--lucky-space-2) var(--lucky-color-brand-lighter);
+}
+
+.lucky-theme .lucky-status-filter__children .el-radio-button:first-child .el-radio-button__inner,
+.lucky-theme .lucky-status-filter__children .el-radio-button:last-child .el-radio-button__inner {
+  border-radius: var(--lucky-radius-small);
+}
+
+/* Icons: Lucide is the single visual source. Element Plus renders icon props
+ * inside .el-icon, which defaults to fill: currentColor; Lucide is painted with
+ * strokes, so reset fill and keep the 1.75 stroke token. The transform lives
+ * on the wrapper because Element Plus already rotates .el-select__caret. */
+.lucky-theme svg.lucide {
+  stroke-width: var(--lucky-icon-stroke-width);
+}
+
+/* Standard 16px icon + T4 text spacing, including native icon props and slots. */
+.lucky-theme .el-button > span:has(> svg[width="16"]),
+.lucky-theme .el-button > span:has(> .el-icon),
+.lucky-theme .el-dropdown-menu__item:has(> svg[width="16"]),
+.lucky-theme .el-menu-item:has(> svg[width="16"]) {
+  column-gap: var(--lucky-space-8);
+}
+.lucky-theme .el-button > .el-icon + span,
+.lucky-theme .el-button > span + .el-icon {
+  margin-inline-start: var(--lucky-space-8);
+}
+.lucky-theme .el-button > span > .el-icon + span,
+.lucky-theme .el-dropdown-menu__item > .el-icon,
+.lucky-theme .el-menu-item > .el-icon {
+  margin-inline: 0;
+}
+
+.lucky-theme .el-icon > svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--lucky-icon-stroke-width);
+}
+
+.lucky-theme .el-select__caret,
+/* Character counts are auxiliary text, independent of the Info status palette. */
+.lucky-theme .el-input .el-input__count,
+.lucky-theme .el-textarea .el-input__count {
+  color: var(--lucky-color-neutral-regular);
+}
+
+.lucky-theme .el-input.is-exceed .el-input__count,
+.lucky-theme .el-textarea.is-exceed .el-input__count {
+  color: var(--lucky-color-status-danger-text);
+}
+
+.lucky-theme .el-input__icon,
+.lucky-theme .el-dialog__close {
+  color: var(--lucky-color-neutral-secondary);
+}
+
+.lucky-theme .el-select__caret:hover,
+.lucky-theme .el-input__icon:hover,
+.lucky-theme .el-dialog__headerbtn:hover .el-dialog__close {
+  color: var(--lucky-color-brand-primary);
+}
+
+.lucky-theme .el-select__caret > svg {
+  width: var(--lucky-icon-size-sm);
+  height: var(--lucky-icon-size-sm);
+}
+
+.lucky-theme .el-input__icon > svg {
+  width: var(--lucky-icon-size-sm);
+  height: var(--lucky-icon-size-sm);
+}
+
+.lucky-theme .el-dialog__close > svg {
+  width: var(--lucky-icon-size-md);
+  height: var(--lucky-icon-size-md);
+}
+
+.lucky-theme .el-pagination .btn-prev .el-icon,
+.lucky-theme .el-pagination .btn-next .el-icon {
+  color: var(--lucky-color-neutral-regular);
+}
+
+.lucky-theme .el-pagination .btn-prev:hover .el-icon,
+.lucky-theme .el-pagination .btn-next:hover .el-icon {
+  color: var(--lucky-color-brand-primary);
+}
+
+.lucky-theme .el-pagination .btn-prev .el-icon > svg,
+.lucky-theme .el-pagination .btn-next .el-icon > svg {
+  width: var(--lucky-icon-size-sm);
+  height: var(--lucky-icon-size-sm);
+}
+
+/* Empty: Element Plus's illustration is replaced by a single Lucide glyph. */
+.lucky-theme .lucky-empty-icon {
+  width: var(--lucky-space-40);
+  height: var(--lucky-space-40);
+  color: var(--lucky-color-neutral-placeholder);
+  stroke-width: var(--lucky-icon-stroke-width);
+}
+
+/* Element Plus buttons use line-height: 1 by default; Lucky design uses T4/T5. */
+.lucky-theme .el-button {
+  line-height: var(--lucky-line-height-body);
+}
+
+.lucky-theme .el-button--danger:not(.is-text):not(.is-link) {
+  --el-button-text-color: var(--lucky-color-neutral-white);
+  --el-button-bg-color: var(--lucky-color-status-danger-text);
+  --el-button-border-color: var(--lucky-color-status-danger-text);
+  --el-button-hover-text-color: var(--lucky-color-neutral-white);
+  --el-button-hover-bg-color: var(--lucky-color-palette-danger-deep);
+  --el-button-hover-border-color: var(--lucky-color-palette-danger-deep);
+  --el-button-active-text-color: var(--lucky-color-neutral-white);
+  --el-button-active-bg-color: var(--lucky-color-palette-danger-deep);
+  --el-button-active-border-color: var(--lucky-color-palette-danger-deep);
+}
+
+.lucky-theme .el-button--large {
+  line-height: var(--lucky-line-height-title);
+}
+
+.lucky-theme .el-button--small {
+  line-height: var(--lucky-line-height-caption);
+}
+
+/* Element Plus uses input height as its text line-height; restore T3/T4/T5. */
+.lucky-theme
+  .el-input:not(.el-input--large):not(.el-input--small)
+  > .el-input__wrapper {
+  line-height: var(--lucky-line-height-body);
+}
+
+.lucky-theme
+  .el-input:not(.el-input--large):not(.el-input--small)
+  > .el-input__wrapper
+  > .el-input__inner {
+  line-height: var(--lucky-line-height-body);
+}
+
+.lucky-theme .el-input--large > .el-input__wrapper > .el-input__inner {
+  line-height: var(--lucky-line-height-title);
+}
+
+.lucky-theme .el-input--small > .el-input__wrapper > .el-input__inner {
+  line-height: var(--lucky-line-height-caption);
+}
+
+/* Element Plus defaults its standard Select text to 24px; Lucky design T4 is 22px. */
+.lucky-theme
+  .el-select:not(.el-select--large):not(.el-select--small)
+  > .el-select__wrapper {
+  line-height: var(--lucky-line-height-body);
+  padding-inline: var(--lucky-space-8);
+}
+
+/* Select uses its neutral hover border while open or focused. */
+.lucky-theme .el-select .el-select__wrapper.is-focused:not(.is-disabled) {
+  box-shadow: 0 0 0 var(--lucky-border-width) var(--el-border-color-hover) inset;
+}
+
+.lucky-theme .el-select__placeholder {
+  color: var(--lucky-color-neutral-primary);
+}
+
+.lucky-theme .el-select__placeholder.is-transparent {
+  color: var(--lucky-color-neutral-placeholder);
+}
+
+.lucky-theme .el-table__header th.el-table__cell {
+  height: var(--lucky-table-header-height);
+  padding-block: 0;
+  color: var(--lucky-color-neutral-regular);
+  font-weight: var(--lucky-font-weight-regular);
+}
+
+.lucky-theme .lucky-table .el-table__header th.el-table__cell:not(:last-child)::after {
+  position: absolute;
+  top: var(--lucky-space-0);
+  right: calc(var(--lucky-border-width) * -1);
+  bottom: var(--lucky-space-0);
+  z-index: calc(var(--lucky-z-fixed-column) + 1);
+  width: calc(var(--lucky-border-width) * 2);
+  background: var(--lucky-color-brand-primary);
+  opacity: 0;
+  pointer-events: none;
+  content: "";
+  transition: opacity var(--lucky-motion-duration-fast) var(--lucky-motion-ease-standard);
+}
+
+.lucky-theme .lucky-table .el-table__header th.el-table__cell:not(:last-child):hover::after {
+  opacity: 1;
+}
+
+.lucky-theme .el-table__body td.el-table__cell {
+  height: auto;
+  padding-block: var(--lucky-table-cell-padding-block);
+  border-bottom: var(--lucky-border-width) solid var(--lucky-border-color-weak);
+}
+
+.lucky-theme .el-table__body tr.el-table__row > td.el-table__cell {
+  height: var(--lucky-table-row-height-single-line-reference);
+}
+
+/* Fixed columns are opaque and always sit above the scrolling middle region.
+ * Element Plus paints the sticky boundary itself; adding another cell-wide
+ * shadow would darken the inner edges and make the middle look elevated. */
+.lucky-theme .lucky-table .el-table__header th.el-table-fixed-column--left,
+.lucky-theme .lucky-table .el-table__header th.el-table-fixed-column--right {
+  z-index: calc(var(--el-table-index) + 2);
+  background-color: var(--el-table-header-bg-color);
+}
+
+.lucky-theme .lucky-table .el-table__body td.el-table-fixed-column--left,
+.lucky-theme .lucky-table .el-table__body td.el-table-fixed-column--right {
+  z-index: calc(var(--el-table-index) + 2);
+  background-color: var(--el-table-tr-bg-color);
+}
+
+.lucky-theme .lucky-table .el-table__body tr:hover > td.el-table-fixed-column--left,
+.lucky-theme .lucky-table .el-table__body tr:hover > td.el-table-fixed-column--right {
+  background-color: var(--el-table-row-hover-bg-color);
+}
+
+.lucky-theme .lucky-table .el-table__body tr.current-row > td.el-table-fixed-column--left,
+.lucky-theme .lucky-table .el-table__body tr.current-row > td.el-table-fixed-column--right {
+  background-color: var(--el-table-current-row-bg-color);
+}
+
+.lucky-theme .lucky-table .el-table__body tr.current-row:hover > td.el-table__cell,
+.lucky-theme .lucky-table .el-table__body tr.current-row.hover-row > td.el-table__cell {
+  background-color: var(--el-table-current-row-bg-color);
+}
+
+/* Border mode enables native column resizing; the product baseline keeps
+ * horizontal separators only, so vertical rules stay visually absent. */
+.lucky-theme .lucky-table.el-table--border .el-table__cell {
+  border-right: none;
+}
+
+.lucky-theme .lucky-table.el-table--border::after,
+.lucky-theme .lucky-table .el-table__border-left-patch {
+  display: none;
+}
+
+/* Lucky design tabs: page, secondary content and document-header variants. */
+.lucky-theme .lucky-tabs .el-tabs__header {
+  margin-bottom: var(--lucky-space-16);
+}
+
+.lucky-theme .lucky-tabs .el-tabs__item {
+  padding-inline: var(--lucky-space-20);
+  padding-bottom: var(--lucky-space-8);
+  font-weight: var(--lucky-font-weight-regular);
+}
+
+.lucky-theme .lucky-tabs--primary .el-tabs__item {
+  height: var(--lucky-control-height-large);
+  font-size: var(--lucky-font-size-display);
+  line-height: var(--lucky-line-height-display);
+  font-weight: var(--lucky-font-weight-display);
+}
+
+.lucky-theme .lucky-tabs--secondary .el-tabs__item,
+.lucky-theme .lucky-tabs--document .el-tabs__item {
+  height: var(--lucky-secondary-tab-height);
+  padding-bottom: var(--lucky-space-6);
+  font-size: var(--lucky-font-size-body);
+  line-height: var(--lucky-line-height-body);
+}
+
+.lucky-theme .lucky-tabs--secondary .el-tabs__item.is-active,
+.lucky-theme .lucky-tabs--document .el-tabs__item.is-active {
+  font-weight: var(--lucky-font-weight-h7);
+}
+
+.lucky-theme .lucky-tabs .el-tabs__item:focus-visible {
+  outline: 2px solid var(--lucky-color-brand-lighter);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.lucky-theme .lucky-tabs .el-tabs__active-bar {
+  display: none;
+}
+
+/* Lucky design marks the active Tab with a 3px brand rule spanning the label,
+ * excluding the item's horizontal padding. */
+.lucky-theme .lucky-tabs .el-tabs__item {
+  position: relative;
+}
+
+.lucky-theme
+  .lucky-tabs
+  .el-tabs__nav
+  > .el-tabs__active-bar
+  + .el-tabs__item {
+  padding-left: 0;
+}
+
+.lucky-theme .lucky-tabs .el-tabs__item.is-active {
+  color: var(--lucky-color-neutral-primary);
+}
+
+.lucky-theme .lucky-tabs .el-tabs__item.is-active::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--lucky-space-20);
+  bottom: 0;
+  height: var(--lucky-tab-indicator-height);
+  background: var(--lucky-color-brand-primary);
+}
+
+.lucky-theme
+  .lucky-tabs
+  .el-tabs__nav
+  > .el-tabs__active-bar
+  + .el-tabs__item.is-active::after {
+  left: 0;
+}
+
+.lucky-theme .lucky-tabs .el-tabs__item:last-child {
+  padding-right: var(--lucky-space-20);
+}
+
+.lucky-theme .lucky-tabs .el-tabs__nav-wrap::after {
+  height: var(--lucky-border-width);
+  background-color: var(--lucky-border-color-weak);
+}
+
+/* Tag status palette: solid / outline are Lucky design semantics, not ElTag effects. */
+.lucky-theme .lucky-tag--solid.el-tag {
+  background: var(--lucky-tag-bg);
+  border-color: transparent;
+  color: var(--lucky-tag-text);
+}
+
+.lucky-theme .lucky-tag--outline.el-tag {
+  background: var(--lucky-color-neutral-white);
+  border-color: var(--lucky-tag-border);
+  color: var(--lucky-tag-text);
+}
+
+.lucky-theme .lucky-tag--success {
+  --lucky-tag-text: var(--lucky-color-status-success-deep);
+  --lucky-tag-bg: var(--lucky-color-status-success-bg);
+  --lucky-tag-border: var(--lucky-color-status-success-border);
+}
+
+.lucky-theme .lucky-tag--warning {
+  --lucky-tag-text: var(--lucky-color-status-warning-text);
+  --lucky-tag-bg: var(--lucky-color-status-warning-bg);
+  --lucky-tag-border: var(--lucky-color-palette-warning-lighter);
+}
+
+.lucky-theme .lucky-tag--danger {
+  --lucky-tag-text: var(--lucky-color-status-danger-text);
+  --lucky-tag-bg: var(--lucky-color-status-danger-bg);
+  --lucky-tag-border: var(--lucky-color-palette-danger-lighter);
+}
+
+.lucky-theme .lucky-tag--info {
+  --lucky-tag-text: var(--lucky-color-status-info-deep);
+  --lucky-tag-bg: var(--lucky-color-status-info-bg);
+  --lucky-tag-border: var(--lucky-color-status-info-border);
+}
+
+.lucky-theme .lucky-tag--pending {
+  --lucky-tag-text: var(--lucky-color-status-pending-text);
+  --lucky-tag-bg: var(--lucky-color-status-pending-bg);
+  --lucky-tag-border: var(--lucky-color-palette-purple-lighter);
+}
+
+.lucky-theme .lucky-tag--neutral {
+  --lucky-tag-text: var(--lucky-color-status-neutral-text);
+  --lucky-tag-bg: var(--lucky-color-status-neutral-bg);
+  --lucky-tag-border: var(--lucky-color-neutral-border-base);
+}
+
+.lucky-theme .lucky-tag--progress {
+  --lucky-tag-text: var(--lucky-color-status-in-progress-text);
+  --lucky-tag-bg: var(--lucky-color-status-in-progress-bg);
+  --lucky-tag-border: var(--lucky-color-brand-lighter);
+}
+
+.lucky-theme .el-select__popper.lucky-theme {
+  box-shadow: var(--lucky-effect-shadow-popover);
+}
+
+
+/* Form: T4 labels; validation is T5/danger. */
+.lucky-theme .el-form-item__label {
+  font-size: var(--lucky-font-size-body);
+  line-height: var(--lucky-line-height-body);
+  font-weight: var(--lucky-font-weight-body);
+}
+
+.lucky-theme .el-form-item {
+  margin-bottom: var(--lucky-space-8);
+}
+
+/* Horizontal labels align to the 32px control; keep label-top forms unchanged. */
+.lucky-theme .el-form-item:not(.el-form-item--label-top) > .el-form-item__label {
+  align-items: center;
+  height: var(--el-component-size);
+}
+
+.lucky-theme .el-form-item.is-required .el-form-item__label::before {
+  margin-right: var(--lucky-space-4);
+}
+
+.lucky-theme .el-form-item__error {
+  position: static;
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  padding-top: var(--lucky-space-4);
+  color: var(--el-color-error);
+  font-size: var(--lucky-font-size-caption);
+  line-height: var(--lucky-line-height-caption);
+}
+
+/* Errors participate in layout; the next field keeps the standard 8px gap. */
+.lucky-theme .el-form-item.is-error {
+  --el-color-danger: var(--el-color-error);
+  margin-bottom: var(--lucky-space-8);
+}
+
+/* Radio: native radio dimensions are fixed at 16 × 16 in this theme. */
+.lucky-theme .el-radio__inner {
+  width: var(--lucky-checkbox-size);
+  height: var(--lucky-checkbox-size);
+}
+
+.lucky-theme .el-radio__input.is-checked .el-radio__inner::after {
+  width: 4px;
+  height: 4px;
+  background: var(--lucky-color-neutral-white);
+}
+
+.lucky-theme .el-radio__label {
+  padding-left: var(--lucky-space-8);
+  font-size: var(--lucky-font-size-body);
+  line-height: var(--lucky-line-height-body);
+  font-weight: var(--lucky-font-weight-body);
+}
+
+/* Switch: 40 × 20 core, r10, circular thumb. */
+.lucky-theme .el-switch {
+  min-height: var(--lucky-control-height-standard);
+  font-size: var(--lucky-font-size-body);
+  line-height: var(--lucky-line-height-body);
+}
+
+.lucky-theme .el-switch__core {
+  min-width: 40px;
+  height: 20px;
+  border-radius: var(--lucky-radius-pill);
+}
+
+.lucky-theme .el-switch__core .el-switch__action {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--lucky-radius-pill);
+}
+
+.lucky-theme .el-switch__label {
+  font-size: var(--lucky-font-size-body);
+  line-height: var(--lucky-line-height-body);
+  font-weight: var(--lucky-font-weight-body);
+}
+
+.lucky-theme .el-switch__label * {
+  font-size: var(--lucky-font-size-body);
+  line-height: var(--lucky-line-height-body);
+}
+
+/* Pagination: 32 / 28 / 40 map to standard / compact / large. */
+.lucky-theme .el-pagination {
+  align-items: center;
+  font-size: var(--lucky-font-size-body);
+  line-height: var(--lucky-line-height-body);
+}
+
+.lucky-theme .el-pagination button,
+.lucky-theme .el-pager li {
+  border-radius: var(--lucky-radius-small);
+  font-size: var(--lucky-font-size-body);
+  line-height: var(--lucky-line-height-body);
+}
+
+.lucky-theme .el-pagination__total {
+  margin-right: var(--lucky-space-8);
+}
+
+.lucky-theme .el-pagination__sizes {
+  margin-left: var(--lucky-space-0);
+}
+
+.lucky-theme .el-pagination__sizes .el-select {
+  width: calc(var(--lucky-space-40) * 3);
+}
+
+.lucky-theme .el-pagination__sizes .el-select__wrapper {
+  padding-inline: var(--lucky-space-8);
+  border-radius: var(--lucky-radius-small);
+}
+
+.lucky-theme .el-pagination .btn-prev {
+  margin-left: var(--lucky-space-16);
+}
+
+.lucky-theme .el-pagination .el-pager,
+.lucky-theme .el-pagination .btn-next {
+  margin-left: var(--lucky-space-4);
+}
+
+.lucky-theme .el-pagination .el-pager li + li {
+  margin-left: var(--lucky-space-4);
+}
+
+/* Lucky design current page: brand solid square, white numeral. */
+.lucky-theme .el-pagination .el-pager li.is-active {
+  color: var(--lucky-color-neutral-white);
+  background: var(--lucky-color-brand-primary);
+}
+
+.lucky-theme .el-pagination--small button,
+.lucky-theme .el-pagination--small .el-pager li {
+  font-size: var(--lucky-font-size-caption);
+  line-height: var(--lucky-line-height-caption);
+}
+
+.lucky-theme .el-pagination--large button,
+.lucky-theme .el-pagination--large .el-pager li {
+  font-size: var(--lucky-font-size-title);
+  line-height: var(--lucky-line-height-title);
+}
+
+/* Dialog: overlay surface, 20/24 padding, H6 title and T4 body. */
+.lucky-theme .el-dialog {
+  padding: var(--lucky-space-20) var(--lucky-space-24);
+  border: var(--lucky-border-width) solid var(--lucky-border-color-control);
+  border-radius: var(--lucky-radius-medium);
+  box-shadow: var(--lucky-effect-shadow-overlay);
+}
+
+.lucky-theme .el-dialog__header {
+  padding: 0 0 var(--lucky-space-16);
+}
+
+.lucky-theme .el-dialog__title {
+  color: var(--lucky-color-neutral-primary);
+  font-size: var(--lucky-font-size-title);
+  line-height: var(--lucky-line-height-title);
+  font-weight: var(--lucky-font-weight-semibold);
+}
+
+/* Element Plus defaults the dialog close icon to --el-color-info. Treat it as
+ * a neutral icon action: regular at rest, primary on hover/focus. */
+.lucky-theme .el-dialog__headerbtn .el-dialog__close {
+  color: var(--lucky-color-neutral-secondary);
+  font-size: var(--lucky-icon-size-md);
+  transition: color var(--lucky-motion-duration-fast) var(--lucky-motion-ease-standard);
+}
+
+.lucky-theme .el-dialog__headerbtn:hover .el-dialog__close,
+.lucky-theme .el-dialog__headerbtn:focus-visible .el-dialog__close {
+  color: var(--lucky-color-brand-primary);
+}
+
+.lucky-theme .el-dialog__headerbtn:focus-visible {
+  border-radius: var(--lucky-radius-small);
+  outline: 2px solid var(--lucky-color-brand-lighter);
+  outline-offset: -2px;
+}
+
+.lucky-theme .el-dialog__body {
+  color: var(--lucky-color-neutral-primary);
+  font-size: var(--lucky-font-size-body);
+  line-height: var(--lucky-line-height-body);
+}
+
+.lucky-theme .el-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--lucky-space-16);
+  padding: var(--lucky-space-20) 0 0;
+}
+
+.lucky-theme .el-dialog__footer .el-button + .el-button {
+  margin-left: 0;
+}
+
+/* Compact inline form dialog, measured from the naming-condition-group frame. */
+.lucky-theme .el-dialog.lucky-dialog--inline-form {
+  width: 480px;
+  max-width: calc(100vw - var(--lucky-space-32));
+  height: 154px;
+  padding: 0;
+}
+
+.lucky-theme .el-dialog.pattern-query-settings-dialog {
+  width: 520px;
+  max-width: calc(100vw - var(--lucky-space-32));
+  height: 298px;
+  padding: 0;
+}
+
+.lucky-theme .pattern-query-settings-dialog .el-dialog__header {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 56px;
+  padding: var(--lucky-space-16) var(--lucky-space-24);
+  margin-right: 0;
+}
+
+.lucky-theme .pattern-query-settings-dialog .el-dialog__headerbtn {
+  top: var(--lucky-space-20);
+  right: var(--lucky-space-24);
+  width: var(--lucky-icon-size-md);
+  height: var(--lucky-icon-size-md);
+}
+
+.lucky-theme .pattern-query-settings-dialog .el-dialog__body {
+  box-sizing: border-box;
+  height: calc(var(--lucky-space-64) * 2 + var(--lucky-space-48));
+  padding: var(--lucky-space-0) var(--lucky-space-24);
+}
+
+.lucky-theme .pattern-query-settings-dialog .el-dialog__footer {
+  box-sizing: border-box;
+  height: 66px;
+  padding: 17px var(--lucky-space-24);
+}
+
+.lucky-theme .lucky-dialog--inline-form .el-dialog__header {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 56px;
+  padding: 16px;
+  margin-right: 0;
+}
+
+.lucky-theme .lucky-dialog--inline-form .el-dialog__headerbtn {
+  top: 20px;
+  right: 16px;
+  width: var(--lucky-icon-size-md);
+  height: var(--lucky-icon-size-md);
+}
+
+.lucky-theme .lucky-dialog--inline-form .el-dialog__body {
+  height: 32px;
+  padding: 0 16px;
+}
+
+.lucky-theme .lucky-dialog--inline-form .el-dialog__footer {
+  height: 66px;
+  padding: 17px 16px;
+}
+
+/* Badge: Element Plus applies badge-class to the content node itself. */
+.lucky-theme .el-badge__content.lucky-badge--large,
+.lucky-theme .el-badge__content.lucky-badge--small {
+  color: var(--lucky-color-neutral-white);
+  background-color: var(--lucky-color-palette-danger-primary);
+  font-size: var(--lucky-font-size-t5);
+  font-weight: var(--lucky-font-weight-regular);
+}
+
+.lucky-theme .el-badge__content.lucky-badge--large {
+  width: auto;
+  height: var(--lucky-badge-size);
+  min-width: var(--lucky-badge-size);
+  min-height: var(--lucky-badge-size);
+  padding: 0 var(--lucky-space-4);
+  border-radius: var(--lucky-radius-badge-large);
+}
+
+.lucky-theme .el-badge__content.lucky-badge--small {
+  height: var(--lucky-badge-size);
+  min-height: var(--lucky-badge-size);
+  border-radius: var(--lucky-radius-badge-small);
+}
+
+.lucky-theme .el-badge__content.is-fixed:not(.is-dot) {
+  top: 0;
+  right: 0;
+  transform: translate(50%, -50%);
+}
+
+/* Empty: compact neutral placeholder. */
+.lucky-theme .el-empty {
+  padding: var(--lucky-space-24) var(--lucky-space-32);
+}
+
+.lucky-theme .el-empty__image {
+  width: 96px;
+  opacity: var(--lucky-opacity-muted);
+}
+
+.lucky-theme .el-empty__description p {
+  margin: 0;
+  color: var(--lucky-color-neutral-regular);
+  font-size: var(--lucky-font-size-body);
+  line-height: var(--lucky-line-height-body);
+  font-weight: var(--lucky-font-weight-body);
+}
+
+/* Teleported overlays always use popover shadow and overlay typography. */
+.lucky-theme.el-popper,
+.lucky-theme .el-popper {
+  border-radius: var(--lucky-radius-medium);
+  box-shadow: var(--lucky-effect-shadow-popover);
+  font-size: var(--lucky-font-size-body);
+  line-height: var(--lucky-line-height-body);
+}
+
+.lucky-theme .el-popover,
+.lucky-theme.el-popover {
+  padding: var(--lucky-space-16);
+  border-radius: var(--lucky-radius-medium);
+}
+
+.lucky-theme .el-popover__title,
+.lucky-theme.el-popover .el-popover__title {
+  color: var(--lucky-color-neutral-primary);
+  font-size: var(--lucky-font-size-title);
+  line-height: var(--lucky-line-height-title);
+  font-weight: var(--lucky-font-weight-title);
+}
+
+.lucky-theme .el-tooltip__popper,
+.lucky-theme .el-popover,
+.lucky-theme.el-tooltip__popper,
+.lucky-theme.el-popover {
+  color: var(--lucky-color-neutral-primary);
+  font-size: var(--lucky-font-size-body);
+  line-height: var(--lucky-line-height-body);
+}
+
+.lucky-theme.el-overlay {
+  background-color: rgba(0, 0, 0, var(--lucky-opacity-overlay));
+}
+
+/* Anchor directional shadows to the actual fixed-column boundary, not the
+ * native ten-pixel helper strip outside it. */
+.lucky-theme .lucky-table .el-table-fixed-column--left.is-last-column::before {
+  width: var(--lucky-border-width);
+  right: 0;
+}
+.lucky-theme .lucky-table .el-table-fixed-column--right.is-first-column::before {
+  width: var(--lucky-border-width);
+  left: 0;
+}
+
+/* Product navigation: 原始即时设计稿 / 导航菜单 0:15719.
+ * Preserve the 56px rail, 192x32 brand slot, 40px brand gap and 24px item gap.
+ * Element Plus owns submenus, keyboard navigation and selection; overflow joins 更多设置. */
+.lucky-product-navigation {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--lucky-space-40);
+  min-width: 0;
+  height: var(--lucky-space-56);
+  padding-inline: var(--lucky-space-16);
+  background: var(--lucky-color-neutral-white);
+  box-shadow: var(--lucky-effect-shadow-navigation);
+
+  color: var(--lucky-color-neutral-primary);
+  font-family: var(--lucky-font-family-sans);
+}
+.lucky-product-navigation__brand { display: flex; flex: 0 0 192px; align-items: center; gap: var(--lucky-space-8); height: var(--lucky-space-32); }
+.lucky-product-navigation__brand img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+
+.lucky-product-navigation__menu.el-menu--horizontal {
+  --el-menu-horizontal-height: var(--lucky-space-56);
+  --el-menu-item-height: var(--lucky-control-height-standard);
+  --el-menu-hover-bg-color: var(--lucky-color-brand-extralight);
+  --el-menu-text-color: var(--lucky-color-neutral-primary);
+  --el-menu-active-color: var(--lucky-color-brand-primary);
+  flex: 1;
+  min-width: 0;
+  gap: var(--lucky-space-24);
+  border-bottom: 0;
+}
+.lucky-product-navigation__menu.el-menu--horizontal > .el-menu-item,
+.lucky-product-navigation__menu.el-menu--horizontal > .el-sub-menu > .el-sub-menu__title {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  padding: 3px var(--lucky-space-8) 0;
+  font-size: var(--lucky-font-size-body);
+  line-height: var(--lucky-line-height-body);
+  border-bottom-width: 3px;
+}
+.lucky-product-navigation__menu.el-menu--horizontal > .el-sub-menu > .el-sub-menu__title { display: flex; gap: var(--lucky-space-8); }
+.lucky-product-navigation__menu.el-menu--horizontal > .el-sub-menu > .el-sub-menu__title .el-sub-menu__icon-arrow { position: static; width: var(--lucky-icon-size-md); height: var(--lucky-icon-size-md); margin: 0; color: var(--lucky-color-neutral-regular); }
+.lucky-product-navigation__menu > .is-emphasized,
+.lucky-product-navigation__menu > .el-sub-menu.is-emphasized > .el-sub-menu__title,
+.lucky-product-navigation__menu > .el-menu-item.is-active,
+.lucky-product-navigation__menu > .el-sub-menu.is-active > .el-sub-menu__title { font-weight: var(--lucky-font-weight-semibold); }
+.lucky-product-navigation__menu.el-menu--horizontal > .el-menu-item:not(.is-disabled):focus:not(:hover) { background-color: transparent; }
+.lucky-product-navigation__menu.el-menu--horizontal > .el-menu-item:focus-visible,
+.lucky-product-navigation__menu.el-menu--horizontal > .el-sub-menu:focus-visible { outline: var(--lucky-border-width) solid var(--lucky-color-brand-primary); outline-offset: calc(var(--lucky-border-width) * -2); }
+.lucky-product-navigation__account { flex-shrink: 0; }
+.lucky-product-navigation__account-trigger.el-button { height: 36px; padding: 0; color: var(--lucky-color-neutral-primary); font-weight: var(--lucky-font-weight-body); }
+.lucky-product-navigation__account-trigger.el-button:focus:not(:focus-visible),
+.lucky-product-navigation__account-trigger.el-button:hover { background: transparent; }
+.lucky-product-navigation__account-trigger.el-button svg { color: var(--lucky-color-neutral-regular); }
+.lucky-product-navigation__account-trigger.el-button > span { gap: var(--lucky-space-8); }
+.lucky-product-navigation__avatar { display: inline-grid; place-items: center; width: var(--lucky-space-32); height: var(--lucky-space-32); border-radius: var(--lucky-radius-pill); background: var(--lucky-color-palette-danger-light); color: var(--lucky-color-neutral-white); font-size: var(--lucky-font-size-caption); }
+.lucky-account-popper.el-dropdown__popper { overflow: hidden; }
+.lucky-account-popper .lucky-account-menu.el-dropdown-menu { width: 280px; padding: var(--lucky-space-0); }
+.lucky-account-menu__profile { display: flex; align-items: center; gap: var(--lucky-space-12); min-height: 100px; padding: var(--lucky-space-16); background: var(--lucky-color-brand-extralight); list-style: none; }
+.lucky-account-menu__avatar { display: inline-grid; flex: 0 0 var(--lucky-space-40); place-items: center; width: var(--lucky-space-40); height: var(--lucky-space-40); border-radius: var(--lucky-radius-small); background: var(--lucky-color-brand-primary); color: var(--lucky-color-neutral-white); font-size: var(--lucky-font-size-caption); font-weight: var(--lucky-font-weight-semibold); }
+.lucky-account-menu__profile-copy { display: grid; min-width: 0; }
+.lucky-account-menu__profile-copy strong { overflow: hidden; color: var(--lucky-color-neutral-primary); font-size: var(--lucky-font-size-title); line-height: var(--lucky-line-height-title); font-weight: var(--lucky-font-weight-title); text-overflow: ellipsis; white-space: nowrap; }
+.lucky-account-menu__profile-copy small { overflow: hidden; color: var(--lucky-color-neutral-regular); font-size: var(--lucky-font-size-caption); line-height: var(--lucky-line-height-caption); text-overflow: ellipsis; white-space: nowrap; }
+.lucky-account-popper .lucky-account-menu .el-dropdown-menu__item { min-height: var(--lucky-control-height-large); padding-inline: var(--lucky-space-16); }
+.lucky-account-popper .lucky-account-menu__settings { justify-content: space-between; }
+.lucky-account-menu__complete { display: inline-flex; align-items: center; gap: var(--lucky-space-4); color: var(--lucky-color-brand-primary); }
+.lucky-account-menu__divider { margin: var(--lucky-space-8) var(--lucky-space-16) var(--lucky-space-0); border-top: var(--lucky-border-width) solid var(--lucky-border-color-weak); list-style: none; }
+/* The popper owns the effect; native Menu must not draw a second shadow. */
+.lucky-product-navigation-popper .el-menu--popup { box-shadow: none; }
+.lucky-product-navigation-popper .el-menu { --el-menu-horizontal-sub-item-height: var(--lucky-control-height-standard); --el-menu-sub-item-height: var(--lucky-control-height-standard); --el-menu-item-height: var(--lucky-control-height-standard); --el-menu-text-color: var(--lucky-color-neutral-primary); --el-menu-active-color: var(--lucky-color-brand-primary); --el-menu-hover-bg-color: var(--lucky-color-brand-extralight); }
+.lucky-product-navigation-popper .el-menu .el-menu-item,
+.lucky-product-navigation-popper .el-menu .el-sub-menu__title { font-size: var(--lucky-font-size-body); padding-inline: var(--lucky-space-16); }
+
+.lucky-product-navigation__account-name { white-space: nowrap; }
+.lucky-product-navigation__measure {
+  position: fixed;
+  top: -1000px;
+  left: 0;
+  display: flex;
+  gap: var(--lucky-space-24);
+  width: max-content;
+  visibility: hidden;
+  pointer-events: none;
+}
+.lucky-product-navigation__measure-item {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--lucky-space-8);
+  padding-inline: var(--lucky-space-8);
+  white-space: nowrap;
+  font-size: var(--lucky-font-size-body);
+  line-height: var(--lucky-line-height-body);
+  font-weight: var(--lucky-font-weight-body);
+}
+.lucky-product-navigation__measure-item.is-emphasized { font-weight: var(--lucky-font-weight-semibold); }
+.lucky-product-navigation__menu.el-menu--horizontal > .el-menu-item.is-active,
+.lucky-product-navigation__menu.el-menu--horizontal > .el-sub-menu.is-active > .el-sub-menu__title { border-bottom-width: 3px; }
+
+/* Unread variant keeps totals separate from attention badges. */
+.lucky-theme .lucky-status-filter--unread .lucky-status-filter__children .el-radio-button__inner {
+  gap: var(--lucky-space-8);
+}
+
+.lucky-theme .lucky-status-filter__unread .el-badge__content {
+  position: static;
+  transform: none;
+  vertical-align: top;
+
+}
+
+.lucky-theme .lucky-status-filter--unread .lucky-status-filter__children .el-radio-button.is-active .el-radio-button__original-radio:not(:disabled) + .el-radio-button__inner {
+  color: var(--lucky-color-brand-primary);
+  background: var(--lucky-color-neutral-white);
+  border-color: var(--lucky-color-brand-primary);
+  box-shadow: none;
+}
+
+/* Shared variants and detail controlled adapters. Only the named contexts are affected.
+ * Element Plus internal selectors stay at this single theme entry point.
+ * Registry and regression scope: element-plus-adapter.md, section 8.
+ */
+.lucky-theme .bill-container-preview__row-actions .el-button { width: var(--lucky-space-24); height: var(--lucky-space-24); padding: 0; margin-left: 0; }
+.lucky-theme .lucky-table--editable .el-select { width: 100%; }
+.lucky-theme .lucky-tabs--document .el-tabs__header { margin-bottom: 0; }
+.lucky-theme .lucky-tabs--document .el-tabs__nav-wrap { margin-bottom: 0; }
+.lucky-theme .lucky-tabs--document .el-tabs__nav-wrap::after { display: none; }
+.lucky-theme .lucky-tabs--document .el-tabs__item { gap: var(--lucky-space-8); height: 49px; }
+.lucky-theme .bill-detail-document .pattern-pdf-toolbar .el-button { color: var(--lucky-color-neutral-white); }
+.lucky-theme .bill-detail-document .pattern-pdf-toolbar .el-button.is-text:not(.is-disabled):is(:hover, :focus-visible),
+.lucky-theme .bill-detail-document .pattern-pdf-toolbar .bill-detail-document__download:is(:hover, :focus-visible) {
+  color: var(--lucky-color-neutral-white);
+  background-color: var(--lucky-color-neutral-regular);
+  border-radius: var(--lucky-radius-small);
+}
+.lucky-theme .bill-detail-document .pattern-pdf-toolbar .el-button.is-disabled { color: var(--lucky-color-neutral-secondary); }
+.lucky-theme .bill-detail-workspace .el-button + .el-button { margin-left: 0; }
+.lucky-theme .bill-detail-summary__tools .el-button { padding: 0; height: var(--lucky-space-24); }
+.lucky-theme .bill-detail-summary__tools .el-button > span { gap: var(--lucky-space-8); }
+.lucky-theme .bill-detail-summary__tools .el-button svg { flex-shrink: 0; }
+.lucky-theme .bill-detail-workspace .el-form-item { margin-bottom: 0; }
+.lucky-theme .bill-detail-workspace .el-form-item.is-error { margin-bottom: 0; }
+.lucky-theme .bill-detail-workspace .bill-reply-form .el-form-item { margin-bottom: var(--lucky-space-8); }
+.lucky-theme .lucky-table--editable { --el-table-row-hover-bg-color: var(--el-table-tr-bg-color); }
+.lucky-theme .lucky-table--editable.el-table--border .el-table__cell { border-right: var(--lucky-border-width) solid var(--lucky-border-color-weak); }
+.lucky-theme .lucky-table--editable.el-table--border { border: var(--lucky-border-width) solid var(--lucky-border-color-weak); }
+.lucky-theme .lucky-table--editable .el-table__body td:not(.el-table__expanded-cell) > .cell { padding: 0; }
+.lucky-theme .lucky-table--editable .el-table__body .el-table__cell { padding: 0; vertical-align: top; }
+.lucky-theme .lucky-table--editable .el-input__wrapper,
+.lucky-theme .lucky-table--editable .el-select__wrapper { box-shadow: none; border-radius: var(--lucky-radius-none); background: transparent; }
+.lucky-theme .lucky-table--editable .el-input__wrapper.is-focus,
+.lucky-theme .lucky-table--editable .el-select__wrapper.is-focused { box-shadow: inset 0 0 0 var(--lucky-border-width) var(--el-border-color-hover); }
+.lucky-theme .lucky-table--editable .el-form-item__error { padding: var(--lucky-space-4) var(--lucky-space-12); }
+.lucky-theme .bill-detail-summary--compact .bill-detail-summary__tools .bill-detail-tool__label { display: none; }
+.lucky-theme .bill-detail-summary--compact .bill-detail-summary__tools .el-button { width: var(--lucky-space-24); }
+.lucky-theme .bill-detail-long-link .el-textarea__inner { padding: var(--lucky-space-4) var(--lucky-space-12) var(--lucky-space-24); line-height: var(--lucky-line-height-t4); }
+.lucky-theme .bill-detail-file-info h4 .el-button { padding: 0; }
+.lucky-theme .bill-detail-fields .el-form-item__content { min-width: 0; }
+.lucky-theme .bill-detail-fields .el-form-item__label { justify-content: flex-start; color: var(--lucky-color-neutral-regular); }
+.lucky-theme .bill-detail-display-options .el-checkbox { margin-right: 0; }
+.lucky-theme .bill-source-table .el-table__cell { padding-block: var(--lucky-space-8); }
+.lucky-theme .bill-source-table .el-table__body tr.el-table__row > td.el-table__cell { height: auto; }
+.lucky-theme .bill-party-preview .el-textarea__inner { padding: var(--lucky-space-4) var(--lucky-space-32) var(--lucky-space-24) var(--lucky-space-28); font-size: var(--lucky-font-size-t4); line-height: var(--lucky-line-height-t4); white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+.lucky-theme .bill-text-preview__input .el-textarea__inner { padding: var(--lucky-space-4) var(--lucky-space-32) var(--lucky-space-24) var(--lucky-space-28); font-size: var(--lucky-font-size-t4); line-height: var(--lucky-line-height-t4); white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+@container (max-width: 520px) {
+  .lucky-theme .bill-detail-fields .el-form-item { flex-direction: column; align-items: stretch; }
+}
+
+.lucky-theme .lucky-table-field { width: 100%; min-width: 0; }
+.lucky-theme .lucky-table-field.is-error {
+  position: relative;
+}
+.lucky-theme .lucky-table-field.is-error::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  left: var(--lucky-border-width);
+  z-index: 4;
+  pointer-events: none;
+  border: var(--lucky-border-width) solid var(--el-color-error);
+}
+.lucky-theme .lucky-table-field.is-error .el-input__wrapper,
+.lucky-theme .lucky-table-field.is-error .el-select__wrapper { box-shadow: none; }
+.lucky-theme .bill-container-table .el-table__body .el-table__expanded-cell { padding: 0; }
+.lucky-theme .bill-container-preview .lucky-table--editable .el-table__body td:not(.el-table__expanded-cell) {
+  height: var(--lucky-control-height-standard);
+  vertical-align: middle;
+}
+.lucky-theme .bill-container-preview .lucky-table--editable.el-table--border { border: 0; }
+.lucky-theme .bill-container-preview .lucky-table--editable .el-table__cell {
+  vertical-align: middle;
+  text-align: left;
+}
+.lucky-theme .bill-container-preview .lucky-table--editable .el-table__cell.is-center {
+  text-align: center;
+}
+.lucky-theme .bill-container-preview .lucky-table--editable .el-input__inner {
+  text-align: left;
+}
+.lucky-theme .bill-container-preview .lucky-table-field {
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--lucky-control-height-standard) - var(--lucky-border-width));
+}
+.lucky-theme .bill-container-preview .lucky-table-field .el-input,
+.lucky-theme .bill-container-preview .lucky-table-field .el-select__wrapper {
+  height: calc(var(--lucky-control-height-standard) - var(--lucky-border-width));
+  min-height: calc(var(--lucky-control-height-standard) - var(--lucky-border-width));
+}
+.lucky-theme .bill-container-preview__row-actions { min-height: calc(var(--lucky-control-height-standard) - var(--lucky-border-width)); }
+.lucky-theme .bill-container-preview .lucky-table-field:not(.is-error):focus-within {
+  box-shadow: inset 0 0 0 var(--lucky-border-width) var(--lucky-color-brand-primary);
+}
+.lucky-theme .bill-container-preview .lucky-table--editable .el-input__wrapper.is-focus,
+.lucky-theme .bill-container-preview .lucky-table--editable .el-select__wrapper.is-focused { box-shadow: none; }
+.lucky-theme .lucky-table--editable .el-table__body tr.el-table__row > td.el-table__cell {
+  height: var(--lucky-control-height-standard);
+}

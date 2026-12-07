@@ -1,0 +1,311 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>Lucky Token 盘点</title></head><body style="margin:0;background:#fff;padding:24px"><section id="lucky-token-board" aria-labelledby="token-title">
+  <style>
+    #lucky-token-board{--ink:#17181a;--muted:#74777f;--faint:#a9abb2;--line:#e8eaee;--wash:#f5f7fa;--brand:#5745ff;--brand-deep:#402ee6;--brand-wash:#f1f0ff;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);max-width:1120px;margin:0 auto;line-height:1.45}
+    #lucky-token-board *{box-sizing:border-box}
+    #lucky-token-board .tb-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:26px}
+    #lucky-token-board h2{font-size:24px;line-height:32px;margin:0 0 6px;letter-spacing:-.2px}
+    #lucky-token-board .tb-sub{margin:0;color:var(--muted);font-size:13px}
+    #lucky-token-board .tb-stamp{font-size:11px;color:var(--muted);white-space:nowrap;border:1px solid var(--line);border-radius:12px;padding:5px 10px}
+    #lucky-token-board .tb-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:30px}
+    #lucky-token-board .tb-kpi{border:1px solid var(--line);border-radius:8px;padding:14px 15px;background:#fff}
+    #lucky-token-board .tb-kpi b{display:block;font-size:22px;line-height:28px;font-weight:600}
+    #lucky-token-board .tb-kpi span{font-size:12px;color:var(--muted)}
+    #lucky-token-board .tb-kpi em{font-style:normal;color:#e64e2e}
+    #lucky-token-board h3{font-size:15px;margin:0 0 4px;padding-top:6px;display:flex;align-items:center;gap:8px}
+    #lucky-token-board h3 small{font-size:11px;font-weight:400;color:var(--faint)}
+    #lucky-token-board .tb-note{margin:0 0 12px;font-size:12px;color:var(--muted)}
+    #lucky-token-board .tb-sect{margin-bottom:30px}
+    #lucky-token-board table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:12px}
+    #lucky-token-board th{text-align:left;font-weight:500;color:var(--muted);background:var(--wash);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+    #lucky-token-board td{padding:9px 10px;border-bottom:1px solid #f1f3f6;vertical-align:middle}
+    #lucky-token-board tr:last-child td{border-bottom:0}
+    #lucky-token-board code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;background:#f6f7f9;border-radius:4px;padding:2px 5px;white-space:nowrap}
+    #lucky-token-board .sw{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+    #lucky-token-board .chip{width:22px;height:22px;border-radius:6px;border:1px solid rgba(0,0,0,.09);flex:none}
+    #lucky-token-board .tag{display:inline-block;font-size:10px;line-height:16px;border-radius:4px;padding:0 6px;white-space:nowrap}
+    #lucky-token-board .tag.ok{background:#e3fcf8;color:#00ab8f}
+    #lucky-token-board .tag.obs{background:#ebf7fa;color:#00a6cf}
+    #lucky-token-board .tag.bad{background:#fff2f0;color:#e64e2e}
+    #lucky-token-board .tag.rec{background:var(--brand-wash);color:var(--brand-deep)}
+    #lucky-token-board .tag.conf{background:#fff7e6;color:#ad6800}
+    #lucky-token-board .tb-two{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:start}
+    #lucky-token-board .tb-panel{border:1px solid var(--line);border-radius:8px;padding:16px;background:#fff}
+    #lucky-token-board .tb-panel h4{font-size:12px;font-weight:500;margin:0 0 12px;color:var(--muted)}
+    #lucky-token-board .tb-scale{display:flex;align-items:flex-end;gap:18px;height:82px;padding-top:6px;border-bottom:1px solid var(--line)}
+    #lucky-token-board .tb-scale div{text-align:center;color:var(--faint);font-size:10px}
+    #lucky-token-board .tb-scale b{display:block;color:var(--ink);font-weight:500}
+    #lucky-token-board .tb-radii{display:flex;gap:14px;flex-wrap:wrap}
+    #lucky-token-board .tb-radii div{width:76px;text-align:center;font-size:10px;color:var(--muted)}
+    #lucky-token-board .tb-radii i{display:block;width:56px;height:36px;margin:0 auto 5px;border:1px solid #bab3ff;background:var(--brand-wash)}
+    #lucky-token-board .tb-tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+    #lucky-token-board .tagdemo{height:24px;line-height:24px;padding:0 8px;border-radius:4px;font-size:12px;display:inline-block}
+    #lucky-token-board .tagdemo.outline{line-height:22px;border:1px solid #73e6d2;color:#00c4a4;background:transparent;border-radius:4px;padding:0 8px}
+    #lucky-token-board .tb-icon-grid{display:grid;gap:14px}
+    #lucky-token-board .tb-icon-card{display:grid;grid-template-columns:180px minmax(0,1fr);gap:18px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:16px}
+    #lucky-token-board .tb-icon-media{display:flex;flex-direction:column;gap:8px}
+    #lucky-token-board .tb-icon-shot{width:180px;height:112px;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:#f8f9fb}
+    #lucky-token-board .tb-icon-shot.wide{width:180px;height:112px;object-fit:cover;object-position:left center;background:#fff}
+    #lucky-token-board .tb-icon-media span{font-size:10px;line-height:1.5;color:var(--faint)}
+    #lucky-token-board .tb-icon-head b{display:block;font-size:14px;margin:0 0 5px}
+    #lucky-token-board .tb-icon-head p{margin:0 0 10px;font-size:11px;line-height:1.6;color:var(--muted)}
+    #lucky-token-board .tb-path{font-size:11px;line-height:1.65;color:#4b4d57;margin:0 0 10px}
+    #lucky-token-board .tb-path em{font-style:normal;color:var(--faint);padding:0 3px}
+    #lucky-token-board .tb-icon-card table{font-size:11px;table-layout:fixed}
+    #lucky-token-board .tb-icon-card th,#lucky-token-board .tb-icon-card td{padding:7px 8px}
+    #lucky-token-board .tb-icon-card th:nth-child(1){width:23%}#lucky-token-board .tb-icon-card th:nth-child(2){width:34%}#lucky-token-board .tb-icon-card th:nth-child(3){width:43%}
+    #lucky-token-board .tb-icon-card td code{white-space:normal;overflow-wrap:anywhere;word-break:break-all}
+    #lucky-token-board .tb-callout{border-left:3px solid var(--brand);background:#faf9ff;padding:12px 14px;border-radius:0 6px 6px 0;font-size:12px;color:#4b4d57}
+    #lucky-token-board .tb-callout b{color:var(--ink)}
+    #lucky-token-board .tb-foot{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding-top:12px;font-size:11px;color:var(--faint)}
+    @media(max-width:760px){#lucky-token-board .tb-kpis{grid-template-columns:1fr 1fr}#lucky-token-board .tb-two{grid-template-columns:1fr}#lucky-token-board .tb-icon-card{grid-template-columns:1fr}#lucky-token-board .tb-head{display:block}#lucky-token-board .tb-stamp{display:inline-block;margin-top:12px}#lucky-token-board table{display:block;overflow-x:auto}}
+  </style>
+
+  <header class="tb-head">
+    <div>
+      <h2 id="token-title">Lucky 首页 · 视觉 Token 盘点</h2>
+      <p class="tb-sub">本页为盘点与修复证据记录，<b>不是规范正文</b>。规范见 <code>design-spec.html</code>（v1.0.0 草案），事实源为 <code>tokens.json</code>。</p>
+    </div>
+    <div class="tb-stamp">全页复核 · 2026-11-10 · 本轮修改已回读</div>
+  </header>
+
+  <section class="tb-kpis" aria-label="关键数量">
+    <div class="tb-kpi"><b>0</b><span>全页未绑定文字样式</span></div>
+    <div class="tb-kpi"><b>0</b><span>全页未绑定描边样式</span></div>
+    <div class="tb-kpi"><b>28 / 29</b><span>效果节点已绑定 · 1 个装饰例外</span></div>
+    <div class="tb-kpi"><b>0</b><span>直接色填充缺口 · 7 个均为图片填充</span></div>
+  </section>
+
+  <div class="tb-callout"><b>本轮口径：</b>页面 <code>7:268</code> 共 <b>1,910 个子节点 / 647 文字</b>；<b>0</b> 个未绑定文字样式、<b>0</b> 个未绑定描边样式。主画板 <code>0:14706</code> 现有 <b>1,353 节点（含画板自身）/ 497 文字</b>，已确认：Select 标准 <b>32</b> / 紧凑 <b>28</b>；徽标大圆角 <b>r12</b> / 小圆角 <b>r4</b>；<b>WT2R 已并入 T4</b>；<b>5 类 Effect Style 已建立，28 个节点已绑定</b>；<b>图标颜色已回归样式绑定</b>。当前 <b>P0 / P1 / P2 均为 0</b>，仅保留 <b>1 项证据边界</b>；不代表生产验收通过。</div>
+
+  <section class="tb-sect" style="margin-top:26px">
+    <h3>01 颜色 <small>Neutral / Brand / Status · 绑定与待收敛分离</small></h3>
+    <p class="tb-note">文字与描边样式引用已全部可解析。全页可见填充 <b>1,023</b> 个，其中 <b>1,016</b> 个已绑定样式；其余 <b>7</b> 个均为图片填充，不构成 UI 色 Token 缺口。旧报告中的 7 个直接填色节点已全部不可解析。</p>
+    <div class="tb-panel" style="margin:0 0 14px;padding:14px 16px;background:#fbfcff;border-color:#dfe3f7">
+      <h4 style="margin-bottom:10px">图标颜色已关闭 <span style="font-weight:400;color:#a9abb2">当前节点重新定位 · 旧 7 个填色节点均已不存在</span></h4>
+      <div class="tb-icon-grid">
+        <article class="tb-icon-card">
+          <div class="tb-icon-media"><img class="tb-icon-shot" src="icon-0-1103.png" alt="表头设置浮层右上角的灰色关闭图标"><span>图标源：<code>0:1103</code> · 16×16</span></div>
+          <div>
+          <div class="tb-icon-head"><b>① 表头设置浮层：关闭「×」</b><p>用户打开「表头设置」时，右上角可点击的关闭图标。当前不再是两条直接填色路径，而是单一拼合图形。</p></div>
+          <p class="tb-path"><b>首页</b> <em>›</em> 表头设置浮层 <em>›</em> header <em>›</em> BaseIcon（关闭 ×） <em>›</em> 拼合图形</p>
+          <table>
+            <thead><tr><th>图层名称</th><th>节点 / 属性</th><th>当前绑定</th></tr></thead>
+            <tbody>
+              <tr><td>BaseIcon</td><td><code>0:1103</code> · INSTANCE 16×16</td><td>组件实例，无直接填色</td></tr>
+              <tr><td>拼合图形</td><td><code>Instance:0:1103;1:2780</code> · VECTOR 11×11</td><td><code>0:9 Neutral/Secondary</code></td></tr>
+            </tbody>
+          </table>
+          </div>
+        </article>
+        <article class="tb-icon-card">
+          <div class="tb-icon-media"><img class="tb-icon-shot wide" src="header-cell-0-14871.png" alt="表头待处理单元格右侧的蓝色编辑单据图标"><span>源画面：<code>0:14871</code> 待处理单元格</span></div>
+          <div>
+          <div class="tb-icon-head"><b>② 表头「待处理」单元格：编辑单据</b><p>“待处理”状态右侧的蓝色单据 + 斜笔图标。当前 5 个几何节点已合并为单一矢量并集。</p></div>
+          <p class="tb-path"><b>首页</b> <em>›</em> 全部tab下的列顺序 <em>›</em> 列表数据 <em>›</em> 完整表格 <em>›</em> 固定列组 · 左侧 5 列 <em>›</em> 表头 <em>›</em> 画板 47（待处理单元格） <em>›</em> 画板 5 <em>›</em> 基础图标 <em>›</em> 并集</p>
+          <table>
+            <thead><tr><th>图层名称</th><th>节点 / 属性</th><th>当前绑定</th></tr></thead>
+            <tbody>
+              <tr><td>画板 47</td><td><code>0:14871</code> · 表头待处理单元格</td><td>容器，无直接填色</td></tr>
+              <tr><td>基础图标</td><td><code>41:3234</code> · FRAME 16×16</td><td>容器，无直接填色</td></tr>
+              <tr><td>并集</td><td><code>3:26</code> · VECTOR 13×14</td><td><code>0:6 Blue/BluePrimary</code></td></tr>
+            </tbody>
+          </table>
+          </div>
+        </article>
+      </div>
+      <p class="tb-note" style="margin:10px 0 0">复检：两个图标均通过颜色样式绑定；全页 <code>#CCCCCC</code> / <code>#000000</code> 直接填色为 0。旧报告中的 <code>Instance:0:1103;15:329</code>、<code>Instance:0:1103;15:330</code>、<code>41:3237–3240</code>、<code>41:3243</code> 均已不可解析。</p>
+    </div>
+    <table>
+      <thead><tr><th>语义 Token</th><th>值</th><th>来源 / 节点</th><th>状态</th></tr></thead>
+      <tbody>
+        <tr><td><code>color.neutral.primary</code></td><td><span class="sw"><i class="chip" style="background:#17181a"></i>#17181A</span></td><td>Neutral/Primary <code>0:2</code></td><td><span class="tag ok">已绑定</span></td></tr>
+        <tr><td><code>color.neutral.regular</code></td><td><span class="sw"><i class="chip" style="background:#74777f"></i>#74777F</span></td><td>Neutral/Regular <code>0:13</code></td><td><span class="tag ok">已绑定</span></td></tr>
+        <tr><td><code>color.neutral.secondary</code></td><td><span class="sw"><i class="chip" style="background:#a9abb2"></i>#A9ABB2</span></td><td>Neutral/Secondary <code>0:9</code>；全页引用 93</td><td><span class="tag ok">已绑定</span></td></tr>
+        <tr><td><code>color.neutral.placeholder</code></td><td><span class="sw"><i class="chip" style="background:#c9cbd0"></i>#C9CBD0</span></td><td>Neutral/Placeholder <code>0:22</code>；全页引用 3</td><td><span class="tag ok">已绑定</span></td></tr>
+        <tr><td><code>color.neutral.borderLight</code></td><td><span class="sw"><i class="chip" style="background:#e8eaee"></i>#E8EAEE</span></td><td>Neutral/BorderLight <code>0:17</code></td><td><span class="tag ok">已绑定</span></td></tr>
+        <tr><td><code>color.neutral.backgroundW</code></td><td><span class="sw"><i class="chip" style="background:#fff;border-color:#d6d8dc"></i>#FFFFFF</span></td><td>Neutral/BackgroundW <code>0:5</code></td><td><span class="tag ok">已绑定</span></td></tr>
+        <tr><td><code>color.brand.primary</code></td><td><span class="sw"><i class="chip" style="background:#5745ff"></i>#5745FF</span></td><td><code>0:6</code>（原 0:6 + 0:38）</td><td><span class="tag ok">已合并</span></td></tr>
+        <tr><td><code>color.brand.primaryDark</code></td><td><span class="sw"><i class="chip" style="background:#402ee6"></i>#402EE6</span></td><td>Blue/BlueDark <code>0:31</code>；全页引用 2</td><td><span class="tag ok">已绑定</span></td></tr>
+        <tr><td><code>color.brand.primaryExtralight</code></td><td><span class="sw"><i class="chip" style="background:#f1f0ff"></i>#F1F0FF</span></td><td>Blue/BlueExtralight <code>0:7</code>；全页引用 11</td><td><span class="tag ok">已绑定</span></td></tr>
+        <tr><td><code>color.status.success.text</code></td><td><span class="sw"><i class="chip" style="background:#00c4a4"></i>#00C4A4</span></td><td>Green <code>0:20 / 0:21</code>；0:14877</td><td><span class="tag ok">已绑定</span></td></tr>
+        <tr><td><code>color.status.warning.text</code></td><td><span class="sw"><i class="chip" style="background:#f27a00"></i>#F27A00</span></td><td>Yellow <code>0:23 / 0:24</code>；0:15851</td><td><span class="tag ok">已绑定</span></td></tr>
+        <tr><td><code>color.status.danger.text</code></td><td><span class="sw"><i class="chip" style="background:#e64e2e"></i>#E64E2E</span></td><td>Orange <code>0:29 / 0:30</code>；0:16069</td><td><span class="tag ok">已绑定</span></td></tr>
+        <tr><td>图标颜色</td><td><span class="sw"><i class="chip" style="background:#a9abb2"></i>#A9ABB2</span> <span class="sw"><i class="chip" style="background:#5745ff"></i>#5745FF</span></td><td>关闭「×」<code>0:1103</code> → <code>0:9 Neutral/Secondary</code>；编辑单据 <code>41:3234 › 3:26</code> → <code>0:6 Blue/BluePrimary</code>。旧 7 个直接填色节点均已不可解析。</td><td><span class="tag ok">已绑定 · 0 缺口</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="tb-two">
+    <section class="tb-sect">
+      <h3>02 文字层级 <small>字号 / 行高 / 字重</small></h3>
+      <p class="tb-note"><b>WT2R 已确认并入 T4</b>。「导出」<code>0:14757</code> 已绑定 T4 <code>0:4</code>；全页 WT2R 引用 0，样式查询已为空。二级 Tab 的选中态 H6 与常规 T3 属预期字重差异。</p>
+      <div class="tb-panel">
+        <div class="tb-scale">
+          <div><b style="font-size:20px;line-height:28px">20 / 28</b>一级 Tab</div>
+          <div><b style="font-size:16px;line-height:24px">16 / 24</b>标题</div>
+          <div><b style="font-size:14px;line-height:22px">14 / 22</b>正文</div>
+          <div><b style="font-size:12px;line-height:20px">12 / 20</b>辅助</div>
+        </div>
+        <table style="margin-top:14px">
+          <thead><tr><th>样式</th><th>规格</th><th>使用</th><th>状态</th></tr></thead>
+          <tbody>
+            <tr><td>H5 <code>0:1</code></td><td>20 / 28 Semibold</td><td><b>4</b></td><td><span class="tag ok">已存在</span></td></tr>
+            <tr><td>H6 <code>0:40</code></td><td>16 / 24 Semibold</td><td><b>8</b></td><td><span class="tag ok">选中态</span></td></tr>
+            <tr><td>T3 <code>0:12</code></td><td>16 / 24 Regular</td><td><b>22</b></td><td><span class="tag ok">二级 Tab</span></td></tr>
+            <tr><td>T4 <code>0:4</code></td><td>14 / 22 Regular</td><td><b>424</b></td><td><span class="tag ok">正文基线</span></td></tr>
+            <tr><td>H7 <code>0:16</code></td><td>14 / 22 Semibold</td><td><b>14</b></td><td><span class="tag ok">已存在</span></td></tr>
+            <tr><td>T5 <code>0:18</code></td><td>12 / 20 Regular</td><td><b>139</b></td><td><span class="tag ok">辅助基线</span></td></tr>
+            <tr><td>H8 <code>0:14</code></td><td>12 / 20 Semibold</td><td><b>36</b></td><td><span class="tag ok">已存在</span></td></tr>
+            <tr><td>WT2R <code>0:8</code></td><td>14 / 22 Regular</td><td><b>0</b></td><td><span class="tag ok">已删除 · 查询为空</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="tb-sect">
+      <h3>03 圆角 <small>4 / 8 / 12</small></h3>
+      <p class="tb-note">徽标双档圆角已落地：<b>大圆角 r12 / 小圆角 r4</b>。全页 <b>25</b> 个二级 Tab 徽标中，22 个 19×22 已改为 r12，3 个 24×22 已改为 r4；r13 残留 0。</p>
+      <div class="tb-panel">
+        <div class="tb-radii">
+          <div><i style="border-radius:4px"></i><b>4</b><br>输入 / 标签</div>
+          <div><i style="border-radius:8px"></i><b>8</b><br>卡片</div>
+          <div><i style="border-radius:12px"></i><b>12</b><br>胶囊</div>
+          <div><i style="border-radius:18px;border-style:dashed"></i><b>11</b><br>数字角标例外</div>
+        </div>
+        <table style="margin-top:14px">
+          <thead><tr><th>值</th><th>当前观察</th><th>判断</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>最多</td><td><span class="tag obs">仅观察</span></td></tr>
+            <tr><td>4</td><td>输入 / 标签 / 小控件</td><td><span class="tag ok">小圆角标准</span></td></tr>
+            <tr><td>12</td><td>胶囊 / 浮层 / 徽标</td><td><span class="tag ok">大圆角标准</span></td></tr>
+            <tr><td>11</td><td>20×20 数字角标</td><td><span class="tag ok">角标例外</span></td></tr>
+            <tr><td>13</td><td><b>25</b> 个二级 Tab 徽标原值；现残留 0</td><td><span class="tag ok">已归一 · r12 / r4</span></td></tr>
+            <tr><td>小数圆角</td><td><code>0.4 / 1 / 2</code></td><td><span class="tag ok">图标几何例外</span></td></tr>
+            <tr><td>卡片标准</td><td><code>8</code></td><td><span class="tag ok">标准值</span></td></tr>
+            <tr><td>组件局部</td><td><code>0:15763</code> 当前四角 <code>r12</code>；<code>r9</code> 残留 0；<code>r24</code> 2 个</td><td><span class="tag ok">已确认</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="tb-sect">
+    <h3>04 状态标签 <small>P1 已统一几何</small></h3>
+    <p class="tb-note">主画板 32 个状态标签为 24 高 / r4 / T5（12/20），父容器 32 高。徽标双档已落地：22 个单字符徽标 r12，3 个双字符徽标 r4，r13 残留 0。空心 / 实心按已确认的视觉优先级语义使用。</p>
+    <div class="tb-two">
+      <div class="tb-panel">
+        <h4>已收口</h4>
+        <div class="tb-tags">
+          <span class="tagdemo outline">邮件 · 24 高 · r4 空心</span>
+          <span class="tagdemo" style="background:#fff2e6;color:#f27a00">待处理 · 24 高 · r4 实心</span>
+          <span class="tagdemo" style="background:#e8eaee;color:#17181a">待生成预览件 · 24 高 · r4</span>
+          <span class="tagdemo outline" style="border-color:#8dd8eb;color:#00bae8">测试标签 · 24 高 · r4 空心</span>
+          <span class="tagdemo" style="background:#f1f0ff;color:#402ee6">提交预览件中 · 24 高 · r4</span>
+          <span class="tagdemo" style="background:#fff2f0;color:#e64e2e">提交船公司异常 · 24 高 · r4</span>
+        </div>
+        <p class="tb-note" style="margin:14px 0 0">回读：32 个标签全部 24 高 / r4，32 个父容器全部 32 高，文字溢出 0。</p>
+      </div>
+      <div class="tb-panel" style="border-color:#bab3ff;background:#fcfbff">
+        <h4>状态标签语义</h4>
+        <div class="tb-tags">
+          <span class="tagdemo" style="background:#e3fcf8;color:#00ab8f">成功 · 24 高 · r4</span>
+          <span class="tagdemo" style="background:#fff2e6;color:#f27a00">处理中 · 24 高 · r4</span>
+          <span class="tagdemo" style="background:#fff2f0;color:#e64e2e">异常 · 24 高 · r4</span>
+        </div>
+        <table style="margin-top:14px">
+          <tbody>
+            <tr><th>高度</th><td>24px</td></tr>
+            <tr><th>圆角</th><td>4px</td></tr>
+            <tr><th>内边距</th><td>0 8px</td></tr>
+            <tr><th>文字</th><td>T5 · 12 / 20</td></tr>
+            <tr><th>空心</th><td>特殊状态：描边 + 同状态色文字，强调高于正文</td></tr>
+            <tr><th>实心</th><td>强提示状态：状态色底 + 高对比文字，视觉优先级最高</td></tr>
+            <tr><th>数字角标</th><td>20×20 · r11（保留例外）</td></tr>
+            <tr><th>Tab 徽标</th><td>19×22 r12 / 24×22 r4</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="tb-sect">
+    <h3>05 边框与控件 <small>宽度 / 颜色 / 尺寸</small></h3>
+    <table>
+      <thead><tr><th>项目</th><th>当前观察</th><th>规范 / 边界</th><th>状态</th></tr></thead>
+      <tbody>
+        <tr><td>边框宽度</td><td>主画板原 1 处 <code>0.375px</code> 已改为 1px</td><td>主画板统一 1px；全页待复核</td><td><span class="tag ok">主画板完成</span></td></tr>
+        <tr><td>边框角色</td><td>全页 0 个未绑定描边；<code>0:3</code> 引用 90；<code>0:417</code> 已不可解析、页内引用 0</td><td>保留 <code>0:3</code>；共享库外部引用无法从当前页证明，<code>0:417</code> 不再重复操作</td><td><span class="tag ok">页内已清理</span></td></tr>
+        <tr><td>筛选分割线</td><td>3 条 <code>1872×0.0001</code> VECTOR：<code>0:2719 / 28:3425 / 28:3629</code></td><td>均为冗余零高几何，已删除；回读节点为空</td><td><span class="tag ok">已删除</span></td></tr>
+        <tr><td>Select 高度</td><td>全页共 23 个；主画板 15 个标准 <b>32</b>；三个二级 Tab 共 8 个紧凑 <b>28</b></td><td>标准 32 / 紧凑 28，两档均已落地</td><td><span class="tag ok">已落地</span></td></tr>
+        <tr><td>状态标签高度</td><td>主画板 32 个标签统一 24 / r4</td><td>父容器 32 高、上下 padding 4</td><td><span class="tag ok">主画板完成</span></td></tr>
+        <tr><td>表格冻结与滚动</td><td>左侧 5 列 + 右侧「操作」列固定；中间 19 列宽 2630px</td><td>中间列横向滚动，不压缩列宽</td><td><span class="tag ok">已确认</span></td></tr>
+        <tr><td>表格</td><td>表头 32；行 64；无行分割线</td><td>行间不加分割线，以 64px 行高与留白分隔</td><td><span class="tag ok">已确认</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="tb-sect">
+    <h3>06 全页复核 <small>当前快照 · P0 / P1 / P2 已收口</small></h3>
+    <p class="tb-note">全页 <code>7:268</code>：<b>1,910 个子节点 / 647 文字</b>；主画板 <code>0:14706</code>：<b>1,353 节点（含画板自身）/ 497 文字</b>。文字样式与描边样式均无未绑定项；<b>P0 / P1 / P2 均为 0</b>，仅保留 1 项组件源继承证据边界。</p>
+    <table>
+      <thead><tr><th>区域</th><th>观察</th><th>规范判断</th><th>状态</th></tr></thead>
+      <tbody>
+        <tr><td>规则 · Select</td><td>全页 23 个：主画板 15 个标准 32；三个二级 Tab 8 个紧凑 28。28 节点：<code>0:2721 / 0:2723 / 0:2725 / 0:4925 / 0:4927 / 28:3427 / 28:3631 / 28:3633</code></td><td><b>标准 32 / 紧凑 28</b>；无需再统一高度，按所在 Tab 场景保留</td><td><span class="tag ok">已确认</span></td></tr>
+        <tr><td>规则 · 徽标圆角</td><td>全页 25 个徽标：22 个 19×22 为 r12，3 个 24×22 为 r4；r13 残留 0</td><td><b>大圆角 r12 / 小圆角 r4</b>，已按尺寸完成归一</td><td><span class="tag ok">已落地</span></td></tr>
+        <tr><td>Paint · 重复项</td><td><code>0:417</code> 当前不可解析；<code>0:3</code> 引用 90</td><td>页内无需再处理；共享库外部引用无法从当前页证明</td><td><span class="tag ok">页内已清理</span></td></tr>
+        <tr><td>规范 · 文字样式</td><td><code>0:8 WT2R</code> 与 <code>0:4 T4</code> 规格一致；「导出」<code>0:14757</code> 已改为 T4，全页 WT2R 引用 0</td><td><b>WT2R 并入 T4</b>；保留 T4 作为正文样式，WT2R 可清理</td><td><span class="tag ok">已落地</span></td></tr>
+        <tr><td>P2 · 效果</td><td>29 个带效果节点 / 49 层；28 个已绑定有效 Effect Style，<code>0:15760</code> 保留装饰例外</td><td>5 类语义拆为 6 个原子样式（固定列左 / 右方向变体）；已逐节点回读</td><td><span class="tag ok">已落地</span></td></tr>
+        <tr><td>P2 · 直接填色</td><td>可见填充 1,023 个：1,016 个已绑定样式，剩余 7 个均为 <code>IMAGE</code> 填充；直接 UI 色填充 0</td><td>图片填充不计 UI 色 Token 缺口；旧 7 个图标直接填色节点均已不可解析</td><td><span class="tag ok">已关闭</span></td></tr>
+        <tr><td>P2 · 零高分割线</td><td><code>0:2719 / 28:3425 / 28:3629</code> 为 1872×0.0001 VECTOR</td><td>已删除并可解析节点为空；全页零高 VECTOR 回读 0</td><td><span class="tag ok">已删除</span></td></tr>
+        <tr><td>证据边界 · 实例文字填充</td><td>20 个文字节点 <code>fills=[] / fillStyleId=null</code>，但均有 textStyleId，视觉颜色正常，位于分页器、弹窗按钮、Tooltip 等实例内部</td><td>不能直接判为颜色未绑定；需到组件源检查继承</td><td><span class="tag obs">证据边界</span></td></tr>
+      </tbody>
+    </table>
+
+    <div class="tb-panel" style="margin-top:14px">
+      <h4>Effect Style 已建立 · 5 类 Token / 6 个样式 / 1 个装饰例外</h4>
+      <table>
+        <thead><tr><th>Token / 样式</th><th>完整签名</th><th>节点 / 层数</th><th>绑定结果</th></tr></thead>
+        <tbody>
+          <tr><td><code>Effect/shadow.popover</code> · <code>3:10</code></td><td>黑色 15% · y3 · blur8 ＋ 黑色 6% · y3 · blur1</td><td>13 / 26</td><td>标准弹层，13 个 Knob</td></tr>
+          <tr><td><code>Effect/shadow.overlay</code> · <code>3:12</code></td><td>黑色 4% · y12 · blur32 · spread4 ＋ 黑色 8% · y8 · blur20</td><td>7 / 14</td><td>大浮层</td></tr>
+          <tr><td><code>Effect/shadow.navigation</code> · <code>3:8</code></td><td>黑色 8% · y3 · blur4</td><td>2 / 2</td><td>导航容器</td></tr>
+          <tr><td><code>Effect/inset.brand</code> · <code>3:14</code></td><td>品牌紫内阴影 · y-3 · blur0</td><td>4 / 4</td><td><code>0:847 / 0:15723 / 0:14715 / 0:14713</code></td></tr>
+          <tr><td><code>Effect/shadow.stickyColumn.left/right</code> · <code>3:20 / 3:18</code></td><td>黑色 25% · x±2 · blur4</td><td>2 / 2</td><td>固定左右列；方向必须用独立样式保留</td></tr>
+          <tr><td>登记例外 · <code>0:15760</code></td><td>黑色 12% · y0.375 · blur1.5</td><td>1 / 1</td><td>小圆点装饰；不单独扩 Token</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tb-sect">
+    <h3>07 迁移顺序 <small>规则已落地 · 仅保留证据边界</small></h3>
+    <table>
+      <thead><tr><th style="width:60px">优先级</th><th>动作</th><th>验收证据</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag ok">已完成</span></td><td>Select 标准 32 / 紧凑 28；徽标大圆角 r12 / 小圆角 r4</td><td>全页 32 / 28 双档确认；25 个徽标回读 r13 残留 0</td></tr>
+        <tr><td><span class="tag ok">已完成</span></td><td><code>0:14757</code> WT2R <code>0:8</code> → T4 <code>0:4</code></td><td>全页 WT2R 引用回读 0；T4 引用 424</td></tr>
+        <tr><td><span class="tag ok">已完成</span></td><td><code>0:417</code> 已不可解析 → 保留 <code>0:3</code></td><td><code>0:417</code> 页内引用 0；共享库外部引用无法从当前页证明</td></tr>
+        <tr><td><span class="tag ok">已完成</span></td><td>建立并绑定 5 类 Effect Style；<code>0:15760</code> 登记装饰例外</td><td>28/29 绑定成功；有效样式 6 个（固定列左右变体）；逐节点回读</td></tr>
+        <tr><td><span class="tag ok">已关闭</span></td><td>图标颜色回归样式绑定：<code>0:1103</code> → <code>0:9</code>；<code>41:3234 › 3:26</code> → <code>0:6</code></td><td>旧 7 个节点不可解析；直接 UI 色填充 0</td></tr>
+        <tr><td><span class="tag ok">已完成</span></td><td>删除 3 条零高 VECTOR</td><td><code>0:2719 / 28:3425 / 28:3629</code> 回读为空；全页零高 VECTOR 0</td></tr>
+        <tr><td><span class="tag ok">已确认</span></td><td>组件局部圆角：<code>0:15763</code> 当前四角 <code>r12</code>；<code>r8</code> 按卡片标准保留</td><td><code>r9</code> 残留 0；<code>r13</code> 残留 0</td></tr>
+        <tr><td><span class="tag ok">已确认</span></td><td>空心 = 特殊状态、高于正文；实心 = 强提示、视觉优先级最高</td><td>按状态强度选型，不单以颜色替代文字语义</td></tr>
+        <tr><td><span class="tag obs">证据边界</span></td><td>检查 20 个实例内部文字颜色的组件源继承</td><td>组件源继承链可追溯；不能仅看实例 <code>fills=[]</code></td></tr>
+        <tr><td><span class="tag ok">已完成</span></td><td><code>2:12</code> → T4 <code>0:4</code>（244）；<code>2:5</code>/<code>2:18</code> → <code>0:2</code>（17）</td><td>全页失效引用 0，已回读确认</td></tr>
+        <tr><td><span class="tag ok">已完成</span></td><td>T4 <code>0:10</code>/<code>0:379</code> → <code>0:4</code>；BluePrimary <code>0:38</code> → <code>0:6</code>，并删除重复项</td><td>同名样式各只剩 1 个，导出逐像素差异 0</td></tr>
+        <tr><td><span class="tag ok">已完成</span></td><td>78 个 12/18 状态标签文字 → T5 <code>0:18</code>（12/20）</td><td>全页 12/18 残留 0；本轮全页未绑定文字样式 0</td></tr>
+        <tr><td><span class="tag ok">主画板完成</span></td><td>状态标签统一 24 高 / r4；父容器统一 32 高 / padding 4</td><td>主画板 32 个标签与父容器回读一致，文字溢出 0</td></tr>
+        <tr><td><span class="tag ok">主画板完成</span></td><td>0.375px → 1px；删除主画板零高分割线；15 个标准 Select 为 32 高</td><td>主画板内已回读；二级 Tab 8 个紧凑 Select 28 高属预期变体</td></tr>
+        <tr><td><span class="tag ok">已完成</span></td><td>两个数字角标保持 20×20；包装层 20 高、底部 padding 0</td><td>角标与包装层均回读为 20×20</td></tr>
+        <tr><td><span class="tag ok">主画板 P2 完成</span></td><td>白色背景 13 → <code>0:5</code>；导航图标 3 → <code>0:13</code>；弱边框 2 → <code>0:17</code></td><td>18 个节点已回读；主画板 P1 / P2 像素差异 0；失效引用 0</td></tr>
+        <tr><td><span class="tag ok">产品规则已确认</span></td><td>AI Service 已移除；左侧 5 列 + 右侧「操作」列固定，中间列横向滚动</td><td>分组节点 <code>0:14830 / 0:14979 / 0:15638</code></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+      <footer class="tb-foot">
+    <span>来源：原始即时设计稿 · 页面 7:268 · 主画板 0:14706</span>
+    <span>规则已落地 · P0 0 · P1 0 · P2 0 / 待确认 0 / 证据边界 1 · 不等于生产验收</span>
+  </footer>
+</section>
+</body></html>

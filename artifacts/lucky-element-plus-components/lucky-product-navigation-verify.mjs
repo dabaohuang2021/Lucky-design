@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+const browser = await chromium.launch({ headless: true })
+const page = await browser.newPage({ viewport: { width: 1920, height: 1100 } })
+const errors = []
+page.on('pageerror', error => errors.push(String(error)))
+try {
+  await page.goto('http://127.0.0.1:4174/#component-product-navigation', { waitUntil: 'networkidle' })
+  await page.addStyleTag({ content: 'html{scroll-behavior:auto}' })
+  const nav = page.locator('#component-product-navigation').getByRole('navigation', { name: '产品导航', exact: true })
+  await nav.scrollIntoViewIfNeeded()
+  assert.equal(await nav.evaluate(el => el.offsetHeight), 56)
+  assert.ok(await nav.locator('.lucky-product-navigation__brand img').evaluate(el => el.complete && el.naturalWidth > 0))
+  assert.equal(await nav.locator('.lucky-product-navigation__brand img').getAttribute('alt'), '小沓AI · ONEAIX壹答旗下产品')
+  assert.equal(await nav.locator('.lucky-product-navigation__brand img').evaluate(el => el.getBoundingClientRect().height), 32)
+  assert.equal(await nav.locator('.lucky-product-navigation__brand').evaluate(el => el.offsetWidth), 192)
+  assert.equal(await nav.locator('.el-menu--horizontal').count(), 1)
+  await nav.getByRole('menuitem', { name: '舱位管理', exact: true }).click()
+  assert.ok(await nav.getByRole('menuitem', { name: '舱位管理', exact: true }).evaluate(el => el.classList.contains('is-active')))
+  await nav.getByRole('menuitem', { name: '智能助理', exact: true }).click()
+  await page.getByRole('menuitem', { name: '邮件助理', exact: true }).click()
+  assert.ok(await nav.getByRole('menuitem', { name: '智能助理', exact: true }).evaluate(el => el.classList.contains('is-active')))
+  await nav.getByRole('menuitem', { name: '委托接单', exact: true }).click()
+  await page.mouse.move(0, 0)
+  await page.waitForTimeout(350)
+  assert.equal(await nav.getByRole('menuitem', { name: '委托接单', exact: true }).evaluate(el => getComputedStyle(el).color), 'rgb(87, 69, 255)')
+  assert.equal(await nav.getByRole('menuitem', { name: '委托接单', exact: true }).evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
+  assert.equal(await nav.getByRole('menuitem', { name: '委托接单', exact: true }).evaluate(el => getComputedStyle(el).borderBottomWidth), '3px')
+  await page.screenshot({ path: 'output/product-navigation-verified.png' })
+  await nav.getByRole('menuitem', { name: '更多设置', exact: true }).click()
+  assert.equal(await page.getByRole('menuitem', { name: '权限管理', exact: true }).getAttribute('aria-disabled'), 'true')
+  const menuShadow = await page.getByRole('menuitem', { name: '团队设置', exact: true }).evaluate(el => {
+    const popup = el.closest('.el-popper')
+    const probe = document.createElement('div')
+    probe.style.boxShadow = 'var(--lucky-effect-shadow-popover)'
+    popup.append(probe)
+    const expected = getComputedStyle(probe).boxShadow
+    probe.remove()
+    return { outer: getComputedStyle(popup).boxShadow, inner: getComputedStyle(el.closest('.el-menu--popup')).boxShadow, expected }
+  })
+  assert.equal(menuShadow.outer, menuShadow.expected, 'Use the standard popover effect')
+  assert.equal(menuShadow.inner, 'none', 'Do not stack a second menu shadow inside the popover')
+  assert.equal(await page.getByRole('menuitem', { name: '权限管理', exact: true }).evaluate(el => el.offsetHeight), 32)
+  assert.equal(await page.getByRole('menuitem', { name: '权限管理', exact: true }).evaluate(el => getComputedStyle(el).paddingLeft), '16px')
+  await page.mouse.click(0, 0)
+  await page.setViewportSize({ width: 1200, height: 1000 })
+  await page.waitForTimeout(500)
+  assert.equal(await nav.locator('.el-sub-menu__hide-arrow').count(), 0, 'No separate native ellipsis; overflow belongs in 更多设置')
+  assert.equal(await nav.locator('.lucky-product-navigation__account-name').isVisible(), false)
+  const overflow = nav.getByRole('menuitem', { name: '更多设置', exact: true })
+  await overflow.waitFor()
+  if (await overflow.getAttribute('aria-expanded') !== 'true') await overflow.click()
+  await page.getByRole('menuitem', { name: '订舱模板管理', exact: true }).click()
+  assert.ok(await overflow.evaluate(el => el.classList.contains('is-active')))
+  await page.keyboard.press('Escape')
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await nav.getByRole('button', { name: '打开账号菜单' }).click()
+  const accountMenu = page.locator('.lucky-account-popper:visible')
+  await accountMenu.getByRole('menuitem', { name: /账号设置.*完善资料/ }).waitFor()
+  assert.ok(await accountMenu.locator('.lucky-account-menu__profile').getByText('迅德国际货代').isVisible())
+  assert.deepEqual(await accountMenu.locator('.el-dropdown-menu__item').allTextContents(), [
+    '账号设置完善资料', '企业成员', '切换企业', '退出登录',
+  ])
+  assert.ok(await accountMenu.evaluate(el => getComputedStyle(el).boxShadow !== 'none'))
+  await accountMenu.screenshot({ path: 'output/product-navigation-account-menu.png' })
+  await accountMenu.getByRole('menuitem', { name: '切换企业' }).click()
+  await accountMenu.waitFor({ state: 'hidden' })
+  assert.equal(await accountMenu.count(), 0, 'Account option closes the dropdown')
+  await page.mouse.move(0, 0)
+  await page.setViewportSize({ width: 1920, height: 1100 })
+  const all = ['智能助理', '委托接单', '舱位管理', '订舱任务', '订舱模板管理', '占舱计划', '接单配置']
+  let previousCount = Infinity
+  for (const width of [1500, 1250, 1180, 1100, 1000, 900, 800, 700, 600, 480]) {
+    await nav.evaluate((el, width) => { el.style.width = `${width}px` }, width)
+    await page.waitForTimeout(150)
+    const labels = await nav.locator('.lucky-product-navigation__menu > li').allTextContents()
+    assert.equal(labels.at(-1), '更多设置')
+    assert.deepEqual(labels.slice(0, -1), all.slice(0, labels.length - 1))
+    assert.ok(labels.length <= previousCount)
+    previousCount = labels.length
+    assert.equal(await nav.locator('.el-sub-menu__hide-arrow').count(), 0)
+    assert.ok(await nav.evaluate(el => el.scrollWidth <= el.clientWidth), `No clipped navigation at ${width}`)
+    if (labels.length < 8) assert.equal(await nav.locator('.lucky-product-navigation__account-name').isVisible(), false)
+    if (width === 1250) {
+      assert.equal(labels.length, 8, 'Hide account name before collapsing menu items')
+      assert.equal(await nav.locator('.lucky-product-navigation__account-name').isVisible(), false)
+    }
+    if (width === 900) await nav.screenshot({ path: 'output/product-navigation-compact.png' })
+  }
+  await nav.evaluate(el => { el.style.width = '1500px' })
+  await page.waitForTimeout(200)
+  assert.equal(await nav.locator('.lucky-product-navigation__menu > li').count(), 8)
+  assert.equal(await nav.locator('.lucky-product-navigation__account-name').isVisible(), true)
+  assert.ok(await nav.getByRole('menuitem', { name: '订舱模板管理', exact: true }).evaluate(el => el.classList.contains('is-active')))
+  await nav.screenshot({ path: 'output/product-navigation-wide.png' })
+  assert.deepEqual(errors, [])
+  console.log('Native Menu, selected items, submenu parent activation, disabled item, overflow, account slot: passed')
+} finally { await browser.close() }

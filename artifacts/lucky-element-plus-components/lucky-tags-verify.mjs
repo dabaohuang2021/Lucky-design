@@ -1,0 +1,63 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+
+const browser = await chromium.launch({ headless: true })
+const page = await browser.newPage({ viewport: { width: 1669, height: 1315 } })
+const errors = []
+page.on('pageerror', error => errors.push(String(error)))
+try {
+  await page.goto('http://127.0.0.1:4174/#patterns', { waitUntil: 'networkidle' })
+  await page.addStyleTag({ content: 'html{scroll-behavior:auto}' })
+  const rows = page.locator('#patterns .el-table__body tbody tr')
+  const first = rows.nth(0)
+  const second = rows.nth(1)
+  await first.getByRole('button', { name: '修改标签：需关注', exact: true }).click()
+  const dialog = page.locator('.el-dialog:visible').filter({ hasText: '修改标签' })
+  const selectInset = await dialog.locator('.el-select__wrapper').evaluate(wrapper =>
+    wrapper.querySelector('.el-tag').getBoundingClientRect().left - wrapper.getBoundingClientRect().left
+  )
+  assert.equal(selectInset, 8, 'Selected tags need 8px clearance from the select border')
+  const input = dialog.getByRole('combobox', { name: '标签内容' })
+  await input.fill('测试标签')
+  await page.getByRole('option', { name: '测试标签', exact: true }).click()
+  await input.fill('客户加急')
+  await input.press('Enter')
+  await input.press('Escape')
+  await page.waitForTimeout(250)
+  await page.screenshot({ path: 'output/tags-editor-verified.png' })
+  await dialog.getByRole('button', { name: '保存标签', exact: true }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  await first.getByRole('button', { name: '修改标签：需关注、测试标签、客户加急', exact: true }).waitFor()
+  assert.equal(await second.getByRole('button', { name: '修改标签：需关注、测试标签、客户加急', exact: true }).count(), 0)
+  // A new tag is reusable on another row; cancellation preserves its empty state.
+  await second.getByRole('button', { name: '标签', exact: true }).click()
+  const addDialog = page.locator('.el-dialog:visible').filter({ hasText: '添加标签' })
+  await addDialog.locator('.el-select__wrapper').click()
+  await page.getByRole('option', { name: '客户加急', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await addDialog.getByRole('button', { name: '取消', exact: true }).click()
+  await addDialog.waitFor({ state: 'hidden' })
+  await second.getByRole('button', { name: '标签', exact: true }).click()
+  await addDialog.locator('.el-select__wrapper').click()
+  await page.getByRole('option', { name: '客户加急', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await addDialog.getByRole('button', { name: '保存标签', exact: true }).click()
+  await addDialog.waitFor({ state: 'hidden' })
+  await second.getByRole('button', { name: '修改标签：客户加急', exact: true }).waitFor()
+  // Removing all values restores the empty add entry.
+  await second.getByRole('button', { name: '修改标签：客户加急', exact: true }).click()
+  await dialog.locator('.el-tag__close').click()
+  await dialog.getByRole('button', { name: '保存标签', exact: true }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  await second.getByRole('button', { name: '标签', exact: true }).waitFor()
+  const filter = page.locator('#patterns .pattern-filter-select').filter({ has: page.getByRole('combobox', { name: '标签筛选', exact: true }) })
+  await filter.click()
+  await page.getByRole('option', { name: '客户加急', exact: true }).click()
+  await page.locator('#patterns .demo-filter-actions').getByRole('button', { name: /^(点击)?查询$/ }).click()
+  await page.waitForFunction(() => document.querySelector('#patterns .pattern-table-shell')?.getAttribute('aria-busy') !== 'true')
+  assert.equal(await rows.count(), 1)
+  assert.deepEqual(errors, [])
+  console.log('Multiple tags, existing/new options, reuse, cancel, clear and new-tag filtering: passed')
+} finally {
+  await browser.close()
+}

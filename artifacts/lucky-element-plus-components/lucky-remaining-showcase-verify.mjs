@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc'
+const browser = await chromium.launch()
+try {
+ const page = await browser.newPage({viewport:{width:1440,height:1000}})
+ await page.goto('http://127.0.0.1:4174/#overlays',{waitUntil:'networkidle'})
+ const open = async () => {
+  await page.getByRole('button',{name:'打开配置弹窗',exact:true}).click()
+  await dialog.evaluate(async el => {
+   const overlay=el.closest('.el-overlay')
+   await Promise.all((overlay?.getAnimations({subtree:true}) ?? []).map(animation=>animation.finished.catch(()=>{})))
+  })
+ }
+ const dialog = page.getByRole('dialog',{name:'同步配置',exact:true})
+ await open()
+ await dialog.locator('label.el-radio').filter({hasText:'每小时'}).click()
+ await dialog.getByRole('button',{name:'取消',exact:true}).click()
+ const confirm = page.getByRole('dialog',{name:'放弃未保存的修改？',exact:true})
+ assert.equal(await confirm.count(),1,'Dirty cancel must ask before discarding changes')
+ await confirm.getByRole('button',{name:'继续编辑',exact:true}).click()
+ await confirm.waitFor({state:'hidden'})
+ assert.equal(await dialog.getByRole('radio',{name:'每小时'}).isChecked(),true)
+ await dialog.getByRole('button',{name:'取消',exact:true}).click()
+ await confirm.getByRole('button',{name:'放弃修改',exact:true}).click()
+ await dialog.waitFor({state:'hidden'})
+ await open()
+ assert.equal(await dialog.getByRole('radio',{name:'每 5 分钟'}).isChecked(),true,'Discard restores saved state')
+ await dialog.locator('label.el-radio').filter({hasText:'每小时'}).click()
+ await dialog.getByRole('button',{name:'保存配置',exact:true}).click()
+ await dialog.waitFor({state:'hidden'})
+ await open()
+ assert.equal(await dialog.getByRole('radio',{name:'每小时'}).isChecked(),true,'Save commits local state')
+ await dialog.getByRole('button',{name:'取消',exact:true}).click()
+ await dialog.waitFor({state:'hidden'})
+ await open()
+ await dialog.getByRole('switch',{name:'失败通知开关'}).press('Space')
+ await page.keyboard.press('Escape')
+ await confirm.waitFor({state:'visible'})
+ await confirm.getByRole('button',{name:'继续编辑',exact:true}).click()
+ await confirm.waitFor({state:'hidden'})
+ assert.equal(await dialog.getByRole('switch',{name:'失败通知开关'}).getAttribute('aria-checked'),'false')
+ await dialog.getByRole('button',{name:'关闭此对话框'}).click()
+ await confirm.waitFor({state:'visible'})
+ await confirm.getByRole('button',{name:'放弃修改',exact:true}).click()
+ await dialog.waitFor({state:'hidden'})
+ await open()
+ assert.equal(await dialog.getByRole('switch',{name:'失败通知开关'}).getAttribute('aria-checked'),'true')
+ await dialog.getByRole('button',{name:'取消',exact:true}).click()
+ await dialog.waitFor({state:'hidden'})
+ for (const label of ['状态与反馈 Vue 示例代码','导航 Vue 示例代码','浮层 Vue 示例代码','编辑网格 Vue 示例代码']) {
+  const pre=page.getByLabel(label,{exact:true})
+  assert.equal(await pre.count(),1,`${label} missing`)
+  const {descriptor,errors}=parse(await pre.textContent())
+  assert.deepEqual(errors,[])
+  const script=descriptor.scriptSetup?compileScript(descriptor,{id:label}):undefined
+  assert.deepEqual(compileTemplate({id:label,filename:'Example.vue',source:descriptor.template.content,compilerOptions:{bindingMetadata:script?.bindings}}).errors,[])
+ }
+ console.log('PASS: overlay draft/save/discard lifecycle and remaining integration examples compile')
+} finally {await browser.close()}

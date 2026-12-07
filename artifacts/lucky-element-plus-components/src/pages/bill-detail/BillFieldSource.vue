@@ -1,0 +1,98 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { ArrowRightToLine, Clock, FileText, Globe, Mail, PencilLine, Scan, SlidersHorizontal, UserRoundCog } from '@lucide/vue'
+import { LuckyButton, LuckyPopover, LuckyTable, LuckyTableColumn, LuckyTooltip } from '../../components'
+import type { BillFieldSource, BillSourceKind } from './bill-field-sources'
+
+const props = defineProps<{ label: string; sources: BillFieldSource[]; referenceDisabled?: boolean }>()
+const value = defineModel<string>('value', { required: true })
+const sourceTypes = {
+  file: { name: '文件识别', icon: Scan }, template: { name: '标准模板', icon: FileText },
+  history: { name: '历史复用', icon: Clock }, system: { name: '系统默认值', icon: SlidersHorizontal },
+  customer: { name: '客户默认值', icon: UserRoundCog }, carrier: { name: '船公司官网', icon: Globe },
+  mail: { name: '邮件识别', icon: Mail }, manual: { name: '手动修改', icon: PencilLine },
+} satisfies Record<BillSourceKind, { name: string; icon: unknown }>
+const visible = ref(false)
+const trigger = ref<HTMLElement | null>(null)
+const content = ref<HTMLElement | null>(null)
+const appendTo = ref<HTMLElement>()
+onMounted(() => { appendTo.value = trigger.value?.closest<HTMLElement>('.bill-detail-pattern') ?? undefined })
+const selectedId = ref(props.sources.find(record => record.cleaned === value.value)?.id)
+const selected = computed(() => props.sources.find(record => record.id === selectedId.value && record.cleaned === value.value)
+  ?? props.sources.find(record => record.cleaned === value.value))
+const conflict = computed(() => new Set(props.sources.map(record => record.cleaned)).size > 1)
+
+async function close() {
+  visible.value = false
+  await nextTick()
+  trigger.value?.querySelector('button')?.focus({ preventScroll: true })
+}
+function reference(record: BillFieldSource) {
+  if (props.referenceDisabled) return
+  value.value = record.cleaned
+  selectedId.value = record.id
+  void close()
+}
+</script>
+
+<template>
+  <span ref="trigger" class="bill-field-source" @keydown.esc.stop.prevent="close">
+    <LuckyPopover v-model:visible="visible" :persistent="false" trigger="click" placement="bottom-start" width="min(760px, calc(100vw - 32px))" :append-to="appendTo" :popper-options="{ modifiers: [{ name: 'preventOverflow', options: { altAxis: true, padding: 16 } }] }" popper-class="bill-source-popover" @after-enter="content?.focus({ preventScroll: true })">
+      <template #reference>
+        <LuckyButton text class="bill-field-source__trigger" :class="{ 'has-conflict': conflict }" :aria-label="`查看${label}来源`" :data-source="selected?.kind ?? ''" data-verified="false" :title="selected ? `来源：${sourceTypes[selected.kind].name}；未核对` : '查看字段来源；未核对'" @click.stop.prevent>
+          <component :is="sourceTypes[selected?.kind ?? 'file'].icon" :size="14" />{{ label }}
+        </LuckyButton>
+      </template>
+      <section ref="content" role="dialog" :aria-label="`${label}来源`" tabindex="-1" class="bill-source-content" @keydown.esc.stop.prevent="close">
+        <p v-if="referenceDisabled" class="bill-source-content__hint">同收货人，取值随收货人同步。</p>
+        <LuckyTable :data="sources" row-key="id" row-class-name="bill-source-record" border max-height="min(400px, calc(100vh - 192px))" empty-text="暂无来源记录" class="bill-source-table">
+          <LuckyTableColumn label="字段来源" :width="132" :resizable="false" align="left">
+            <template #default="{ row }">
+              <span class="bill-source-record__source"><component :is="sourceTypes[row.kind as BillSourceKind].icon" :size="16" />{{ sourceTypes[row.kind as BillSourceKind].name }}</span>
+            </template>
+          </LuckyTableColumn>
+          <LuckyTableColumn label="清洗值" :min-width="240" :resizable="false" align="left">
+            <template #default="{ row }">
+              <div class="bill-source-record__cleaned">
+                <LuckyButton text :disabled="referenceDisabled" aria-label="引用清洗值" title="引用清洗值" @click="reference(row)"><ArrowRightToLine :size="16" /></LuckyButton>
+                <LuckyTooltip placement="top" :show-after="300" :append-to="appendTo">
+                  <template #content><span class="bill-source-record__full-value">{{ row.cleaned || '（空值）' }}</span></template>
+                  <span class="bill-source-record__value" data-source-value="cleaned">{{ row.cleaned || '（空值）' }}</span>
+                </LuckyTooltip>
+              </div>
+            </template>
+          </LuckyTableColumn>
+          <LuckyTableColumn label="原始值" :min-width="220" :resizable="false" align="left">
+            <template #default="{ row }">
+              <LuckyTooltip placement="top" :show-after="300" :append-to="appendTo">
+                <template #content><span class="bill-source-record__full-value">{{ row.original || '（空值）' }}</span></template>
+                <span class="bill-source-record__value bill-source-record__original">{{ row.original || '（空值）' }}</span>
+              </LuckyTooltip>
+            </template>
+          </LuckyTableColumn>
+          <LuckyTableColumn label="处理时间" :width="112" :resizable="false" align="left">
+            <template #default="{ row }"><span class="bill-source-record__time"><span>{{ row.processedAt.split(' ')[0] }}</span><span>{{ row.processedAt.split(' ')[1] }}</span></span></template>
+          </LuckyTableColumn>
+        </LuckyTable>
+      </section>
+    </LuckyPopover>
+  </span>
+</template>
+
+<style scoped>
+.bill-field-source { display: inline-flex; min-width: 0; }
+.bill-field-source .bill-field-source__trigger.el-button { justify-content: flex-start; text-align: left; height: var(--lucky-space-24); padding: 0; font-weight: var(--lucky-font-weight-regular); color: var(--lucky-color-neutral-regular); }
+.bill-field-source .bill-field-source__trigger.el-button.has-conflict { color: var(--lucky-color-status-warning-text); }
+.bill-field-source__trigger :deep(> span) { display: inline-flex; align-items: center; gap: var(--lucky-space-8); }
+.bill-field-source__trigger svg { flex: none; color: var(--lucky-color-neutral-secondary); }
+.bill-source-content { color: var(--lucky-color-neutral-primary); outline: none; }
+.bill-source-record__source, .bill-source-record__cleaned { display: flex; align-items: center; justify-content: flex-start; gap: var(--lucky-space-8); }
+.bill-source-record__source svg { flex: none; color: var(--lucky-color-neutral-secondary); }
+.bill-source-content__hint { color: var(--lucky-color-neutral-secondary); font-size: var(--lucky-font-size-t5); }
+.bill-source-record__time { display: flex; flex-direction: column; line-height: var(--lucky-line-height-t4); white-space: nowrap; }
+.bill-source-record__cleaned > .el-button { flex: none; width: var(--lucky-space-24); height: var(--lucky-space-24); padding: 0; color: var(--lucky-color-brand-primary); }
+.bill-source-record__cleaned > .el-button.is-disabled { color: var(--lucky-color-neutral-placeholder); }
+.bill-source-record__value { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--lucky-line-height-t4); }
+.bill-source-record__original { color: var(--lucky-color-neutral-regular); }
+.bill-source-record__full-value { display: block; max-width: min(480px, calc(100vw - 64px)); max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>

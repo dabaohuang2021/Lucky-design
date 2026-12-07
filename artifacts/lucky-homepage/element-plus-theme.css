@@ -1,0 +1,145 @@
+/* Lucky design × Element Plus theme adapter — v1.1.11-spec
+ * Baseline: Element Plus 2.14.8.
+ * Source of truth: tokens.json; adapter consumes only --lucky-*.
+ * Scope: .lucky-theme. Teleported content must be assigned this class (or an
+ * equivalent theme context) explicitly.
+ */
+.lucky-theme {
+  /* Typography */
+  --el-font-family: var(--lucky-font-family-sans);
+  --el-font-size-base: var(--lucky-font-size-body);
+  --el-font-size-small: var(--lucky-font-size-caption);
+  --el-font-size-large: var(--lucky-font-size-title);
+  --el-font-line-height-primary: var(--lucky-line-height-body);
+
+  /* Brand ramp: Lucky design owns the five named brand values. */
+  --el-color-primary: var(--lucky-color-brand-primary);
+  --el-color-primary-dark-2: var(--lucky-color-brand-dark);
+  --el-color-primary-light-3: var(--lucky-color-brand-light);
+  --el-color-primary-light-7: var(--lucky-color-brand-lighter);
+  --el-color-primary-light-9: var(--lucky-color-brand-extralight);
+
+  /* Adapter-derived only: needed because Element Plus has a denser ramp. */
+  --el-color-primary-light-5: color-mix(in srgb, var(--lucky-color-brand-primary) 50%, var(--lucky-color-neutral-white));
+  --el-color-primary-light-8: color-mix(in srgb, var(--lucky-color-brand-primary) 16%, var(--lucky-color-neutral-white));
+
+  /* State semantics: map Element Plus's built-in status scale to Lucky design. */
+  --el-color-success: var(--lucky-color-status-success-text);
+  --el-color-success-light-9: var(--lucky-color-status-success-bg);
+  --el-color-success-light-8: var(--lucky-color-status-success-border);
+
+  --el-color-warning: var(--lucky-color-status-warning-text);
+  --el-color-warning-light-9: var(--lucky-color-status-warning-bg);
+  --el-color-warning-light-8: var(--lucky-color-palette-warning-lighter);
+
+  --el-color-danger: var(--lucky-color-status-danger-text);
+  --el-color-danger-light-9: var(--lucky-color-status-danger-bg);
+  --el-color-danger-light-8: var(--lucky-color-palette-danger-lighter);
+  --el-color-error: var(--lucky-color-status-danger-text);
+  --el-color-error-light-9: var(--lucky-color-status-danger-bg);
+  --el-color-error-light-8: var(--lucky-color-palette-danger-lighter);
+
+  --el-color-info: var(--lucky-color-status-info-text);
+  --el-color-info-light-9: var(--lucky-color-status-info-bg);
+  --el-color-info-light-8: var(--lucky-color-status-info-border);
+
+  /* Text */
+  --el-text-color-primary: var(--lucky-color-neutral-primary);
+  --el-text-color-regular: var(--lucky-color-neutral-regular);
+  --el-text-color-secondary: var(--lucky-color-neutral-secondary);
+  --el-text-color-placeholder: var(--lucky-color-neutral-placeholder);
+  --el-text-color-disabled: var(--lucky-color-neutral-secondary);
+
+  /* Surfaces and borders */
+  --el-bg-color: var(--lucky-color-neutral-white);
+  --el-bg-color-page: var(--lucky-color-neutral-border-extralight);
+  --el-bg-color-overlay: var(--lucky-color-neutral-white);
+  --el-fill-color-light: var(--lucky-color-neutral-border-extralight);
+  --el-fill-color-lighter: var(--lucky-color-neutral-border-lighter);
+  --el-fill-color-extra-light: var(--lucky-color-neutral-border-extralight);
+  --el-border-color: var(--lucky-border-color-control);
+  --el-border-color-light: var(--lucky-border-color-weak);
+  --el-border-color-lighter: var(--lucky-color-neutral-border-lighter);
+  --el-border-color-extra-light: var(--lucky-color-neutral-border-extralight);
+  --el-border-radius-base: var(--lucky-radius-small);
+  --el-border-radius-small: var(--lucky-radius-small);
+
+  /* Controls: large 40 / standard 32 / compact 28 */
+  --el-component-size-large: var(--lucky-control-height-large);
+  --el-component-size: var(--lucky-control-height-standard);
+  --el-component-size-small: var(--lucky-control-height-compact);
+
+  /* Overlays */
+  --el-dialog-border-radius: var(--lucky-radius-medium);
+  --el-dialog-box-shadow: var(--lucky-effect-shadow-overlay);
+  --el-messagebox-border-radius: var(--lucky-radius-medium);
+  --el-messagebox-box-shadow: var(--lucky-effect-shadow-overlay);
+  --el-popper-border-radius: var(--lucky-radius-medium);
+  --el-popover-border-radius: var(--lucky-radius-medium);
+  --el-notification-radius: var(--lucky-radius-medium);
+  --el-notification-shadow: var(--lucky-effect-shadow-overlay);
+
+  /* Table public variables */
+  --el-table-bg-color: var(--lucky-color-neutral-white);
+  --el-table-tr-bg-color: var(--lucky-color-neutral-white);
+  --el-table-header-bg-color: var(--lucky-color-neutral-border-extralight);
+  --el-table-header-text-color: var(--lucky-color-neutral-primary);
+  --el-table-text-color: var(--lucky-color-neutral-primary);
+  --el-table-border-color: var(--lucky-color-neutral-border-light);
+  --el-table-border: var(--lucky-border-width) solid var(--lucky-border-color-weak);
+  --el-table-current-row-bg-color: var(--lucky-color-brand-extralight);
+  --el-table-row-hover-bg-color: var(--lucky-color-neutral-border-extralight);
+  --el-table-fixed-left-column: var(--lucky-effect-shadow-sticky-left);
+  --el-table-fixed-right-column: var(--lucky-effect-shadow-sticky-right);
+
+  /* Checkbox */
+  --el-checkbox-input-width: var(--lucky-checkbox-size);
+  --el-checkbox-input-height: var(--lucky-checkbox-size);
+  --el-checkbox-border-radius: var(--lucky-radius-checkbox);
+
+  /* Tag */
+  --el-tag-bg-color: var(--lucky-color-status-in-progress-bg);
+  --el-tag-border-color: var(--lucky-color-brand-extralight);
+  --el-tag-border-radius: var(--lucky-radius-small);
+  --el-tag-font-size: var(--lucky-font-size-caption);
+  --el-tag-text-color: var(--lucky-color-status-in-progress-text);
+}
+
+/*
+ * Controlled adapters. Element Plus 2.14.8 does not expose native variables for
+ * these component dimensions. They stay in this one adapter, never on pages.
+ */
+.lucky-theme .el-tag {
+  height: var(--lucky-status-tag-height);
+  padding-inline: var(--lucky-status-tag-padding-x);
+  font-weight: var(--lucky-font-weight-regular);
+  line-height: var(--lucky-line-height-caption);
+}
+
+.lucky-theme .el-table__header th.el-table__cell {
+  height: var(--lucky-table-header-height);
+  padding-block: 0;
+}
+
+.lucky-theme .el-table__body td.el-table__cell {
+  height: auto;
+  border-bottom: var(--lucky-border-width) solid var(--lucky-border-color-weak);
+}
+
+/* Element Plus defaults the dialog close icon to --el-color-info. */
+.lucky-theme .el-dialog__headerbtn .el-dialog__close {
+  color: var(--lucky-color-neutral-regular);
+  font-size: var(--lucky-icon-size-md);
+  transition: color var(--lucky-motion-duration-fast) var(--lucky-motion-ease-standard);
+}
+
+.lucky-theme .el-dialog__headerbtn:hover .el-dialog__close,
+.lucky-theme .el-dialog__headerbtn:focus-visible .el-dialog__close {
+  color: var(--lucky-color-brand-primary);
+}
+
+.lucky-theme .el-dialog__headerbtn:focus-visible {
+  border-radius: var(--lucky-radius-small);
+  outline: 2px solid var(--lucky-color-brand-lighter);
+  outline-offset: -2px;
+}

@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>Lucky design 视觉规范</title></head><body style="margin:0;background:#fff;padding:24px"><article aria-labelledby="spec-title" id="lucky-design-spec">
+<style>
+#lucky-design-spec{--ink:#17181a;--muted:#74777f;--faint:#a9abb2;--line:#e8eaee;--wash:#f5f7fa;--brand:#5745ff;--brand-deep:#402ee6;--brand-wash:#f1f0ff;font-family:"Helvetica Neue",Helvetica,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","微软雅黑",Arial,sans-serif;color:var(--ink);max-width:1080px;margin:0 auto;line-height:1.5;font-size:14px}
+    #lucky-design-spec *{box-sizing:border-box}
+    #lucky-design-spec h1{font-size:26px;line-height:34px;margin:0 0 6px;letter-spacing:-.3px}
+    #lucky-design-spec h2{font-size:17px;line-height:24px;margin:34px 0 4px;padding-top:16px;border-top:1px solid var(--line);display:flex;align-items:baseline;gap:9px}
+    #lucky-design-spec h2 i{font-style:normal;font-size:11px;font-weight:500;color:var(--brand);letter-spacing:.06em}
+    #lucky-design-spec h3{font-size:13px;line-height:20px;margin:20px 0 8px;color:var(--ink)}
+    #lucky-design-spec h3::before{content:"";display:inline-block;width:3px;height:11px;background:var(--brand);border-radius:2px;margin-right:7px;vertical-align:-1px}
+    #lucky-design-spec p{margin:0 0 10px}
+    #lucky-design-spec .lead{color:var(--muted);font-size:13px;margin:0 0 4px}
+    #lucky-design-spec header.spec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;border-bottom:2px solid var(--ink);padding-bottom:16px}
+    #lucky-design-spec .stamp{font-size:11px;color:var(--muted);white-space:nowrap;border:1px solid var(--line);border-radius:12px;padding:5px 10px;align-self:flex-start}
+    #lucky-design-spec table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:12px;margin:0 0 12px}
+    #lucky-design-spec th{text-align:left;font-weight:500;color:var(--muted);background:var(--wash);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+    #lucky-design-spec td{padding:9px 10px;border-bottom:1px solid #f1f3f6;vertical-align:top}
+    #lucky-design-spec tr:last-child td{border-bottom:0}
+    #lucky-design-spec code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;background:#f6f7f9;border-radius:4px;padding:2px 5px;white-space:nowrap}
+    #lucky-design-spec .sw{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+    #lucky-design-spec .chip{width:18px;height:18px;border-radius:5px;border:1px solid rgba(0,0,0,.09);flex:none;display:inline-block}
+    #lucky-design-spec .pill{display:inline-block;font-size:10px;line-height:16px;border-radius:4px;padding:0 6px;white-space:nowrap;font-weight:500}
+    #lucky-design-spec .pill.ok{background:#e3fcf8;color:#007a66}
+    #lucky-design-spec .pill.bad{background:#fff2f0;color:#b4320f}
+    #lucky-design-spec .pill.warn{background:#fff2e6;color:#a34f00}
+    #lucky-design-spec .pill.info{background:var(--brand-wash);color:var(--brand-deep)}
+    #lucky-design-spec .pill.mute{background:var(--wash);color:var(--muted)}
+    #lucky-design-spec .do,#lucky-design-spec .dont{border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:12px;background:#fff}
+    #lucky-design-spec .do{border-left:3px solid #007a66}
+    #lucky-design-spec .dont{border-left:3px solid #c93a18}
+    #lucky-design-spec .do b,#lucky-design-spec .dont b{display:block;font-size:11px;letter-spacing:.04em;margin-bottom:6px;color:var(--muted)}
+    #lucky-design-spec .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 12px}
+    #lucky-design-spec .warn{border:1px solid #f5dcc0;border-left:3px solid #f27a00;background:#fffaf5;border-radius:8px;padding:10px 14px;font-size:12px;margin:0 0 12px}
+    #lucky-design-spec .warn b{color:#a34f00}
+    #lucky-design-spec ul{margin:0 0 10px;padding-left:18px}
+    #lucky-design-spec li{margin-bottom:4px}
+    #lucky-design-spec .toc{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 20px;font-size:12px;border:1px solid var(--line);border-radius:8px;padding:14px 16px;background:#fcfcfd}
+    #lucky-design-spec .toc a{color:var(--muted);text-decoration:none;display:block;padding:3px 0}
+    #lucky-design-spec .toc a:hover{color:var(--brand)}
+    #lucky-design-spec .num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+    #lucky-design-spec .demo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+    #lucky-design-spec .tagdemo{height:24px;line-height:24px;padding:0 8px;border-radius:4px;font-size:12px;display:inline-block;white-space:nowrap}
+    #lucky-design-spec .ctrl{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #e1e2e6;border-radius:4px;padding:0 10px;font-size:13px;color:var(--muted);background:#fff}
+    #lucky-design-spec footer.spec-foot{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:20px;font-size:11px;color:var(--muted)}
+    #lucky-design-spec .eff td:first-child{width:36%}
+    #lucky-design-spec .eff td:first-child code{font-size:10px}
+    #lucky-design-spec .kv td:first-child{width:120px;color:var(--muted);background:#fcfcfd;font-weight:500}
+    @media(max-width:760px){#lucky-design-spec .duo{grid-template-columns:1fr}#lucky-design-spec .toc{grid-template-columns:1fr 1fr}#lucky-design-spec header.spec-head{display:block}#lucky-design-spec .stamp{display:inline-block;margin-top:10px}#lucky-design-spec table{display:block;overflow-x:auto}}
+    @media print{#lucky-design-spec{max-width:none;font-size:11px}#lucky-design-spec h2{page-break-after:avoid}#lucky-design-spec table{page-break-inside:avoid}#lucky-design-spec .toc{display:none}}
+  
+    html{scroll-behavior:smooth;scroll-padding-top:24px}body{background:#fff!important;padding:32px!important}
+    #lucky-design-spec{max-width:1400px;font-size:14px;line-height:1.65;--muted:#60646d}
+    #lucky-design-spec h1{font-size:28px;line-height:38px}
+    #lucky-design-spec h2{font-size:22px;line-height:30px;margin:0 0 16px;padding-top:0;border:0;scroll-margin-top:24px}
+    #lucky-design-spec h2 i{font-size:13px}#lucky-design-spec h3{font-size:15px;margin:24px 0 12px}
+    #lucky-design-spec h4{font-size:14px;line-height:22px;margin:20px 0 8px;color:var(--ink)}
+    #lucky-design-spec .chapter{padding:30px 0;border-top:1px solid var(--line)}
+    #lucky-design-spec .lead{font-size:14px;line-height:1.75;margin:0 0 16px}
+    #lucky-design-spec .spec-layout{display:grid;grid-template-columns:184px minmax(0,1fr);gap:40px;margin-top:32px}
+    #lucky-design-spec main{min-width:0}
+    #lucky-design-spec .toc{display:flex;flex-direction:column;position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow-y:auto;border:0;border-right:1px solid var(--line);background:white;border-radius:0;padding:0 16px 0 0;gap:2px;font-size:13px}
+    #lucky-design-spec .toc a{padding:6px 10px;border-radius:4px;line-height:20px}
+    #lucky-design-spec .toc a:hover,#lucky-design-spec .toc a.active{background:var(--brand-wash);color:var(--brand-deep)}
+    #lucky-design-spec .quick{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:8px;margin-top:24px;overflow:hidden}
+    #lucky-design-spec .quick a{display:flex;flex-direction:column;gap:4px;padding:18px 20px;color:inherit;text-decoration:none;border-right:1px solid var(--line)}
+    #lucky-design-spec .quick a:last-child{border:0}#lucky-design-spec .quick a:hover{background:var(--wash)}
+    #lucky-design-spec .quick small,#lucky-design-spec .quick span{font-size:12px;color:var(--muted)}#lucky-design-spec .quick strong{font-size:24px;line-height:34px;font-variant-numeric:tabular-nums}
+    #lucky-design-spec table{font-size:13px;margin:0;border-radius:0}
+    #lucky-design-spec th{padding:10px 12px;color:#51555e}#lucky-design-spec td{padding:11px 12px;line-height:1.65}
+    #lucky-design-spec tbody tr:hover{background:#fafbfc}
+    #lucky-design-spec code{font-size:12px;white-space:normal;overflow-wrap:anywhere}
+    #lucky-design-spec .table-scroll{max-width:100%;overflow-x:auto;margin:0 0 16px;border-radius:6px}
+    #lucky-design-spec .table-scroll:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+    #lucky-design-spec .sw{white-space:nowrap}#lucky-design-spec .eff td:first-child{width:auto}
+    #lucky-design-spec .do,#lucky-design-spec .dont,#lucky-design-spec .warn{font-size:13px;line-height:1.75}
+    #lucky-design-spec .do b,#lucky-design-spec .dont b{font-size:12px;letter-spacing:0}
+    #lucky-design-spec details{border:1px solid var(--line);border-radius:6px;padding:12px 16px}
+    #lucky-design-spec summary{cursor:pointer;font-size:14px;font-weight:500;color:var(--muted)}
+    #lucky-design-spec details[open] summary{margin-bottom:16px;color:var(--ink)}
+    #lucky-design-spec .rule{padding:12px 14px;background:var(--wash);border-radius:6px;font-size:13px}
+    #lucky-design-spec .pill{font-size:11px;line-height:20px}#lucky-design-spec a:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+    @media(max-width:1000px){body{padding:20px!important}#lucky-design-spec .spec-layout{grid-template-columns:148px minmax(0,1fr);gap:24px}#lucky-design-spec .quick a{padding:14px}}
+    @media(max-width:760px){body{padding:16px!important}#lucky-design-spec .spec-layout{display:block}#lucky-design-spec .toc{position:static;display:grid;grid-template-columns:1fr 1fr;max-height:none;border:1px solid var(--line);padding:10px;margin-bottom:24px}#lucky-design-spec .quick{grid-template-columns:1fr 1fr}#lucky-design-spec .quick a:nth-child(2){border-right:0}#lucky-design-spec .quick a:nth-child(-n+2){border-bottom:1px solid var(--line)}#lucky-design-spec table{display:table;min-width:640px}#lucky-design-spec .kv{min-width:0}#lucky-design-spec h1{font-size:24px}#lucky-design-spec footer.spec-foot{flex-direction:column;gap:6px}}
+    @media print{body{padding:0!important}#lucky-design-spec .spec-layout{display:block}#lucky-design-spec .toc{display:none}#lucky-design-spec details{border:0;padding:0}#lucky-design-spec .table-scroll{overflow:visible}#lucky-design-spec .quick{break-inside:avoid}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<header class="spec-head">
+<div>
+<h1 id="spec-title">Lucky design · 视觉设计规范</h1>
+<p class="lead">适用于提单接单与 VGM 提交：共用页面结构，按业务配置字段与状态。</p>
+</div>
+<div class="stamp">v1.1.16-spec · 规范基线 · 2026-11-23</div>
+</header>
+<div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table class="kv" style="margin-top:18px"><tbody><tr><td>取值来源</td><td><code>tokens.json</code> v1.1.16-spec · <code>tokens.css</code></td></tr><tr><td>适用范围</td><td>筛选、Tab、表格、标签、浮层与弹窗；基于 2026-11-23 设计稿盘点。</td></tr><tr><td>使用状态</td><td>Registry 239 项、A2UI 覆盖 278 项、六组完整色板共 36 档；未决项统一保留 pending 或例外。</td></tr></tbody></table></div><section aria-label="常用规格" class="quick"><a href="#s03"><small>文字层级</small><strong>H / T</strong><span>H 标题 · T4 正文 / T5 辅助</span></a><a href="#s15"><small>控件高度</small><strong>32 / 40 / 28</strong><span>默认 / 大 / 紧凑</span></a><a href="#s11"><small>标签 / 数字角标</small><strong>24 / 20</strong><span>标签 r4 · 角标 r12</span></a><a href="#s11"><small>表头 / 数据行</small><strong>32 / Auto</strong><span>64 仅为单行参考 · 1px 行线</span></a></section>
+<div class="spec-layout"><nav aria-label="规范目录" class="toc"><a href="#s01">01 原则与适用范围</a><a href="#s02">02 颜色</a><a href="#s03">03 文字</a><a href="#s04">04 间距与布局</a><a href="#s15">05 尺寸与页面容器</a><a href="#s05">06 圆角</a><a href="#s06">07 边框与分割线</a><a href="#s07">08 阴影与 Effect</a><a href="#s16">09 透明度、层级与动效</a><a href="#s17">10 图标</a><a href="#s08">11 组件规格</a><a href="#s09">12 状态语义</a><a href="#s10">13 可访问性</a><a href="#s13">14 页面骨架与交互</a><a href="#s14">15 生成与 Element Plus</a><a href="#s11">16 命名与 Token 治理</a><a href="#s12">17 变更与生成流程</a><a href="#a1">附录 A · 例外与待确认</a><a href="#a2">附录 B · 证据与自查</a><a href="#a5">附录 C · VGM 提交页</a><a href="#a3">附录 D · 版本与追溯</a></nav><main><section aria-labelledby="s01" class="chapter"><h2 id="s01"><i>01</i>原则与适用范围</h2><p class="lead">优先复用既有 Token 与组件；偏离基线须登记。</p><ul><li>文字、填充、描边、Effect 绑定样式。</li><li>按语义引用 Token；重复样式合并。</li><li>标题使用 H1–H8，正文与辅助使用 T1–T5；13 级均已登记；T4 为默认正文、T5 为默认辅助；WT2R 已并入 T4。</li><li>品牌、图标几何、局部组件例外见附录 A。</li><li><b>协作约定：</b>字体、图标与组件默认值在组件工作台概览中作为执行条款呈现；AI 生成使用 <code>generation-contract.md</code> 的提示词模板。</li><li>先引用既有 Token，再构造组件；缺失时先登记，禁止页面内写裸值（§16）。</li></ul><div class="duo">
+<div class="do"><b>适用</b>本规范约束 Lucky design 桌面后台首页内的筛选区、批量操作栏、一级 / 二级 Tab、数据表格、状态标签、表头设置浮层与四个业务弹窗。</div>
+<div class="dont"><b>适用边界</b>其他页面可复用已确认基线；新增业务规则单独登记。品牌物料与跨产品组件库另行定义。</div>
+</div><h3>协作执行条款</h3><p class="lead">设计、研发与 AI 编码共用以下基线；组件工作台概览同步展示，偏离须登记为例外。</p><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table><thead><tr><th>条款</th><th>约定</th></tr></thead><tbody><tr><td><b>字体范围</b></td><td>UI、标题与正文使用 <code>--lucky-font-family-sans</code>；默认正文 T4 <b>14 / 22 / 400</b>，辅助 T5 <b>12 / 20</b>；标题 H1–H8、正文 T1–T5，不新增字级。</td></tr><tr><td><b>数字字体</b></td><td>重要统计数字使用 Barlow Medium 500 + <code>tabular-nums</code>；Barlow 不用于普通 UI 文案。</td></tr><tr><td><b>图标</b></td><td>唯一图标库 Lucide；线宽 <b>1.75</b>；尺寸 <b>14 / 16 / 20</b>；禁止字符符号充当图标；颜色继承文字色。</td></tr><tr><td><b>组件默认值</b></td><td>未声明尺寸时标准 <b>32px</b> + T4 <b>14 / 22</b>；大 40px / T3 16/24 用于主操作；紧凑 28px / T5 12/20 仅在明确声明时使用；页面范式筛选 Select 使用标准 32。</td></tr><tr><td><b>Token 纪律</b></td><td>页面只引用 Semantic / Component Token；禁止裸值与页面私有变量；禁止页面级 <code>.el-*</code> 深层覆盖或 <code>!important</code>。</td></tr><tr><td><b>状态矩阵</b></td><td>default / hover / focus / active / disabled / selected / loading / empty / error / dirty 必须覆盖，不适用项写明原因。</td></tr></tbody></table></div></section><section aria-labelledby="s02" class="chapter"><h2 id="s02"><i>02</i>颜色</h2><p class="lead">按用途选择：中性色用于文字与结构，品牌色用于交互，状态色用于业务状态。</p><h3>Neutral · 文字与结构</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>Token</th><th>值</th><th>样式（styleId）</th><th>允许用途</th></tr></thead>
+<tbody>
+<tr><td><code>color.neutral.primary</code></td><td><span class="sw"><i class="chip" style="background:#17181a"></i>#17181A</span></td><td>Neutral/Primary <code>0:2</code></td><td>正文、表头、表格数据、按钮文字</td></tr>
+<tr><td><code>color.neutral.regular</code></td><td><span class="sw"><i class="chip" style="background:#74777f"></i>#74777F</span></td><td>Neutral/Regular <code>0:13</code></td><td>辅助文字：次级说明、筛选标签、中性图标默认态、空状态说明</td></tr>
+<tr><td><code>color.neutral.secondary</code></td><td><span class="sw"><i class="chip" style="background:#a9abb2"></i>#A9ABB2</span></td><td>Neutral/Secondary <code>0:9</code></td><td>三级文字、禁用图标；<b>不可承载正文</b></td></tr>
+<tr><td><code>color.neutral.placeholder</code></td><td><span class="sw"><i class="chip" style="background:#c9cbd0"></i>#C9CBD0</span></td><td>Neutral/Placeholder <code>0:22</code></td><td>占位文本：输入框、Select、日期范围与搜索框；不承载正文</td></tr>
+<tr><td><code>color.neutral.borderBase</code></td><td><span class="sw"><i class="chip" style="background:#e1e2e6"></i>#E1E2E6</span></td><td>Neutral/BorderBase <code>0:3</code></td><td><b>控件默认边框</b>：Select、输入框、弹窗、胶囊</td></tr>
+<tr><td><code>color.neutral.borderLight</code></td><td><span class="sw"><i class="chip" style="background:#e8eaee"></i>#E8EAEE</span></td><td>Neutral/BorderLight <code>0:17</code></td><td>弱边框、分割线、中性标签底</td></tr>
+<tr><td><code>color.neutral.borderLighter</code></td><td><span class="sw"><i class="chip" style="background:#eceef2"></i>#ECEEF2</span></td><td>Neutral/BorderLighter <code>0:19</code></td><td>弱分隔、卡片内边</td></tr>
+<tr><td><code>color.neutral.borderExtralight</code></td><td><span class="sw"><i class="chip" style="background:#f5f7fa"></i>#F5F7FA</span></td><td>Neutral/BorderExtralight <code>0:15</code></td><td><b>表头底色</b>、极弱分区背景</td></tr>
+<tr><td><code>color.neutral.backgroundW</code></td><td><span class="sw"><i class="chip" style="background:#fff;border-color:#d6d8dc"></i>#FFFFFF</span></td><td>Neutral/BackgroundW <code>0:5</code></td><td>画板、卡片、弹窗、表格底</td></tr>
+<tr><td><code>color.neutral.backgroundB</code></td><td><span class="sw"><i class="chip" style="background:#000"></i>#000000</span></td><td>Neutral/BackgroundB · <span class="pill ok">已登记 · v1.1.1</span></td><td>纯黑背景、遮罩底色</td></tr>
+</tbody>
+</table></div>
+<h3>Text & Neutral · 文字与中性色</h3><p class="lead">文字层级只使用四档主色：主文字、辅助文字、弱文字、占位符；边框与浅底用于结构与分区。关闭图标等中性图标交互默认使用 Regular，Hover / Focus 才进入品牌色。</p>
+<div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>层级 / 角色</th><th>值</th><th>Token</th><th>允许用途</th></tr></thead>
+<tbody>
+<tr><td>纯黑</td><td><span class="sw"><i class="chip" style="background:#000"></i>#000000</span></td><td><code>color.neutral.backgroundB</code></td><td>遮罩、纯黑背景；不用于正文</td></tr>
+<tr><td><b>文字主色</b></td><td><span class="sw"><i class="chip" style="background:#17181a"></i>#17181A</span></td><td><code>color.neutral.primary</code></td><td>正文、表头、数据、按钮文字</td></tr>
+<tr><td><b>辅助文字</b></td><td><span class="sw"><i class="chip" style="background:#74777f"></i>#74777F</span></td><td><code>color.neutral.regular</code></td><td>次级说明、筛选标签、中性图标默认态、空状态说明</td></tr>
+<tr><td><b>弱提示文字</b></td><td><span class="sw"><i class="chip" style="background:#a9abb2"></i>#A9ABB2</span></td><td><code>color.neutral.secondary</code></td><td>三级说明、时间与元信息、禁用图标；不得承载正文</td></tr>
+<tr><td><b>占位文本</b></td><td><span class="sw"><i class="chip" style="background:#c9cbd0"></i>#C9CBD0</span></td><td><code>color.neutral.placeholder</code></td><td>输入框、Select、日期范围与搜索框空态；不承载有效值或说明文字</td></tr>
+<tr><td>边框</td><td><span class="sw"><i class="chip" style="background:#e1e2e6"></i>#E1E2E6</span></td><td><code>color.neutral.border-base</code></td><td>控件、弹窗、卡片边框</td></tr>
+<tr><td>弱边框</td><td><span class="sw"><i class="chip" style="background:#e8eaee"></i>#E8EAEE</span></td><td><code>color.neutral.border-light</code></td><td>弱边框、分割线、中性标签底</td></tr>
+<tr><td>弱分隔</td><td><span class="sw"><i class="chip" style="background:#eceef2"></i>#ECEEF2</span></td><td><code>color.neutral.border-lighter</code></td><td>卡片内分隔、弱分区</td></tr>
+<tr><td>浅底</td><td><span class="sw"><i class="chip" style="background:#f5f7fa"></i>#F5F7FA</span></td><td><code>color.neutral.border-extralight</code></td><td>表头、页面浅底</td></tr>
+<tr><td>背景</td><td><span class="sw"><i class="chip" style="background:#fff;border-color:#d6d8dc"></i>#FFFFFF</span></td><td><code>color.neutral.white</code></td><td>画板、卡片、弹窗、表格</td></tr>
+</tbody>
+</table></div><h3>Brand · 交互与选中</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>Token</th><th>值</th><th>样式（styleId）</th><th>允许用途</th></tr></thead>
+<tbody>
+<tr><td><code>color.brand.primary</code></td><td><span class="sw"><i class="chip" style="background:#5745ff"></i>#5745FF</span></td><td>Blue/BluePrimary <code>0:6</code></td><td>主按钮、链接、选中文字、强调图标、选中描边</td></tr>
+<tr><td><code>color.brand.primaryDark</code></td><td><span class="sw"><i class="chip" style="background:#402ee6"></i>#402EE6</span></td><td>Blue/BlueDark <code>0:31</code></td><td>选中态文字、品牌浅底上的文字</td></tr>
+<tr><td><code>color.brand.primaryExtralight</code></td><td><span class="sw"><i class="chip" style="background:#f1f0ff"></i>#F1F0FF</span></td><td>Blue/BlueExtralight <code>0:7</code></td><td>选中行 / 选中项背景、进行中标签底</td></tr>
+<tr><td><code>color.brand.lighter</code></td><td><span class="sw"><i class="chip" style="background:#bab3ff"></i>#BAB3FF</span></td><td>Blue/BlueLighter <code>0:25</code></td><td><b>仅描边</b>：聚焦态 / 次级强调描边</td></tr>
+<tr><td><code>color.brand.light</code></td><td><span class="sw"><i class="chip" style="background:#6c5cff"></i>#6C5CFF</span></td><td>Blue/BlueLight <code>0:11</code></td><td><b>仅描边</b>：主按钮内层描边，不得用于文字</td></tr>
+</tbody>
+</table></div><h3>Palette · 六组完整色板</h3><p class="lead">品牌主色为电光紫 <code>#5745FF</code>；危险、警告、成功为业务状态色，Lakeblue 与 Purple 为辅助色。每组固定六档，第 3 档为 <b>Primary</b>，其余依次为 Deep / Dark / Light / Lighter / Extralight。</p><div class="rule"><b>事实源：</b>色值统一登记为 <code>color.palette.{family}.{step}</code>。状态语义不得复制裸色值，应引用对应色阶；页面例外只保留 disposition 与 canonical 关系。完整色值见 <code>tokens.json</code> 与组件工作台。</div>
+<div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>色板组</th><th>角色</th><th>Deep</th><th>Dark</th><th>Primary</th><th>Light</th><th>Lighter</th><th>Extralight</th></tr></thead>
+<tbody>
+<tr><td><b>电光紫 / Brand</b></td><td>品牌色</td><td>#161047</td><td>#402EE6</td><td><b>#5745FF</b></td><td>#6C5CFF</td><td>#BAB3FF</td><td>#F1F0FF</td></tr>
+<tr><td><b>危险 / Danger</b></td><td>状态色</td><td>#821600</td><td>#E64E2E</td><td><b>#FF5733</b></td><td>#FF7659</td><td>#FFB6A6</td><td>#FFF2F0</td></tr>
+<tr><td><b>警告 / Warning</b></td><td>状态色</td><td>#9E4F00</td><td>#F27A00</td><td><b>#FF8D1A</b></td><td>#FF9933</td><td>#FFCC99</td><td>#FFF2E6</td></tr>
+<tr><td><b>成功 / Success</b></td><td>状态色</td><td>#004538</td><td>#00AB8F</td><td><b>#00C4A4</b></td><td>#15D9B8</td><td>#73E6D2</td><td>#E3FCF8</td></tr>
+<tr><td><b>Lakeblue</b></td><td>辅助色</td><td>#00566B</td><td>#00A6CF</td><td><b>#00BAE8</b></td><td>#2EC3E8</td><td>#8DD8EB</td><td>#EBF7FA</td></tr>
+<tr><td><b>Purple</b></td><td>辅助色</td><td>#3F118A</td><td>#8D5AE0</td><td><b>#9D64FA</b></td><td>#B385FF</td><td>#CFB3FF</td><td>#F1F0FF</td></tr>
+</tbody>
+</table></div>
+<h3>Status · 业务状态</h3><p class="lead">状态组件按“同组色阶”引用：Primary / Dark 负责品牌强调，标签文字默认使用同组 Dark，空心保留描边，实心通过浅底获得更高视觉权重。Dark 组合为已登记的视觉优先对比度例外，不直接复用 Primary 作为文字。</p><div class="rule"><b>档位规则：</b>六档是完整色阶而非六种语义。标签、胶囊、错误提示、数字气泡默认引用对应 Dark；<code>text-strong</code> 保留给明确要求高对比的专项场景，不作为全局默认。任何新增映射须在 Registry 登记，不得在页面内派生。</div><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>语义</th><th>色板组</th><th>默认标签 Dark / 专项 Deep</th><th>浅底</th><th>描边</th><th>适用范围</th></tr></thead>
+<tbody>
+<tr><td><b>success</b></td><td>Success</td><td>Dark #00AB8F / <span class="sw"><i class="chip" style="background:#004538"></i>Deep #004538</span></td><td><span class="sw"><i class="chip" style="background:#e3fcf8"></i>#E3FCF8</span></td><td><span class="sw"><i class="chip" style="background:#73e6d2"></i>#73E6D2</span></td><td>完成、通过、全量成功</td></tr>
+<tr><td><b>warning</b></td><td>Warning</td><td>Dark #F27A00 / <span class="sw"><i class="chip" style="background:#9e4f00"></i>Deep #9E4F00</span></td><td><span class="sw"><i class="chip" style="background:#fff2e6"></i>#FFF2E6</span></td><td><span class="sw"><i class="chip" style="background:#ffcc99"></i>#FFCC99</span></td><td>待处理、超时、警示</td></tr>
+<tr><td><b>danger</b></td><td>Danger</td><td>Dark #E64E2E / <span class="sw"><i class="chip" style="background:#821600"></i>Deep #821600</span></td><td><span class="sw"><i class="chip" style="background:#fff2f0"></i>#FFF2F0</span></td><td><span class="sw"><i class="chip" style="background:#ffb6a6"></i>#FFB6A6</span></td><td>异常、失败、危险操作</td></tr>
+<tr><td><b>info</b></td><td>Lakeblue</td><td>Dark #00A6CF / <span class="sw"><i class="chip" style="background:#00566b"></i>Deep #00566B</span></td><td><span class="sw"><i class="chip" style="background:#ebf7fa"></i>#EBF7FA</span></td><td><span class="sw"><i class="chip" style="background:#8dd8eb"></i>#8DD8EB</span></td><td>信息提示、进行中辅助信息</td></tr>
+<tr><td><b>pending</b></td><td>Purple</td><td>Dark #8D5AE0 / <span class="sw"><i class="chip" style="background:#3f118a"></i>Deep #3F118A</span></td><td><span class="sw"><i class="chip" style="background:#f5f0ff"></i>#F5F0FF</span><br/><small>状态专用浅底</small></td><td><span class="sw"><i class="chip" style="background:#cfb3ff"></i>#CFB3FF</span></td><td>待确认、草稿、未闭环</td></tr>
+<tr><td><b>progress</b></td><td>Brand</td><td><span class="sw"><i class="chip" style="background:#402ee6"></i>Dark #402EE6</span></td><td><span class="sw"><i class="chip" style="background:#f1f0ff"></i>#F1F0FF</span></td><td><span class="sw"><i class="chip" style="background:#bab3ff"></i>#BAB3FF</span></td><td>进行中、处理中</td></tr>
+<tr><td><b>neutral</b></td><td>Neutral</td><td><span class="sw"><i class="chip" style="background:#17181a"></i>#17181A</span></td><td><span class="sw"><i class="chip" style="background:#e8eaee"></i>#E8EAEE</span></td><td><span class="sw"><i class="chip" style="background:#e1e2e6"></i>#E1E2E6</span></td><td>已关闭、禁用、无状态</td></tr>
+</tbody>
+</table></div><div class="duo">
+<div class="do"><b>允许</b>状态标签、胶囊和错误提示用「Extralight 底 + Dark 文字」；Primary 用于大面积强调或非文字色；链接、选中底用 Brand 六档色板；控件边框统一 <code>0:3</code>。</div>
+<div class="dont"><b>禁止</b>新增与现有色值重复的样式；用 <code>color.neutral.secondary</code> 写正文；把状态色当装饰色铺大面积；在 Icon 内直接填色而不绑样式。</div>
+</div></section><section aria-labelledby="s03" class="chapter"><h2 id="s03"><i>03</i>文字</h2><p class="lead">设计稿、HTML 与 Element Plus 统一使用同一产品字体栈：<code>"Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", Arial, sans-serif</code>，变量为 <code>--lucky-font-family-sans</code>；微软雅黑是 Windows 回退项，不再是独立的设计稿例外。<b>重要统计数字</b>使用 <code>font.family.numeric</code>：Barlow + Medium 500 + <code>tabular-nums</code>，仅限指标值、箱量、计数、版本号与数字编号；中文和普通元信息继续使用产品字体栈。<b>H</b> 表示标题，<b>T</b> 表示正文与辅助文字；正文默认 T4 <code>14 / 22 / 400</code>，辅助默认 T5 <code>12 / 20 / 400</code>；规格按“字号 / 行高 / 字重”标注，单位 px。</p><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>层级</th><th>样式与 styleId</th><th>字号 / 行高 / 字重</th><th>用途</th><th>Registry 状态</th></tr></thead>
+<tbody>
+<tr><td><b>H1</b></td><td><code>spec</code></td><td><b>48 / 56 / 500</b></td><td>页面主标题</td><td>已登记 · 完整字阶</td></tr>
+<tr><td><b>H2</b></td><td><code>spec</code></td><td><b>40 / 48 / 500</b></td><td>主区块标题</td><td>已登记 · 完整字阶</td></tr>
+<tr><td><b>H3</b></td><td><code>spec</code></td><td><b>32 / 40 / 500</b></td><td>子区块标题</td><td>已登记 · 完整字阶</td></tr>
+<tr><td><b>H4</b></td><td><code>spec</code></td><td><b>24 / 32 / 500</b></td><td>卡片 / 分组标题</td><td>已登记 · 完整字阶</td></tr>
+<tr><td>H5</td><td><code>0:1</code></td><td>20 / 28 / 500</td><td>一级 Tab</td><td>已登记 · 完整字阶</td></tr>
+<tr><td>H6</td><td><code>0:40</code></td><td>16 / 24 / 500</td><td>区块标题</td><td>已登记 · 完整字阶</td></tr>
+<tr><td>H7</td><td><code>0:16</code></td><td>14 / 22 / 500</td><td>正文层级的强调（行内标题）</td><td>已登记 · 完整字阶</td></tr>
+<tr><td>H8</td><td><code>0:14</code></td><td>12 / 20 / 500</td><td>角标与辅助强调</td><td>已登记 · 完整字阶</td></tr>
+<tr><td><b>T1</b></td><td><code>spec</code></td><td><b>24 / 48 / 400</b></td><td>大段正文 / 引导文字</td><td>已登记 · 完整字阶</td></tr>
+<tr><td><b>T2</b></td><td><code>spec</code></td><td><b>20 / 28 / 400</b></td><td>次级正文</td><td>已登记 · 完整字阶</td></tr>
+<tr><td>T3</td><td><code>0:12</code></td><td>16 / 24 / 400</td><td>40px 控件正文</td><td>已登记 · 完整字阶</td></tr>
+<tr><td><b>T4</b></td><td><code>0:4</code></td><td><b>14 / 22 / 400</b></td><td><b>正文基线</b>：表格数据、筛选值、32px 控件（含按钮）、二级 Tab、状态过滤一级项、弹窗正文</td><td>已登记；WT2R 已并入</td></tr>
+<tr><td><b>T5</b></td><td><code>0:18</code></td><td><b>12 / 20 / 400</b></td><td><b>辅助基线</b>：状态标签、筛选标签、状态下级项、说明文字</td><td>已登记</td></tr>
+<tr><td><b>NUM</b></td><td><code>spec</code></td><td><b>Barlow / Medium 500 / tabular-nums</b></td><td>重要统计数字：指标值、箱量、计数、版本号、数字编号</td><td>已登记 · <code>font.family.numeric</code></td></tr>
+</tbody>
+</table></div><div class="duo">
+<div class="do"><b>允许</b>H1–H8 用于标题层级，T1–T5 用于正文与辅助；T4 为默认正文，T5 为默认辅助；二级 Tab 与状态过滤一级项统一使用 T4；展开的下级状态项使用 T5 12/20；NUM 只用于重要数字统计。</div>
+<div class="dont"><b>禁止</b>使用 13 级之外的中间字号或行高；为单个节点改字号行高而不建样式；复活 WT2R（已并入 T4，引用须为 0）；把等宽字体或 Barlow 用于普通 UI 文案；用 Logo 的 10px 做 UI 文本。</div>
+</div></section><section aria-labelledby="s04" class="chapter"><h2 id="s04"><i>04</i>间距与布局</h2><h3>间距梯度</h3><p class="lead">以 4px 节奏建立开放式间距梯度：<code>0 / 2 / 4 / 6 / 8 / 10 / 12 / 14 / 16 / 18 / 20 / 24 / 28 / 32 / 40 / 48 / 56 / 64</code>。4px 是布局韵律的启发，不是只能使用九档的限制；以上值均须从 Registry 引用，页面禁止裸写。完整覆盖结论见 <code>tokens.json#a2uiCoverage</code>。</p><h3>画板与栅格</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>项目</th><th>值</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>标准画板</td><td>1920 × 1080</td><td>设计基准</td></tr>
+<tr><td>最小支持宽度</td><td>1280px</td><td>低于此宽度需重新评估表格策略</td></tr>
+<tr><td>桌面导航高度</td><td>56px</td><td><code>layout.nav.height</code>；产品页顶栏统一高度</td></tr>
+<tr><td>主侧栏宽度</td><td>216px</td><td><code>layout.sidebar.width</code>；组件工作台作为规范样例采用</td></tr>
+<tr><td>表格总宽</td><td>原记录 3398px（外层 3446px）；合计冲突见附录 B。</td><td>超出可用宽度时横向滚动，<b>不压缩列宽</b></td></tr>
+</tbody>
+</table></div></section><section aria-labelledby="s15" class="chapter"><h2 id="s15"><i>05</i>尺寸与页面容器</h2><p class="lead">控件未声明尺寸时默认标准 32；大 40、紧凑 28 是明确声明的变体；表格数据行由内容决定高度。</p>
+<div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>对象</th><th>唯一取值</th><th>适用范围与约束</th></tr></thead>
+<tbody>
+<tr><td>控件高度</td><td><b>32 默认 / 40 大 / 28 紧凑</b></td><td>未声明尺寸时默认 32；大控件用于主操作区、主按钮或需要更高点击热区的控件；筛选区里的 Select 使用标准 32。二级 Tab 内容区的状态筛选是<b>单选过滤项</b>而非 Select，使用 32 / T4 14/22，见 §11。</td></tr>
+<tr><td>二级 Tab 高度</td><td><b>32px</b></td><td>二级 Tab 与状态过滤项统一使用 T4 14/22；状态过滤项全部选项使用 Semibold 600。</td></tr>
+<tr><td>表头高度</td><td><b>32px</b></td><td>表头文字 T4 14/22/400；不得使用 A2UI 的 12px 表头字号。</td></tr>
+<tr><td>数据行高度</td><td><b>64px 基准 / Auto</b></td><td>单行数据行以 64px 为基准；内容与行内控件增加时自动撑高。多行内容不得截断或压扁，行间使用 1px 分割线。</td></tr>
+<tr><td>操作列宽度</td><td><b>80px</b></td><td>右侧固定；多动作先评审，不静默加宽。</td></tr>
+<tr><td>页面最小宽</td><td><b>1280px</b></td><td>桌面后台最小工作宽度；页面级不得出现横向溢出。</td></tr>
+<tr><td>标准画板</td><td><b>1920 × 1080</b></td><td>设计基准；内容区随可用宽度布局，不设固定最大宽度。</td></tr>
+</tbody></table></div>
+<div class="warn"><b>明确排除：</b>72 / 80px 任务行、三档通用弹窗、240 / 360 / 480px 搜索宽不进入当前统一基线；出现时须先登记例外。</div>
+</section><section aria-labelledby="s05" class="chapter"><h2 id="s05"><i>06</i>圆角</h2><p class="lead">控件 r4，浮层 r8，胶囊 r12；Tab 徽标按字符数使用 r12 / r4。</p><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>Token</th><th>值</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td><code>radius.small</code></td><td>4px</td><td>输入框、Select、状态标签、小按钮</td></tr>
+<tr><td><code>radius.medium</code></td><td>8px</td><td>卡片、弹窗、浮层</td></tr>
+<tr><td><code>radius.pill</code></td><td>12px</td><td>60×24 筛选胶囊、20×20 数字角标；用固定值不用 999px</td></tr>
+<tr><td><code>radius.badgeLarge</code></td><td>12px</td><td>单字符 Tab 徽标（19×22）</td></tr>
+<tr><td><code>radius.badgeSmall</code></td><td>4px</td><td>双字符 Tab 徽标（24×22）</td></tr>
+<tr><td><code>radius.checkbox</code></td><td>2px</td><td><b>组件级</b>：16×16 复选框方框（见附录 A）</td></tr>
+</tbody>
+</table></div><div class="duo">
+<div class="do"><b>允许</b>徽标按字符数选档：单字符 r12、双字符 r4——这是既定双档，不是不一致。</div>
+<div class="dont"><b>禁止</b>再出现 11 / 13 / 9 三个残留值；把图标矢量的 0.4 / 1 当作 UI 圆角；为「更圆一点」新增 10 / 14 / 16。</div>
+</div><p class="lead">图标路径、头像与复选框的局部几何见附录 A。</p></section><section aria-labelledby="s06" class="chapter"><h2 id="s06"><i>07</i>边框与分割线</h2><p class="lead">可见边框统一 1px，并绑定对应颜色样式。</p><h3>按角色取值</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>角色</th><th>Token</th><th>适用</th></tr></thead>
+<tbody>
+<tr><td><b>控件边框</b></td><td><code>color.neutral.borderBase</code> #E1E2E6 <code>0:3</code></td><td>Select、输入框、弹窗、60×24 胶囊</td></tr>
+<tr><td>弱边框 / 分割</td><td><code>color.neutral.borderLight</code> #E8EAEE <code>0:17</code></td><td>卡片外框、表格外框、控件分隔</td></tr>
+<tr><td>品牌强调</td><td><code>color.brand.primary</code> #5745FF <code>0:6</code></td><td>选中态、主按钮、选中行描边</td></tr>
+<tr><td>品牌浅描边</td><td><code>color.brand.lighter</code> #BAB3FF <code>0:25</code></td><td>聚焦 / 次级强调外圈</td></tr>
+<tr><td>品牌内描边</td><td><code>color.brand.light</code> #6C5CFF <code>0:11</code></td><td>主按钮内层描边（不得用于文字）</td></tr>
+<tr><td><b>空心状态标签</b></td><td>success #73E6D2 <code>0:21</code> / info #8DD8EB <code>0:28</code></td><td>「邮件」「测试标签」等空心标签描边；必须与同组文字色配对</td></tr>
+<tr><td>占位 / 禁用</td><td><code>color.neutral.placeholder</code> #C9CBD0 <code>0:22</code></td><td>输入框、Select、日期与搜索框空态；不承载有效值</td></tr>
+</tbody>
+</table></div><h3>规则</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>项目</th><th>规范</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>宽度</td><td><b>1px</b>（唯一值）</td><td>不使用小数描边</td></tr>
+<tr><td>分割线</td><td>1px 描边或纯间距</td><td>不使用零高度 VECTOR</td></tr>
+<tr><td>表格行分割</td><td><b>1px 横向分割线</b></td><td>颜色 <code>color.neutral.borderLight</code> #E8EAEE <code>0:17</code>；用于稳定区分相邻数据行，不以 64px 行高和留白代替</td></tr>
+<tr><td>同类只留一条</td><td>同一角色只允许一个样式</td><td>BorderBase 统一绑定 <code>0:3</code></td></tr>
+</tbody>
+</table></div></section><section aria-labelledby="s07" class="chapter"><h2 id="s07"><i>08</i>阴影与 Effect</h2><p class="lead">五类用途、六个样式；固定列左右方向分别绑定。</p><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table class="eff">
+<thead><tr><th>Effect Style</th><th>规格</th><th>适用</th></tr></thead>
+<tbody>
+<tr><td><code>Effect/shadow.popover</code> <code>3:10</code></td><td>黑 15% · y3 · blur8 ＋ 黑 6% · y3 · blur1</td><td>表头设置、下拉、提示浮层</td></tr>
+<tr><td><code>Effect/shadow.overlay</code> <code>3:12</code></td><td>黑 4% · y12 · blur32 · spread4 ＋ 黑 8% · y8 · blur20</td><td>弹窗、抽屉等大浮层</td></tr>
+<tr><td><code>Effect/shadow.navigation</code> <code>3:8</code></td><td>黑 8% · y3 · blur4</td><td>顶部导航容器</td></tr>
+<tr><td><code>Effect/inset.brand</code> <code>3:14</code></td><td>品牌紫内阴影 · y−3 · blur0</td><td>选中行 / 选中区块的内侧品牌暗示</td></tr>
+<tr><td><code>Effect/shadow.stickyColumn.left</code> <code>3:20</code></td><td>黑 25% · x−2 · blur4</td><td>固定左列右缘</td></tr>
+<tr><td><code>Effect/shadow.stickyColumn.right</code> <code>3:18</code></td><td>黑 25% · x+2 · blur4</td><td>固定右列左缘</td></tr>
+</tbody>
+</table></div><div class="duo">
+<div class="do"><b>允许</b>浮层按层级选 popover / overlay；固定列必须用对应方向样式。</div>
+<div class="dont"><b>禁止</b>手写 effect 数组而不建样式；用同一 stickyColumn 样式套左右两侧；为单个装饰件新增语义。</div>
+</div></section><section aria-labelledby="s16" class="chapter"><h2 id="s16"><i>09</i>透明度、层级与动效</h2><p class="lead">透明度与层级只使用登记语义；动效短、克制，并尊重 reduced motion。</p>
+<div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>类别</th><th>允许值</th><th>约束</th></tr></thead>
+<tbody>
+<tr><td>透明度</td><td><code>0.45 / 0.68 / 0.48 / 0.88</code></td><td>依次对应禁用、弱化、遮罩、禁用底色；必须使用语义 Token。</td></tr>
+<tr><td>Z-index</td><td><code>10 / 20 / 30 / 100 / 200 / 1000 / 1100</code></td><td>只用七级；禁止 <code>999 / 9999</code>，固定列低于下拉与弹窗。</td></tr>
+<tr><td>动效时长</td><td><code>120 / 180 / 240ms</code></td><td>优先 opacity / transform；禁止超过 240ms。</td></tr>
+<tr><td>缓动与降级</td><td>标准 easing</td><td>禁止弹跳缓动；支持 <code>prefers-reduced-motion</code>。不动画 width / height / padding / margin。</td></tr>
+</tbody></table></div>
+</section><section aria-labelledby="s17" class="chapter"><h2 id="s17"><i>10</i>图标</h2><p class="lead">统一 Lucide 线性风格；颜色在组件源绑定，实例节点不得直接填色。</p>
+<div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>项目</th><th>规范</th></tr></thead>
+<tbody>
+<tr><td>图标库 / 风格</td><td><code>icon.library = lucide</code>（<code>@lucide/vue</code>）；线性风格；线宽 <b>1.75</b>；Element Plus 的 Select 箭头、Input 清除、Dialog 关闭、Pagination 前后页、Empty 插图和页面导航图标均由封装组件统一替换。</td></tr>
+<tr><td>尺寸</td><td><code>12 / 14 / 16 / 20 / 24</code>；同一行不混用两种尺寸。</td></tr>
+<tr><td>颜色</td><td>默认继承当前文字色；颜色在组件源绑定 Token，实例内禁止直接填色。</td></tr>
+<tr><td>替换</td><td>禁止用字符符号替代 SVG 图标（⌄ ⌕ ＋ − ‹ ›）。</td></tr>
+</tbody></table></div>
+<div class="rule"><b>图标颜色已闭环：</b>表头设置浮层的关闭「×」（<code>0:1103</code>）绑定 Neutral/Secondary <code>0:9</code>；表头待处理筛选图标（<code>41:3234 › 3:26</code>）绑定 Blue/BluePrimary <code>0:6</code>。旧 7 个直接填色节点已不可解析，全页直接 UI 色填充为 0。</div>
+</section><section aria-labelledby="s08" class="chapter"><h2 id="s08"><i>11</i>组件规格</h2><h3>Select 与输入</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>变体</th><th>高度</th><th>圆角</th><th>边框</th><th>文字</th><th>Registry</th><th>使用范围</th></tr></thead>
+<tbody>
+<tr><td>大</td><td><b>40px</b></td><td>4px</td><td>1px #E1E2E6 <code>0:3</code></td><td>T3 · 16 / 24</td><td><span class="pill ok">v1.1.2 已登记</span></td><td>主操作区的主按钮，或明确需要更高点击热区的独立控件</td></tr>
+<tr><td><b>标准</b></td><td><b>32px</b></td><td>4px</td><td>1px #E1E2E6 <code>0:3</code></td><td><b>T4 · 14 / 22</b></td><td><span class="pill ok">默认 · 已登记</span></td><td>所有未声明尺寸的常规 Input / Select / Button，以及主筛选区与数据状态区</td></tr>
+<tr><td>紧凑</td><td><b>28px</b></td><td>4px</td><td>1px #E1E2E6 <code>0:3</code></td><td>T5</td><td><code>--lucky-control-height-compact</code></td><td>仅在明确声明的紧凑区域使用；页面范式筛选默认不使用</td></tr>
+</tbody>
+</table></div><div class="demo">
+<span class="ctrl" style="height:40px;min-width:170px;font-size:16px;line-height:24px">大控件 40<span style="color:#a9abb2">▾</span></span>
+<span class="ctrl" style="height:32px;min-width:150px;font-size:14px;line-height:22px">标准 32<span style="color:#a9abb2">▾</span></span>
+<span class="ctrl" style="height:28px;min-width:120px;font-size:12px;line-height:20px">紧凑 28<span style="color:#a9abb2">▾</span></span>
+</div><p class="lead"><b>选择规则：</b>默认使用标准 32；筛选区中的 Select 同样使用标准 32。紧凑 28 用于明确声明的紧凑控件与状态下级项；二级 Tab 与状态单选一级项统一为 32 / T4 14/22（见下节）。只有主操作区或明确需要 40px 点击热区时才使用大控件。大控件已登记为 <code>--lucky-control-height-large: 40px</code>，与标准 32、紧凑 28 同属正式 Registry Token。控件尺寸与内部文字联动：40px 使用 T3 16/24，32px 使用 T4 14/22，28px 使用 T5 12/20；不通过全局正文色或字号规则替代组件级映射。</p><p class="lead"><b>下拉选项：</b>选项固定为 32px 高、T4 <code>14 / 32 / 400</code>、左右内边距各 16px，不随触发器切换 40 / 28 变体；多选选中项右侧为 12×12 勾选图标预留空间，因此右内边距为 32px，图标距右侧 16px。下拉容器保持上下 6px、左右 0 的内边距。</p><p class="lead"><b>多选值：</b>复用中性实心 Tag，24px 高、r4、左右 8px、T5 12/20；底色 <code>#E8EAEE</code>、文字 <code>#17181A</code>。保留快捷删除按钮；按钮为 12px 圆形，默认透明底，悬停使用 <code>#E1E2E6</code> 底与 <code>#74777F</code> 图标，不使用品牌紫或 Element Plus 默认青色。</p><h3>导航与筛选交互态</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>对象</th><th>默认态</th><th>悬停 / 键盘态</th><th>清空或恢复</th></tr></thead>
+<tbody>
+<tr><td>一级 Tab</td><td>首项文字贴内容左缘；后续项左右内边距 20px；标题到选中描边 12px</td><td>选中下划线仅覆盖文字区域，不覆盖徽标</td><td>切换后保持同一间距与基线</td></tr>
+<tr><td>二级 Tab</td><td>32px / T4 14/22；首项贴内容左缘；标题到选中描边 10px</td><td>未选中悬停转品牌色；键盘焦点使用 2px BrandLighter 内焦点环</td><td>选中下划线覆盖整项；组底部使用与一级 Tab 相同的 1px 分割线</td></tr>
+<tr><td>筛选 Select</td><td>显示“名称”或“名称：值”；左侧内距 8px，文本与图标间距 4px</td><td>有值时悬停以清空图标替换箭头</td><td>清空后仅保留筛选名称和箭头，不残留冒号或值</td></tr>
+<tr><td>日期范围</td><td>显示“创建时间 + 箭头”；有值时显示“创建时间：开始 至 结束 + 箭头”</td><td>有值时悬停隐藏箭头并显示清空图标</td><td>清空后恢复“创建时间 + 箭头”，隐藏第二输入框与区间分隔符</td></tr>
+<tr><td>状态单选过滤项</td><td>32px / T4 14/22；透明底、无全局描边；标题到选中描边 10px</td><td>未选中悬停转品牌色；键盘焦点使用 2px BrandLighter 内焦点环</td><td>选中后整项下方显示 3px 下划线（含数量徽标），不保留 Element Plus 残留阴影</td></tr>
+<tr><td>状态下级项</td><td>28px / T5 12/20；r4；左右内距 8px、上下内距 4px；项间距 16px；与一级状态间距 12px</td><td>未选中底色 #F5F7FA、主文字色、透明描边；悬停转品牌色</td><td>选中白底、品牌紫文字与 1px 品牌紫描边；仅待处理、异常、系统处理中展开</td></tr>
+</tbody>
+</table></div><h3>筛选胶囊</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>属性</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>尺寸</td><td>带图标 60×24；纯文字 36×24（「指定提单号」96×24）<span class="num" style="float:none"> </span></td></tr>
+<tr><td>圆角</td><td>12px</td></tr>
+<tr><td>内边距</td><td>纯文字 0 6px；带图标 0 8px，图标与文字间距 4px</td></tr>
+<tr><td>底色 / 描边</td><td>#F5F7FA <code>0:15</code> / 1px #E1E2E6 <code>0:3</code></td></tr>
+<tr><td>文字</td><td>T5 · 12 / 20</td></tr>
+</tbody>
+</table></div><h3>状态单选过滤项</h3><p class="lead">用于二级 Tab 内容区的状态筛选。<b>不是 Select</b>：设计稿图层虽命名为「Select」，实际结构为单选组，选项平铺可见，点击即切换，不需要展开浮层。</p><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>属性</th><th>未选中</th><th>选中</th></tr></thead>
+<tbody>
+<tr><td>尺寸</td><td colspan="2">高 32px；组首项贴内容左缘；标题到选中描边 10px；默认宽度由筛选名称撑开，选择后扩展为“名称 + 值”；组内间距 40px，名称与数量徽标间距 8px</td></tr>
+<tr><td>圆角</td><td colspan="2">整项不设卡片圆角；数量徽标 r12</td></tr>
+<tr><td>内边距</td><td colspan="2">0</td></tr>
+<tr><td>底色</td><td>透明</td><td>透明</td></tr>
+<tr><td>描边</td><td>无</td><td>无</td></tr>
+<tr><td>选中指示</td><td>—</td><td>整项下方 3px 品牌色 #5745FF <code>0:6</code>；下划线覆盖名称与数量徽标</td></tr>
+<tr><td>文字</td><td>T4 · 14 / 22 · Semibold 600 · #74777F</td><td>T4 · 14 / 22 · Semibold 600 · #17181A</td></tr>
+<tr><td>数量徽标</td><td colspan="2">22px 高 · 最小 19px 宽 · 左右内距 6px · T5 12/20 Semibold 600 · 品牌数字 + #F5F7FA 底 · r12；两位数按内容自然撑宽</td></tr>
+<tr><td>下级状态项</td><td colspan="2">选中「待处理 / 异常 / 系统处理中」后展开；高 28px · T5 12/20 · r4 · 内距 4/8 · 项间距 16px · 与一级状态行间距 12px。选中项为白底 + 品牌紫文字 + 1px 品牌紫描边；未选中项为 #F5F7FA 底 + 主文字色 + 透明描边</td></tr>
+<tr><td>交互态</td><td>悬停文字转品牌色</td><td>移除残留 box-shadow；键盘焦点为 2px BrandLighter 内焦点环</td></tr>
+</tbody>
+</table></div><p class="rule"><b>分割线：</b>页面范式中，筛选区与二级 Tab 之间不画上分割线；一级状态行底部使用与一级 Tab 相同的 1px <code>color.neutral.borderLight</code> #E8EAEE 分割线。展开下级状态时，分割线位置保持不动，下级项在分割线下方以 12px 间距展开。</p><p class="rule"><b>尺寸归属：</b>状态单选一级项使用 32px 高度与 T4 14/22 文字；其展开的下级单选行使用 28px 高度与 T5 12/20。两者都不是 Select。一级选中态通过 #17181A 文字与整项下划线表达；下级选中态通过白底、品牌紫文字与 1px 品牌紫描边表达。</p><div class="duo">
+<div class="do"><b>允许</b>用于二级 Tab 内容区的状态切换；部分分组展开下级状态；数量多时允许换行，一级项保持 40px 组间距。</div>
+<div class="dont"><b>禁止</b>把它当 Select 实现或标注；把一级项写成 28px/T5；把下级项写成 32px/T4；用实心品牌底表达一级项选中；让一级下划线只覆盖文字而遗漏数量徽标。</div>
+</div><h3>状态标签</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>属性</th><th>值</th></tr></thead>
+<tbody>
+<tr><td>高度</td><td>24px</td></tr>
+<tr><td>圆角</td><td>4px</td></tr>
+<tr><td>内边距</td><td>0 8px</td></tr>
+<tr><td>文字</td><td>T5 · 12 / 20</td></tr>
+<tr><td>父容器</td><td>高 32px，上下 padding 4px；已知偏差见附录 B。</td></tr>
+<tr><td>宽度</td><td><b>内容自适应</b>（文字宽 + 16px），不写死宽度</td></tr>
+<tr><td>空心 / 实心</td><td>几何完全一致，仅填充与描边不同，见 §12</td></tr>
+</tbody>
+</table></div><h3>数字角标与 Tab 徽标</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>类型</th><th>规格</th></tr></thead>
+<tbody>
+<tr><td>数字角标</td><td>20×20 · r12 · 底色 Orange/OrangePrimary <code>0:26</code> · 文字 T5 白色（<code>0:16685</code>、<code>1:4</code>）</td></tr>
+<tr><td>单字符 Tab 徽标</td><td>19×22 · r12（<code>0:14785</code> 等）</td></tr>
+<tr><td>双字符 Tab 徽标</td><td>24×22 · r4</td></tr>
+</tbody>
+</table></div><h3>表格</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>项目</th><th>规范</th></tr></thead>
+<tbody>
+<tr><td>总宽</td><td>按各列宽度求和；原记录 3398px 与分区合计 3380px 不一致，待回读。</td></tr>
+<tr><td>表头高</td><td>32px，底色 #F5F7FA <code>0:15</code>，<b>文字 T4 · 14/22 Regular</b>；不加粗</td></tr>
+<tr><td>数据行高</td><td><b>Auto</b>，由内容与行内控件决定；64px 仅为单行参考，行间使用 1px 横向分割线</td></tr>
+<tr><td>固定列</td><td>左侧 5 列（<code>0:14830</code>，列宽 160/150/100/120/140）+ 右侧「操作」80px（<code>0:15638</code>）</td></tr>
+<tr><td>滚动区</td><td>中间 19 列（<code>0:14979</code>）合计 2630px，横向滚动</td></tr>
+<tr><td>列宽策略</td><td><b>不压缩列宽</b>；表头与 14 行数据列宽一致</td></tr>
+<tr><td>固定列阴影</td><td>左 / 右各用对应 stickyColumn 样式，不得互换</td></tr>
+</tbody>
+</table></div><h3>弹窗</h3><p class="lead">圆角 8px、描边 1px <code>0:3</code>、Effect/shadow.overlay；按钮文字统一 T4（取消与确定同一样式，不再区分）。四个弹窗尺寸：520×294（设置查询条件）、480×154（命名条件组名称）、520×390（指定提单号）、520×316（标记官网删单重建）。</p></section><section aria-labelledby="s09" class="chapter"><h2 id="s09"><i>12</i>状态语义</h2><p class="lead">空心标注特殊状态，实心强调业务状态；Danger、Warning、Success、Info、Pending 的标签与提示默认使用同组 Dark，Deep 仅保留给明确要求高对比的专项场景。</p><div class="demo">
+<span class="tagdemo" style="border:1px solid #73e6d2;color:#004538;line-height:22px">邮件 · 空心</span>
+<span class="tagdemo" style="background:#fff2e6;color:#9e4f00">待处理 · 实心</span>
+<span class="tagdemo" style="background:#e3fcf8;color:#004538">VC已出 · 实心</span>
+<span class="tagdemo" style="background:#e8eaee;color:#17181a">待生成预览件 · 中性</span>
+<span class="tagdemo" style="background:#f1f0ff;color:#402ee6">提交预览件中 · 品牌</span>
+</div><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>形态</th><th>视觉权重</th><th>语义</th><th>当前用法</th></tr></thead>
+<tbody>
+<tr><td><b>空心</b></td><td>高于正文，低于实心</td><td>特殊状态标注：需要被看见但不必抢占注意力</td><td>邮件、测试标签</td></tr>
+<tr><td><b>实心</b></td><td>最高</td><td>强提示状态：当前流程节点，需立刻识别</td><td>业务流程状态</td></tr>
+<tr><td>中性底</td><td>最低</td><td>非活动 / 待生成</td><td>待生成预览件</td></tr>
+</tbody>
+</table></div><p class="rule">状态映射：success 成功 · warning 待处理/警告 · danger 异常 · info 已提交船公司 · pending 草稿已出 · neutral 已关闭/待生成。进行中使用品牌色。</p><div class="duo">
+<div class="do"><b>允许</b>按状态强度选空心或实心；颜色只做辅助，同时展示状态文字。</div>
+<div class="dont"><b>禁止</b>仅靠颜色区分状态（必须同时有文字）；把空心与实心混用于同一流程节点；为标签单独改高度或圆角。</div>
+</div></section><section aria-labelledby="s10" class="chapter"><h2 id="s10"><i>13</i>可访问性</h2><p class="lead">以下为静态对比度记录。当前采用用户确认的中性色板与状态 Dark 作为视觉基线；未达到 AA 的颜色组合逐项登记为 exception，颜色不得单独承担状态含义。</p><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>组合</th><th>前景 / 背景</th><th class="num">对比度</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>Neutral/Primary 正文</td><td>#17181A / #FFFFFF</td><td class="num">17.77</td><td><span class="pill ok">AAA</span></td></tr>
+<tr><td>Neutral/Regular 次级</td><td>#74777F / #FFFFFF</td><td class="num">4.48</td><td><span class="pill warn">视觉例外</span></td></tr>
+<tr><td>Neutral/Regular 浅底</td><td>#74777F / #F5F7FA</td><td class="num">4.17</td><td><span class="pill warn">视觉例外</span></td></tr>
+<tr><td>Neutral/Secondary</td><td>#A9ABB2 / #FFFFFF</td><td class="num">2.29</td><td><span class="pill warn">弱提示 / 非正文</span></td></tr>
+<tr><td>Neutral/Placeholder</td><td>#C9CBD0 / #FFFFFF</td><td class="num">1.62</td><td><span class="pill warn">仅空态占位</span></td></tr>
+<tr><td>BluePrimary 链接</td><td>#5745FF / #FFFFFF</td><td class="num">5.67</td><td><span class="pill ok">AA</span></td></tr>
+<tr><td>BluePrimary 选中态</td><td>#5745FF / #F1F0FF</td><td class="num">5.04</td><td><span class="pill ok">AA</span></td></tr>
+<tr><td>BlueDark 选中态</td><td>#402EE6 / #F1F0FF</td><td class="num">6.78</td><td><span class="pill ok">AAA</span></td></tr>
+<tr><td>实心成功标签</td><td>#00AB8F / #E3FCF8</td><td class="num">2.71</td><td><span class="pill warn">视觉例外</span></td></tr>
+<tr><td>实心警告标签</td><td>#F27A00 / #FFF2E6</td><td class="num">2.53</td><td><span class="pill warn">视觉例外</span></td></tr>
+<tr><td>实心异常标签</td><td>#E64E2E / #FFF2F0</td><td class="num">3.50</td><td><span class="pill warn">视觉例外</span></td></tr>
+<tr><td>实心信息标签</td><td>#00A6CF / #EBF7FA</td><td class="num">2.61</td><td><span class="pill warn">视觉例外</span></td></tr>
+<tr><td>实心紫标签（草稿已出）</td><td>#8D5AE0 / #F5F0FF</td><td class="num">4.02</td><td><span class="pill warn">视觉例外</span></td></tr>
+<tr><td>数字角标</td><td>#FFFFFF / #E64E2E</td><td class="num">3.82</td><td><span class="pill warn">视觉例外</span></td></tr>
+</tbody>
+</table></div><h3>使用约束</h3><ul>
+<li><code>color.neutral.secondary</code> 不得承载说明性正文或可读占位，只能用于禁用、非文本和装饰。</li>
+<li>状态标签、胶囊、错误提示与数字气泡默认引用对应 Dark；<code>text-strong</code> 仅用于明确要求高对比的专项场景，不作为默认。</li>
+<li>本页仅以 axe-core 验证非颜色规则；颜色对比度按用户确认的视觉基线由 <code>EX-012</code> 管理，不宣称整体 AA 合规，也不替代业务页面验收。</li>
+</ul></section><section aria-labelledby="s13" class="chapter"><h2 id="s13"><i>14</i>页面骨架与交互契约</h2><p class="lead">交互行为以 <code>interaction-framework.md</code> 为事实源；本节给出生成设计稿和 HTML 时必须遵守的摘要。</p>
+<h3>四类页面骨架</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table><thead><tr><th>类型</th><th>最小结构</th><th>关键约束</th></tr></thead><tbody>
+<tr><td>列表页</td><td>应用栏 → 一级/二级 Tab → 筛选 → 批量操作 → 表格 → 分页</td><td>左 5 列与右 1 列固定，仅中间列容器横向滚动；查询后回第 1 页。</td></tr>
+<tr><td>编辑维护页</td><td>返回/标题/状态 → 表单分区 → 固定底部操作条</td><td>加载、保存、失败可恢复；离开脏表单必须确认。</td></tr>
+<tr><td>配置弹窗</td><td>标题 → 可滚动内容 → 固定操作区</td><td>初始化快照/草稿分离；取消丢弃草稿；Esc 与关闭统一走脏状态校验。</td></tr>
+<tr><td>资料校对页</td><td>源资料 → 校对项/差异 → 处理动作 → 提交结果</td><td>未确认项不可静默通过；失败保留已处理上下文。</td></tr>
+</tbody></table></div>
+<h3>状态与焦点</h3><ul>
+<li><b>筛选</b>：即时筛选仅用于轻量视图切换；影响服务端查询的筛选必须显式提交。提交时锁定“已应用快照”，不得读取未提交草稿。</li>
+<li><b>表格</b>：排序、页大小或筛选变化回到第 1 页；固定列不因横滚移动；行操作必须阻断行跳转冒泡。</li>
+<li><b>弹窗</b>：打开记录触发元素并聚焦首项；关闭后回到触发元素。存在脏状态时先确认，再允许关闭。</li>
+<li><b>页面状态</b>：加载、空、错误、无权限均需明确呈现；错误可重试，空态与无权限不得混用。</li>
+<li><b>返回恢复</b>：从详情返回列表时恢复页码、排序、滚动位置与触发行；无法恢复时明确回退到第 1 页。</li>
+<li><b>键盘</b>：所有交互可 Tab 到达；焦点环使用 <code>--lucky-color-brand-primary</code>；弹窗内焦点受控，不允许落入背景。</li>
+</ul>
+<div class="warn"><b>实现边界：</b>截图或现网中的交互偏差不得登记为新规范；按本契约修正，未知业务条件标 <code>pending</code>。</div></section><section aria-labelledby="s14" class="chapter"><h2 id="s14"><i>15</i>生成与 Element Plus 接入契约</h2><p class="lead">完整规则见 <code>generation-contract.md</code>、<code>element-plus-adapter.md</code> 与 <code>lucky-element-plus-design-variables.md</code>；组件工作台是规范验收页，不构成业务模板或生产组件库。</p><div class="do"><b>AI 提示词</b>生成合同 §12 提供可直接复制的提示词模板，包含技术栈（Vue 3 + Element Plus 2.14.8）、Token 引用、字体与图标约束、默认尺寸、组件封装边界和状态矩阵；使用前先加载 <code>tokens.json</code> 与 <code>tokens.css</code>。</div>
+<h3>生成合同</h3><ul>
+<li>设计稿和 HTML 原型共用同一页面结构、Token、组件状态与例外登记；先解析 <code>tokens.json</code>，再生成，不得重新发明样式。</li>
+<li>页面层只引用 Semantic / Component Token；禁止裸色、裸字号、裸圆角、裸阴影。缺失值先登记提案，不先写后补。</li>
+<li>必须覆盖 default / hover / focus / active / disabled / selected / loading / empty / error / no-permission / dirty 状态矩阵；不适用项要写明。</li>
+<li>交付前跑 Token、A2UI 覆盖、别名、锚点、1200px 溢出与视觉自检；已知不达标项必须保留为 pending。</li>
+</ul>
+<h3>Element Plus 接入合同</h3><ul>
+<li>唯一主题入口加载 <code>tokens.css</code>，作用域为 <code>.lucky-theme</code>；传送浮层必须继承同一作用域与 CSS 变量。</li>
+<li>Element Plus 2.14.8 提供组件结构、props、slots 与公开 CSS 变量；Lucky design 提供品牌值、几何和业务例外。只通过公开扩展点适配，禁止页面级 <code>.el-*</code> 深层覆盖、第二套主题或直接改组件内部结构。</li>
+<li>品牌六档直接映射：Primary→<code>--el-color-primary</code>、Dark→<code>dark-2</code>、Light→<code>light-3</code>、Lighter→<code>light-7</code>、Extralight→<code>light-9</code>；Deep 只作为设计色阶保留，不强行塞入 Element Plus 的 `dark-2`。<code>light-5 / light-8</code> 为 adapter-derived，不新增为品牌 Token。</li>
+<li>内建状态色按 <code>text / bg / border</code> 映射：Success、Info 的描边使用已登记 border；Warning、Danger、Error 的 <code>light-8</code> 由 adapter 派生。Error 复用 Danger，不新增第二套错误红。</li>
+<li><code>.lucky-theme</code> 内只做受控适配：Tag 24 / padding-x 8 / T5 12-20-400、Table 表头 32 / 数据行 auto / 1px 行线；固定列使用 <code>--el-table-fixed-left-column</code> 与 <code>--el-table-fixed-right-column</code>。不得伪造 <code>--el-table-row-height</code>、<code>--el-table-header-height</code>、<code>--el-tag-height</code>、<code>--el-tag-padding</code> 或 <code>--el-table-fixed-box-shadow</code>。</li>
+<li>表单项默认纵向间距为 8px；错误文案进入正常流撑开当前项，横向 Label 按控件高度居中。使用 grid gap 时不重复叠加 FormItem 外距。</li>
+<li>资料页头使用 <code>LuckyTabs variant="document"</code>，高度 49px；不改变 <code>secondary</code> 的 32px 基线。编辑表格使用 <code>LuckyTable variant="editable"</code>，主子表统一线框与融合控件；<code>LuckyTableField</code> 只以红框表示字段错误，悬停展示原因。默认列表仍使用原有表格规则。</li>
+<li>Element Plus 基线已冻结为 <code>2.14.8</code>，主题入口为 <code>element-plus-theme.css</code>。Vue 版本、命名空间和生产包结构仍标 <code>pending</code>。</li>
+</ul></section><section aria-labelledby="s11" class="chapter"><h2 id="s11"><i>16</i>命名与 Token 治理</h2><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>类型</th><th>格式</th><th>示例</th></tr></thead>
+<tbody>
+<tr><td>颜色 Token</td><td><code>color.{family}.{role}</code></td><td><code>color.neutral.primary</code>、<code>color.brand.primaryDark</code></td></tr>
+<tr><td>状态色</td><td><code>color.status.{semantic}.{text|bg}</code></td><td><code>color.status.danger.bg</code></td></tr>
+<tr><td>样式（设计稿内）</td><td><code>{Family}/{Role}</code></td><td>Neutral/Primary、Blue/BluePrimary</td></tr>
+<tr><td>Effect</td><td><code>Effect/{shadow|inset}.{scope}</code></td><td><code>Effect/shadow.popover</code></td></tr>
+<tr><td>文字样式</td><td><code>{H|T}{n}</code></td><td>H5、T4、T5</td></tr>
+<tr><td>CSS 变量</td><td><code>--lucky-{category}-{role}-{state?}-{scale?}</code></td><td><code>--lucky-color-neutral-primary</code>、<code>--lucky-radius-badge-large</code></td></tr>
+<tr><td>治理 Token</td><td><code>{category}.{role}.{state?}</code></td><td><code>color.status.danger.bg</code>、<code>component.statusTag</code></td></tr>
+</tbody>
+</table></div><h3>16.1 图层命名</h3><ul>
+<li>图层名使用中文业务语义（「表头」「待处理单元格」「操作」），不保留「画板 47」「并集」等默认名用于交付稿。</li>
+<li>图标实例名与组件源一致（BaseIcon、拼合图形）。</li>
+<li>同一语义只允许一个样式名；大小写与斜杠方向必须与已有样式完全一致。</li>
+</ul><h3>16.2 四层 Token 与职责</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>层级</th><th>职责</th><th>Lucky design 示例</th><th>使用边界</th></tr></thead>
+<tbody>
+<tr><td>Primitive · 原始值</td><td>固定色值、字号、间距、圆角、效果参数及设计样式锚点</td><td><code>#5745FF</code>、14/22、r4、<code>styleId 0:6</code></td><td>用于定义 Semantic / Component Alias；业务页面不得直接引用裸值</td></tr>
+<tr><td>Semantic · 语义</td><td>表达界面角色或业务含义</td><td><code>color.brand.primary</code>、<code>color.status.danger.bg</code>、T4 / T5</td><td>页面与通用组件优先引用；同一语义只保留一个名字</td></tr>
+<tr><td>Component Alias · 组件</td><td>固定组件变体与几何契约</td><td>Select 40 / 32 / 28、状态标签 24 / r4、表格行 Auto</td><td>只在对应组件内使用；不得反向扩散为全局值</td></tr>
+<tr><td>Page Exception · 页面例外</td><td>经确认仅适用于指定页面或组件的偏离</td><td>数字角标 r12、Logo 10px、复选框 r2</td><td>只在登记范围内使用；不得扩散为全局语义</td></tr></tbody>
+</table></div><p class="lead"><code>styleId</code> 是设计稿与事实源之间的同步锚点，不参与 Token 分层；Registry 的第四层是 Page Exception。同一语义的命名与 <code>styleId</code> 必须成对维护。</p><h3>16.3 命名与引用规则</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>对象</th><th>格式</th><th>规则</th></tr></thead>
+<tbody>
+<tr><td>Semantic / Component Token</td><td><code>{category}.{role}.{state?}</code></td><td>全小写；多词用 camelCase；状态只使用 hover / active / disabled / focus / selected / danger / success / warning / info</td></tr>
+<tr><td>CSS 变量</td><td><code>--{category}-{role}-{state?}-{scale?}</code></td><td>全小写、短横线；scale 仅用于确有刻度含义的尺寸</td></tr>
+<tr><td>设计样式</td><td><code>{Family}/{Role}</code></td><td>与现有样式完全一致；同 key 同值只保留一个 <code>styleId</code></td></tr>
+<tr><td>Effect</td><td><code>Effect/{shadow|inset}.{scope}</code></td><td>按用途命名，不按视觉强度命名</td></tr>
+</tbody>
+</table></div><ul>
+<li><b>页面层只引用</b> Semantic 或 Component Alias；Primitive 仅用于定义和追溯。</li>
+<li>禁止同一语义出现多个名字，也禁止同名不同 key 的“近似替代”；发现重复先合并、再删除。</li>
+<li>颜色、文字、描边、填色与 Effect 必须绑定样式；不得在页面节点内直接写入未登记值。</li>
+<li>组件局部值不是全局 Token；需升级时按 §17 提案，并登记影响面与回读证据。</li>
+</ul><h3>16.4 冲突与来源边界</h3><p class="lead"><b>A2UI 追溯入口：</b>A2UI v1.0.0 共 278 项（38 个族群），覆盖结论为 adopted 70 / mapped 91 / exception 34 / excluded 83。完整逐项矩阵、原值、落点与说明只在 <code>tokens.json#a2uiCoverage</code>，规范页不再复制全量索引与规则表。</p><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>冲突</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td>业务规则 vs 视觉截图</td><td>保留已确认业务语义；视觉按本规范实现</td></tr>
+<tr><td>Lucky design 基线 vs 外部设计系统</td><td>A2UI 278 项已逐项覆盖；Lucky design 已确认的取值、<code>styleId</code> 与页面例外优先</td></tr>
+<tr><td>页面特例 vs 全局 Token</td><td>先判断是否为覆盖范围；确属特例则登记附录 A，不扩成全局规则</td></tr>
+<tr><td>推断规则 vs 未确认信息</td><td>标记待确认，不进入基线，也不阻塞已验证部分的生成</td></tr>
+</tbody>
+</table></div><div class="warn"><b>来源边界：</b>A2UI 覆盖结论为 <code>adopted 70 / mapped 91 / exception 34 / excluded 83</code>。例外包括控件 r4、表格数据行 Auto 与相邻数据行 1px 分割线（64px 仅单行参考）、操作列 80、页面最小宽 1280、产品字体栈、T4 表头与固定列阴影方向；均不得被 A2UI 默认值覆盖。</div></section><section aria-labelledby="s12" class="chapter"><h2 id="s12"><i>17</i>变更与生成流程</h2><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th class="num">步</th><th>动作</th><th>产出 / 判定</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>提案：写明要改的 Token、现值、新值、动机</td><td>一句话能说清「为什么现有值不够用」</td></tr>
+<tr><td class="num">2</td><td>影响面：统计全页引用数、涉及组件与页面</td><td>引用数来自 <code>tokens.json</code>，不接受估计</td></tr>
+<tr><td class="num">3</td><td>去重检查：是否已存在同 key 或同值样式</td><td>存在即合并，不新增第三条</td></tr>
+<tr><td class="num">4</td><td>落地并回读：绑样式后重新读取节点属性</td><td>回读值与规范值一致，未绑定项归零</td></tr>
+<tr><td class="num">5</td><td>版本号：修订 <code>tokens.json</code> 的 version 与 changelog</td><td>不兼容取值变更升 minor，新增删减升 patch 以上</td></tr>
+<tr><td class="num">6</td><td>发布：同步 <code>tokens.css</code>、<code>design-spec.html</code></td><td>两份文件与本文件取值一致</td></tr>
+</tbody>
+</table></div><p class="lead"><b>禁止的变更方式：</b>只在画布改数值不回写 Token；直接删除样式而不先改绑引用；用同名不同 key 的样式「近似替代」。</p><h3>17.1 设计生成与修改顺序</h3><ol>
+<li><b>信息架构</b>：先确定业务区块、字段、状态和操作，不套用其他页面的结构。</li>
+<li><b>Token 与组件</b>：先选既有 Semantic / Component Alias，再复用页面骨架。</li>
+<li><b>业务截图</b>：只用于核对业务内容；视觉冲突按本规范纠正，不把实现偏差登记成新基线。</li>
+<li><b>缺失值</b>：先提出 Token 变更并通过 §17，再构造组件；禁止先写裸值后补登记。</li>
+<li><b>验收</b>：回读样式绑定、<code>styleId</code>、例外登记与版本一致性；通过附录 B 后再交付。</li>
+</ol></section><section aria-labelledby="a1" class="chapter"><h2 id="a1"><i>A</i>附录 A · 例外与待确认</h2><h3>A.1 已登记例外</h3><p class="lead">下列取值有意偏离基线，需保留；新增例外必须登记在此，否则视为缺陷。</p><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>例外</th><th>值</th><th>范围</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>数字角标圆角</td><td>r12</td><td><code>0:16685</code>（20×20 橙底「2」）</td><td>方形数字角标统一 r12，与 60×24 胶囊同值；不单列新档</td></tr>
+<tr><td>数字角标高度</td><td>20×20，包装层上下 padding 0</td><td><code>0:16685</code>、<code>1:4</code></td><td>保持原始方形比例</td></tr>
+<tr><td>Logo 字号</td><td>10px</td><td>「迅徳」Logo</td><td>品牌资产，不扩散到 UI 文本</td></tr>
+<tr><td>图标矢量圆角</td><td>0.4 / 1</td><td>BaseIcon 路径与并集构造（全页 51 / 2 处）</td><td>矢量几何，不是 UI 圆角</td></tr>
+<tr><td>组件局部圆角</td><td>8 / 24</td><td><code>0:15745</code>（默认头像 148×36）、<code>0:15746</code>（人员头像 32×32）</td><td>组件内部几何，未纳入全局基线</td></tr>
+<tr><td>复选框圆角</td><td>r2</td><td>设置查询条件弹窗内 17 个 16×16 复选框</td><td>小尺寸方框，r4 视觉偏圆</td></tr>
+<tr><td>装饰阴影</td><td>黑 12% · y0.375 · blur1.5</td><td><code>0:15760</code></td><td>小圆点装饰，不建语义</td></tr>
+<tr><td>图片填充</td><td>IMAGE</td><td>7 个可见填充</td><td>非 UI 色，不计 Token 缺口</td></tr>
+<tr><td>隐藏占位填充</td><td>visibility off · opacity 0.01</td><td>4 个（<code>0:14713 / 0:14715 / 0:15723 / 0:847</code>）</td><td>布局占位，实际不可见；不计入可见填充</td></tr>
+</tbody>
+</table></div><h3>A.2 当前待确认</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>ID</th><th>待确认内容</th><th>当前边界</th></tr></thead>
+<tbody>
+
+<tr><td><code>EX-008</code></td><td>VGM 页面列宽与字段归属</td><td>已确认左 5 / 中 11 / 右 1；草案合计 2500px，仍待设计稿回读。</td></tr>
+<tr><td><code>EX-009</code></td><td>首页表格记录总宽与分区合计差异</td><td>记录总宽 3398px、分区合计 3380px，相差 18px，生成时不得自行抹平。</td></tr>
+<tr><td><code>EX-010</code></td><td>状态标签父容器上下 padding 未完全归一</td><td>30 个为 4，<code>0:16331 / 0:16681</code> 仍为 6；标签 24、父容器 32 为硬约束。</td></tr>
+<tr><td><code>EX-011</code></td><td>品牌内阴影 alpha 与生产适用范围</td><td>设计稿存在 Effect Style <code>3:14</code>；alpha、使用范围和实现映射待回读。</td></tr>
+<tr><td><code>layout.table.middle-width.home</code></td><td>首页中间滚动区列宽</td><td>当前记录 2630px；受 18px 总宽差异影响，回读前保持 <code>pending</code>。</td></tr>
+</tbody>
+</table></div></section><section aria-labelledby="a2" class="chapter"><h2 id="a2"><i>B</i>附录 B · 证据、边界与发布自查</h2><h3>B.1 本版依据</h3><ul>
+<li>页面 <code>7:268</code>：1,910 个子节点 / 647 个文字节点 / 168 个实例；未绑定文字样式 0、未绑定描边样式 0、直接 UI 色填充 0。</li>
+<li>主画板 <code>0:14706</code>：1,353 节点（含画板）/ 497 个文字节点。</li>
+<li>Effect：29 个带效果节点 / 49 层，28 已绑定，1 登记例外，6 个有效样式。</li>
+<li>颜色：全页 <b>32</b> 个本地颜色样式被引用；其中 28 个为基线、4 个为已登记页面例外。重复 key <code>0:38</code> 已合并删除，不在 32 之内。</li>
+<li>圆角与几何：r11 = 0（已收口为 r12）、r13 = 0、r9 = 0、r2 = 17（16×16 复选框）、零高 VECTOR = 0。</li>
+</ul><h3>B.2 证据边界</h3><ul>
+<li>设计稿内字体名称已验证为微软雅黑 / 微软雅黑 Semibold；字体文件资产与字重映射仍需按字体栈实现阶段复核。</li>
+<li>168 个实例的完整组件契约，以及实例内部样式是否继承自组件源（<b>组件源继承证据边界之一</b>）。</li>
+<li>响应式断点、交互状态、动效、实现还原度。</li>
+<li>可访问性：本页颜色对比度为静态计算值并登记为已知例外；axe-core 只验证非颜色规则，业务页面仍需独立验收。</li>
+</ul><h3>B.3 非权威开放项</h3><ul>
+<li><b>字体资产：</b>产品字体栈已冻结；如后续引入自托管字体文件，需单独评审加载策略与字重回退，不得改变本栈顺序。</li>
+<li><b>业务页面可访问性：</b>当前工作台的非颜色规则通过 axe-core；颜色对比度按用户确认的视觉基线登记为已知例外，业务页面的全部实例、组合状态与真实数据仍需独立验收。</li>
+<li><b>Element Plus 实现边界：</b>Element Plus 基线固定为 2.14.8；Vue 版本、包命名空间、生产主题包导出路径与共享组件结构待实现阶段冻结。</li>
+<li><b>VGM 业务规则：</b>部分提交失败配色、状态进入/退出条件和操作权限仍需业务确认；确认前按页面草案保留。</li>
+<li><b>生产验收：</b>响应式、全部组件实例、交互状态和视觉还原度尚未完成生产级验收。</li>
+</ul><h3>B.4 历史关闭结论</h3><p class="lead"><b>历史关闭结论：</b>早期待修复项已完成样式绑定与回读；历史快照只保留在 token-board.html，不作为当前未关闭项。已关闭的 5 项包括文字样式、Select 高度、二级 Tab 紧凑态、WT2R 并入 T4，以及 12/18 → 12/20。2026-11-20 追加关闭 <code>EX-005</code>：产品字体栈冻结为 Helvetica Neue → PingFang SC → Microsoft YaHei 回退栈，设计稿、HTML 与 Element Plus 共用 <code>--lucky-font-family-sans</code>。</p><h3>B.5 发布前自查</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th class="num">#</th><th>检查项</th><th>判定标准</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>文字样式绑定</td><td>未绑定文字样式 = 0（Logo 10px 除外）</td><td>§01 / §03</td></tr>
+<tr><td class="num">2</td><td>填充与描边绑定</td><td>直接 UI 色填充 = 0；未绑定描边 = 0</td><td>§01 / §07</td></tr>
+<tr><td class="num">3</td><td>字体层级</td><td>H1–H8 与 T1–T5 共 13 级均已登记并绑定 Token；正文默认 T4，辅助默认 T5；不使用表外中间字号</td><td>§03</td></tr>
+<tr><td class="num">4</td><td>控件高度</td><td>默认标准 32，包含页面范式筛选 Select；紧凑 28 仅在明确声明的区域使用；40 仅在明确需要大点击热区 / 主操作时使用。状态标签 24；父容器 32 且上下 padding 4</td><td>§11</td></tr>
+<tr><td class="num">5</td><td>圆角</td><td>只出现 0 / 0.4 / 1 / 2 / 4 / 8 / 12 / 24；无 9 / 11 / 13</td><td>§06 / 附录 A</td></tr>
+<tr><td class="num">6</td><td>边框</td><td>宽度仅 1px；无零高度 VECTOR；同角色单一样式</td><td>§07</td></tr>
+<tr><td class="num">7</td><td>Effect</td><td>带效果节点全部绑定 Effect Style（装饰例外须在附录 A 登记）</td><td>§08</td></tr>
+<tr><td class="num">8</td><td>状态语义</td><td>「进行中」用品牌蓝，「草稿已出」用 pending 紫；空心只用于特殊状态标注</td><td>§12</td></tr>
+<tr><td class="num">9</td><td>例外登记</td><td>新出现的偏离值已在附录 A 有记录</td><td>§01 / 附录 A</td></tr>
+<tr><td class="num">10</td><td>事实源同步</td><td><code>tokens.json</code> / <code>tokens.css</code> / 本文件取值一致，版本号已更新</td><td>§17</td></tr>
+<tr><td class="num">11</td><td>页面继承</td><td>新页面登记业务差异；优先复用既有 Token，新增值按 §17 审核。</td><td>§01 / 附录 C</td></tr>
+<tr><td class="num">12</td><td>Token 治理</td><td>页面无裸值；同义 Token 唯一；设计样式引用可解析，<code>styleId</code> 已回读</td><td>§16</td></tr>
+<tr><td class="num">13</td><td>交互合同</td><td>列表、编辑、弹窗、校对四类骨架及 loading / empty / error / no-permission / dirty 状态已覆盖</td><td>§14 / 交互合同</td></tr>
+<tr><td class="num">14</td><td>生成合同</td><td>页面结构、Token 引用、禁止项和自检清单可直接用于设计稿与 HTML 生成</td><td>生成合同</td></tr>
+<tr><td class="num">15</td><td>Element Plus 接入</td><td>唯一主题入口、<code>.lucky-theme</code>、Teleport 浮层和公开扩展点边界已定义</td><td>Element Plus 合同</td></tr>
+</tbody>
+</table></div></section><section aria-labelledby="a5" class="chapter"><h2 id="a5"><i>C</i>附录 C · VGM 提交页</h2><details><summary>查看 VGM 页面结构、状态规则与视觉偏差</summary><p class="lead">复用提单接单骨架；本附录仅记录字段、状态与操作差异。视觉取值继承正文，业务推断须确认后实施。</p><h3>C.1 复用结构</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>区块</th><th>节点</th><th>复用结论</th></tr></thead>
+<tbody>
+<tr><td>应用程序栏</td><td><code>0:15752</code></td><td>完全复用：40 工具栏 + 48 面包屑，高 88</td></tr>
+<tr><td>导航菜单</td><td><code>0:15719</code></td><td>完全复用：高 56、Logo 192×32、菜单项文字 T4</td></tr>
+<tr><td>一级 Tab</td><td><code>0:14708</code></td><td>完全复用：高 40、文字 H5 20/28；<b>VGM 提交为其中一个 Tab</b></td></tr>
+<tr><td>筛选条件</td><td><code>5:2973</code></td><td>复用布局：第一行 32 高 Select + 查询按钮组 <code>39:515</code>；第二行 32 高复选框 + 批量操作</td></tr>
+<tr><td>数据状态区</td><td><code>0:14780</code></td><td>复用布局：状态 Tab 组 + 3 个 32 高 Select；<b>Tab 项改七态</b>（见 C.3）</td></tr>
+<tr><td>表格骨架</td><td><code>0:14828</code></td><td>复用固定列与中间滚动结构；已确认左侧固定 5 列、中间滚动、右侧固定 1 列，列宽仍待设计稿回读，见 C.2。</td></tr>
+<tr><td>翻页器</td><td><code>0:15684</code></td><td>完全复用：高 32</td></tr>
+</tbody>
+</table></div><h3>C.2 列配置草案</h3><p class="lead">17 列映射配置：左侧固定 5 列（合计 690px）、中间滚动 11 列（合计 1730px）、右侧固定 1 列（80px）。固定分区已确认，具体列宽与字段归属仍待设计稿回读。</p><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th class="num">#</th><th>VGM 截图列</th><th>现网列（节点）</th><th class="num">列宽</th><th>归属</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>委托工单</td><td>委托工单 <code>0:15025</code></td><td class="num">90</td><td><span class="pill warn">左固定</span></td><td>VGM 页置于最左，接单页居中；列宽不变</td></tr>
+<tr><td class="num">2</td><td>委托类型</td><td>委托类型 <code>0:14842</code></td><td class="num">100</td><td>左固定</td><td>沿用空心「邮件」规格，见 C.5-1</td></tr>
+<tr><td class="num">3</td><td>委托状态</td><td>委托状态 <code>0:14832</code></td><td class="num">140</td><td>左固定</td><td>七态实心标签，见 C.3</td></tr>
+<tr><td class="num">4</td><td>工单异常</td><td>工单异常 <code>5:2</code></td><td class="num">200</td><td><span class="pill warn">左固定</span></td><td>改 danger 实心标签，不用两行红字，见 C.5-2</td></tr>
+<tr><td class="num">5</td><td>提单号 · 订舱号</td><td>提单号 <code>0:15797</code></td><td class="num">160</td><td>左固定</td><td>同列双行：上行提单号、下行订舱号，缺省显示 <code>-</code></td></tr>
+<tr><td class="num">6</td><td>委托内容</td><td>委托内容 <code>0:14996</code></td><td class="num">320</td><td>中滚动</td><td>原样</td></tr>
+<tr><td class="num">7</td><td>委托人</td><td><b>缺失</b></td><td class="num">80</td><td>中滚动</td><td><span class="pill info">新增</span>按 T4 单行，宽度对齐「处理人」80</td></tr>
+<tr><td class="num">8</td><td>船公司</td><td>船公司 <code>0:15005</code></td><td class="num">100</td><td>中滚动</td><td>原样</td></tr>
+<tr><td class="num">9</td><td>提交箱量 / 总箱量</td><td><b>缺失</b></td><td class="num">120</td><td>中滚动</td><td>格式 <code>{提交}/{总}</code>；部分失败判定与配色待业务确认。</td></tr>
+<tr><td class="num">10</td><td>附件</td><td>附件 <code>0:14998</code></td><td class="num">200</td><td>中滚动</td><td>原样：文件图标 + T4 文件名</td></tr>
+<tr><td class="num">11</td><td>关联提单工作单</td><td>关联VGM单据 <code>0:15030</code></td><td class="num">140</td><td>中滚动</td><td>列名改「关联提单工作单」；关联状态展示方式待确认。</td></tr>
+<tr><td class="num">12</td><td>委托客户</td><td>委托客户 <code>0:15003</code></td><td class="num">190</td><td>中滚动</td><td>原样</td></tr>
+<tr><td class="num">13</td><td>关闭原因</td><td>关闭原因 <code>0:15061</code></td><td class="num">120</td><td>中滚动</td><td>仅非空时展示枚举文案，见 C.5-9</td></tr>
+<tr><td class="num">14</td><td>创建时间</td><td>创建时间 <code>0:15035</code></td><td class="num">150</td><td>中滚动</td><td>原样</td></tr>
+<tr><td class="num">15</td><td>更新人 · 更新时间</td><td>更新时间 <code>0:15048</code> + 更新人 <code>0:15056</code></td><td class="num">230</td><td>中滚动</td><td><b>两列合并为一列双行</b>，上行更新时间、下行更新人</td></tr>
+<tr><td class="num">16</td><td>处理人</td><td>处理人 <code>0:15043</code></td><td class="num">80</td><td>中滚动</td><td><code>ai-service</code> 与人工须可区分，见 C.5-4</td></tr>
+<tr><td class="num">17</td><td>操作</td><td>操作 <code>0:15640</code></td><td class="num">80</td><td><span class="pill warn">右固定</span></td><td>动作按状态矩阵显隐，见 C.4</td></tr>
+</tbody>
+</table></div><p class="lead"><b>本 Tab 隐藏：</b>截单时间、标签、合单类型、合单单号、起运港、目的港、建单类型、备注、反馈、异常原因。</p><p class="lead"><b>列宽合计 2500px = 左固定 690 + 中滚动 1730 + 右固定 80。</b>工单异常归入左固定区；配置状态为 <code>pending-design-readback</code>，回读前不得改为其他分区。</p><h3>C.3 状态配置草案</h3><p class="lead">截图示例共 209 条；数量仅为样例，不是固定配置。Tab 徽标按字符数套用 §11。状态条件为待确认业务规则。</p><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>状态</th><th class="num">数量</th><th>标签样式</th><th>进入 / 退出条件</th></tr></thead>
+<tbody>
+<tr><td><b>待处理</b></td><td class="num">4</td><td>实心 warning（<code>0:23</code> 字 / <code>0:24</code> 底）</td><td>新委托进入，尚未做任何提交准备</td></tr>
+<tr><td><b>待提交</b></td><td class="num">99</td><td>实心 warning</td><td>材料齐备等待提交；文件类委托可在此阶段「指定提单号」</td></tr>
+<tr><td><b>提交中</b></td><td class="num">5</td><td>实心品牌蓝（<code>0:31</code> 字 / <code>0:7</code> 底）</td><td>已发起提交、结果未回。<b>用 Blue 不用 pending 紫</b>（§12）</td></tr>
+<tr><td><b>提交失败</b></td><td class="num">16</td><td>实心 danger（<code>0:29</code> 字 / <code>0:30</code> 底）</td><td>全部箱量提交失败</td></tr>
+<tr><td><b>部分提交失败</b></td><td class="num">1</td><td>待确认；复用既有状态色，以完整文字区分。</td><td><code>提交箱量 &lt; 总箱量</code> 且至少一箱成功</td></tr>
+<tr><td><b>已提交</b></td><td class="num">40</td><td>实心 success 深阶（<code>0:36</code> 字 / <code>0:37</code> 底）</td><td>箱量全部提交成功，终态</td></tr>
+<tr><td><b>已关闭</b></td><td class="num">44</td><td>中性（<code>0:2</code> 字 / <code>0:17</code> 底）</td><td>人工关闭，终态；关闭原因必填</td></tr>
+<tr><td>全部</td><td class="num">209</td><td>聚合视图，无标签</td><td>不受状态机约束</td></tr>
+</tbody>
+</table></div><div class="warn"><b>待确认：</b>部分失败沿用现有状态 Token，需确定组合；不新增未经批准的深阶色或混搭描边。缺失档位不引入新色：深阶 / 描边按 §02 状态矩阵引用同状态 <code>text</code>，neutral 描边复用 <code>0:3</code>。</div><h3>C.4 操作权限草案</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>状态</th><th>指定提单号</th><th>重提</th><th>关闭</th><th>备注</th></tr></thead>
+<tbody>
+<tr><td>待处理</td><td>✕</td><td>✕</td><td>✓</td><td>—</td></tr>
+<tr><td>待提交</td><td><b>仅文件类</b></td><td>✕</td><td>✓</td><td>邮件类不可指定</td></tr>
+<tr><td>提交中</td><td>✕</td><td>✕</td><td>✕</td><td>无可用动作，防重复提交</td></tr>
+<tr><td>提交失败</td><td>✕</td><td>✓</td><td>✓</td><td>整体重提</td></tr>
+<tr><td>部分提交失败</td><td>✕</td><td><b>仅失败箱</b></td><td>✓</td><td>不得重提已成功箱量</td></tr>
+<tr><td>已提交</td><td>✕</td><td>✕</td><td>✓</td><td>是否允许关闭待确认</td></tr>
+<tr><td>已关闭</td><td>✕</td><td>✕</td><td><b>✕</b></td><td>终态无动作，见 C.5-5</td></tr>
+</tbody>
+</table></div><p class="lead"><b>待业务确认：</b>以下动作权限及“移除或置灰”策略为截图推断，确认后实施；下拉高度随可用项数变化。</p><h3>C.5 视觉偏差与业务建议</h3><p class="lead">视觉偏差按正文纠正；业务、文案与列配置建议需单独确认。</p><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th class="num">#</th><th class="num">级别</th><th>现象</th><th>基线依据</th><th>纠正方式</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td><span class="pill bad">P1</span></td><td>委托类型「邮件 / 文件」用浅底实心徽标</td><td>§12：空心仅用于特殊状态标注；首页「邮件」为空心</td><td>改空心：文字 <code>0:20</code> + 描边 <code>0:21</code>，几何 24 高 / r4 不变</td></tr>
+<tr><td class="num">2</td><td><span class="pill bad">P1</span></td><td>工单异常用两行红字，与状态标签权重打架</td><td>§12：状态必须走标签，不靠裸文字</td><td>改 danger 实心标签（24 高 / r4 / T5）；同时存在两个异常时并排两个标签，不换行堆叠</td></tr>
+<tr><td class="num">3</td><td><span class="pill bad">P1</span></td><td>「提交失败」与「部分提交失败」同色同底</td><td>C.3 要求两态可区分</td><td>确认部分失败的严重度与配色；复用已有 Token。</td></tr>
+<tr><td class="num">4</td><td><span class="pill warn">P2</span></td><td>处理人列未区分 <code>ai-service</code> 与人工</td><td>§11 表格：同列多值须可辨</td><td><code>ai-service</code> 前加 BaseIcon 机器人图标 + T5 中性文字；人工保持 T4</td></tr>
+<tr><td class="num">5</td><td><span class="pill warn">P2</span></td><td>已关闭行仍显示「关闭」动作</td><td>C.4 矩阵</td><td>移除该动作项，不留置灰</td></tr>
+<tr><td class="num">6</td><td><span class="pill warn">P2</span></td><td>数据行高度未按内容增长</td><td>§11：数据行 Auto，64px 仅单行参考</td><td>恢复内容自适应与 1px 行分割线；不得以固定 64px 截断或压扁多行内容</td></tr>
+<tr><td class="num">7</td><td><span class="pill mute">P3</span></td><td>创建时间 + 更新人 / 更新时间 三列并存侵占横向</td><td>§11：不压缩列宽，横向空间受限</td><td>更新人 + 更新时间合并为双行列（C.2-15），省 70px</td></tr>
+<tr><td class="num">8</td><td><span class="pill mute">P3</span></td><td>筛选区右侧两个按钮文案疑似都是「重置」</td><td>§11 查询按钮组 <code>39:515</code>：查询 60 / 重置 60</td><td>确认后改为 查询 + 重置，主按钮沿用 <code>0:6</code></td></tr>
+<tr><td class="num">9</td><td><span class="pill mute">P3</span></td><td>关闭原因直接展示 <code>123 / 1111 / xxxx</code></td><td>§16 命名与文案：展示值须为枚举文案</td><td>接入关闭原因枚举，空值显示 <code>-</code></td></tr>
+</tbody>
+</table></div><div class="warn"><b>验收状态：</b>VGM Tab 尚无完整设计内容；本附录为落地草案，未完成设计或实现验收。</div></details></section><section aria-labelledby="a3" class="chapter"><h2 id="a3"><i>D</i>附录 D · 版本与追溯</h2><p class="lead"><b>当前事实源：</b>数值与逐项覆盖读取 <code>tokens.json</code>、<code>tokens.json#registry</code>、<code>tokens.json#a2uiCoverage</code>；视觉语义读取本页；A2UI 278 项不在此重复维护。</p><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<thead><tr><th>版本</th><th>日期</th><th>变更内容</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td><b>1.1.16-spec</b></td><td>2026-11-24</td><td>恢复用户确认的中性色板：Regular #74777F、Secondary #A9ABB2、Placeholder #C9CBD0，并补全使用场景；危险按钮、危险提示、数字气泡、状态标签与胶囊文字回退到 Dark；状态筛选补齐两级结构，一级 32/T4、下级 28/T5，不新增颜色；颜色对比度例外登记为 EX-012。</td><td><span class="pill ok">当前</span></td></tr>
+<tr><td>1.1.15-spec</td><td>2026-11-23</td><td>无障碍收敛：Neutral/Regular 与 Placeholder 提升至 #696C74；新增 5 个状态 text-strong Token，标签文字改用同组 Deep；正文与状态标签达到 WCAG AA，工作台通过 axe-core 桌面、弹窗与移动端检查；Registry 增至 239 项。</td><td><span class="pill mute">历史</span></td></tr>
+<tr><td>1.1.14-spec</td><td>2026-11-23</td><td>按即时设计稿节点复核状态单选过滤项：全部选项 T4 14/22 Semibold；数量徽标 22px 高、最小 19px、左右 6px、T5 12/20 Semibold、#F5F7FA 底与品牌数字；选中态使用 #17181A 文字与整项 3px 下划线。</td><td><span class="pill mute">历史</span></td></tr>
+<tr><td>1.1.13-spec</td><td>2026-11-23</td><td>一级 Tab 标题到选中描边 12px；二级 Tab 与状态项标题到选中描边 10px；页面范式移除筛选区与二级 Tab 之间的上分割线，二级 Tab 组底部增加与一级 Tab 相同的 1px 分割线。</td><td><span class="pill mute">历史</span></td></tr>
+<tr><td>1.1.12-spec</td><td>2026-11-23</td><td>二级 Tab 与状态单选过滤项统一为 32 / T4 14/22；组内间距 40px、名称与徽标间距 8px；状态下划线覆盖整项；Tab 焦点环统一。</td><td><span class="pill mute">历史</span></td></tr>
+</table></div></section></main></div>
+<footer class="spec-foot"><span>来源 Lucky design 设计稿 · 页面 7:268 · 主画板 0:14706</span><span>v1.1.16-spec · 规范基线 · 2026-11-24</span></footer>
+<script>(()=>{const root=document.getElementById('lucky-design-spec');const links=[...root.querySelectorAll('.toc a')];function reveal(){const h=document.getElementById(location.hash.slice(1));if(h){const d=h.closest('.chapter')?.querySelector('details');if(d)d.open=true;}}reveal();addEventListener('hashchange',reveal);const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){for(const a of links){const active=a.hash==='#'+e.target.id;a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');}}},{rootMargin:'-5% 0px -75% 0px'});root.querySelectorAll('h2[id]').forEach(h=>observer.observe(h));addEventListener('beforeprint',()=>{root.querySelectorAll('details').forEach(d=>{d.dataset.printOpen=d.open;d.open=true;});});addEventListener('afterprint',()=>{root.querySelectorAll('details').forEach(d=>{d.open=d.dataset.printOpen==='true';});});})();</script></article>
+</body></html>
