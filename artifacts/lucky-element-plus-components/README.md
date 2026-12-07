@@ -60,6 +60,14 @@
 
 ## 本地运行
 
+独立接入演示：<http://127.0.0.1:4174/integration-demo.html>，也可从概览点击“打开接入演示”。独立 HTML / Vue 入口加载品牌主题、Token 和组件覆盖样式，不加载展示站 `app.css`。生产构建同时输出该入口。
+
+演示流程：空列表 → 新建任务 → 必填校验 → 修正错误 → 确认弹窗 → 本地保存 → 列表查看 → 再次编辑。取消、关闭确认弹窗和 Escape 保留编辑内容；返回列表或 Escape 离开编辑时保护未保存修改；确认放弃恢复原记录。保存仅在当前页面内存中生效，刷新清空，不连接任何业务 API。
+
+`LuckyForm` 通过组件 ref 提供 `validate`、`clearValidate` 和 `resetFields`，参数沿用 Element Plus；其余实例方法尚未透传。演示通过原生 `rules` 与 `validate()` 校验，不手写替代校验。入口源码位于 `src/integration-demo/`。
+
+启动开发服务后运行 `npm run verify:integration`，验证 1280 / 1920 下的校验、主题浮层、保存、编辑、离开保护和刷新清空。可设置 `LUCKY_BASE_URL` 验证构建后的预览服务。
+
 ```bash
 npm install
 npm run dev

@@ -9,6 +9,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "vue-tsc --noEmit",
     "verify": "npm run build",
+    "verify:integration": "node verification/integration-demo.mjs",
     "check:names": "node scripts/verify-lucky-namespace.mjs"
   },
   "keywords": [],

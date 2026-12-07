@@ -20,6 +20,7 @@ import {
   ChevronRight,
   CircleAlert,
   CircleCheck,
+  Columns2,
   Copy,
   Ellipsis,
   Eye,
@@ -1290,6 +1291,12 @@ const iconDefaults = {
   strokeWidth: 1.75,
 }
 
+const layoutVersion = ref<'v1' | 'v2'>('v2')
+const layoutVersionOptions = [
+  { value: 'v1', label: '布局 A' },
+  { value: 'v2', label: '布局 B' },
+] as const
+
 const navigationGroups = [
   {
     label: '开始',
@@ -2173,7 +2180,7 @@ onBeforeUnmount(() => {
 
 <template>
   <ElConfigProvider :locale="zhCn">
-    <div class="lucky-theme demo-page">
+    <div class="lucky-theme demo-page" :class="`layout-${layoutVersion}`">
     <a class="skip-link" href="#main">跳到主要内容</a>
     <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{{ copyAnnouncement }}</p>
     <header class="site-header">
@@ -2245,14 +2252,29 @@ onBeforeUnmount(() => {
               </LuckyButton>
             </div>
           </LuckyPopover>
+          <details class="layout-switcher">
+            <summary aria-label="切换页面布局">
+              <Columns2 :size="14" :stroke-width="1.75" aria-hidden="true" />
+              <span>布局</span>
+            </summary>
+            <div class="layout-switcher__panel">
+              <button
+                v-for="option in layoutVersionOptions"
+                :key="option.value"
+                type="button"
+                :class="{ 'is-active': layoutVersion === option.value }"
+                @click="layoutVersion = option.value"
+              >
+                {{ option.label }}
+              </button>
+            </div>
+          </details>
         </div>
       </div>
     </header>
 
     <div class="site-layout">
       <aside class="site-sidebar">
-        <p class="site-sidebar__title">目录</p>
-
         <nav class="site-nav" aria-label="组件目录">
           <div v-for="group in navigationGroups" :key="group.label" class="site-nav__group">
             <p class="site-nav__label">{{ group.label }}</p>
@@ -2283,10 +2305,12 @@ onBeforeUnmount(() => {
             <a href="#basic-controls"><span>02</span><strong>组件与变体</strong><small>可操作示例与适用场景</small><ArrowRight v-bind="iconDefaults" /></a>
             <a href="#patterns"><span>03</span><strong>页面范式</strong><small>完整业务流程与视口预览</small><ArrowRight v-bind="iconDefaults" /></a>
             <a href="#ai-prompt"><span>04</span><strong>AI Coding 提示词</strong><small>复制生成约束</small><ArrowRight v-bind="iconDefaults" /></a>
+            <a class="overview-demo-link" href="/integration-demo.html">接入演示<ArrowRight :size="14" /></a>
           </nav>
         </section>
 
-        <section class="site-section contract-section" aria-label="交付基线">
+        <div class="baseline-duo">
+          <section class="site-section contract-section" aria-label="交付基线">
           <div class="contract-intro">
             <div>
               <p class="section-kicker">协作约定</p>
@@ -2312,7 +2336,7 @@ onBeforeUnmount(() => {
               <dd>只引用 Semantic / Component Token；禁止裸值、第二套主题与页面级组件覆写。</dd>
             </div>
           </dl>
-        </section>
+          </section>
 
         <section id="ai-prompt" class="site-section prompt-section" aria-label="AI Coding 提示词">
           <div class="contract-intro">
@@ -2325,11 +2349,12 @@ onBeforeUnmount(() => {
               <LuckyButton @click="copyToken(aiPrompt)">{{ copiedToken === aiPrompt ? '已复制' : '复制提示词' }}</LuckyButton>
             </div>
           </div>
-          <details class="prompt-board">
+          <details class="prompt-board" open>
             <summary class="prompt-board__rail"><span>查看完整提示词</span><ChevronDown :size="16" :stroke-width="1.75" /></summary>
             <pre class="prompt-board__body" tabindex="0" aria-label="Lucky design AI Coding 完整提示词">{{ aiPrompt }}</pre>
           </details>
-        </section>
+          </section>
+        </div>
 
         <section id="foundation" class="site-section standards-section">
           <div class="section-heading">
