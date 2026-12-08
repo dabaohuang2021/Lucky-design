@@ -80,7 +80,7 @@ const shadows = [
 </template>
 
 <style scoped>
-.foundation-guidelines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lucky-space-16); margin-bottom: var(--lucky-space-24); }
+.foundation-guidelines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--lucky-space-16); margin-bottom: var(--lucky-space-24); }
 .foundation-card { min-width: 0; scroll-margin-top: var(--lucky-layout-nav-height); }
 .foundation-card--wide { grid-column: 1 / -1; }
 h3 { margin: 0; font-size: var(--lucky-font-size-h6); line-height: var(--lucky-line-height-h6); font-weight: var(--lucky-font-weight-h6); }
@@ -89,7 +89,8 @@ h4 { margin: var(--lucky-space-12) 0 var(--lucky-space-4); font-size: var(--luck
 .foundation-rule-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--lucky-font-size-t4); line-height: var(--lucky-line-height-t4); }
 th, td { padding: var(--lucky-space-12) var(--lucky-space-8); text-align: left; vertical-align: middle; overflow-wrap: anywhere; border-bottom: var(--lucky-border-width) solid var(--lucky-color-neutral-border-lighter); }
 th { color: var(--lucky-color-neutral-regular); font-size: var(--lucky-font-size-h8); font-weight: var(--lucky-font-weight-h8); }
-th:first-child { width: 34%; }
+th:first-child { width: 44%; }
+#foundation-shadow th:first-child { width: 40%; }
 code { display: block; margin-top: var(--lucky-space-8); color: var(--lucky-color-neutral-regular); font-size: var(--lucky-font-size-t5); line-height: var(--lucky-line-height-t5); }
 .foundation-radius-example, .foundation-shadow-example { display: inline-flex; align-items: center; justify-content: center; padding: var(--lucky-space-4) var(--lucky-space-12); background: var(--lucky-color-neutral-white); border: var(--lucky-border-width) solid var(--lucky-border-color-control); font-size: var(--lucky-font-size-t5); line-height: var(--lucky-line-height-t5); }
 .foundation-shadow-example { margin: var(--lucky-space-8) 0; border-radius: var(--lucky-radius-small); }

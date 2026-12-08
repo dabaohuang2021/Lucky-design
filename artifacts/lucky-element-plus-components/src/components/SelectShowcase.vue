@@ -70,7 +70,7 @@ function reset() {
 <template>
   <section id="component-select" class="select-showcase" aria-labelledby="select-title">
     <header class="select-showcase__heading">
-      <div><p class="section-kicker">04 / COMPONENTS</p><h2 id="select-title">选择器 <code>LuckySelect</code></h2><p>从已知选项中选择值。默认使用标准 32px；多选用于可同时成立的选项。</p></div>
+      <div><p class="section-kicker">04 / COMPONENTS</p><h2 id="select-title">选择器</h2><p>从已知选项中选择值。默认使用标准 32px；多选用于可同时成立的选项。</p></div>
       <LuckyButton text aria-label="重置选择器示例" @click="reset"><RotateCcw :size="16" />重置</LuckyButton>
     </header>
     <div class="select-showcase__examples">
@@ -102,16 +102,16 @@ function reset() {
 <style scoped>
 .select-showcase { margin-top: var(--lucky-space-24); padding-block: var(--lucky-space-24); border-top: var(--lucky-border-width) solid var(--lucky-border-color-weak); }
 .select-showcase__heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--lucky-space-24); }
-h2 { margin-top: var(--lucky-space-6); font-size: var(--lucky-font-size-h4); line-height: var(--lucky-line-height-h4); font-weight: var(--lucky-font-weight-h4); }
+h2 { margin-top: var(--lucky-space-2); font-size: var(--lucky-font-size-h3); line-height: var(--lucky-line-height-h3); font-weight: var(--lucky-font-weight-h3); }
 .select-showcase__heading > div > p:last-child { margin-top: var(--lucky-space-8); }
 h2 code { margin-left: var(--lucky-space-8); font-size: var(--lucky-font-size-caption); font-weight: normal; color: var(--lucky-color-neutral-regular); }
 p { max-width: 760px; color: var(--lucky-color-neutral-regular); }
-.select-showcase__examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lucky-space-24); padding-block: var(--lucky-space-24); }
+.select-showcase__examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lucky-space-16); padding-block: var(--lucky-space-24); }
 .select-showcase__examples > div { min-width: 0; padding: var(--lucky-space-24); border: var(--lucky-border-width) solid var(--lucky-color-neutral-border-light); border-radius: var(--lucky-radius-medium); }
 h3 { margin-bottom: var(--lucky-space-12); font-size: var(--lucky-font-size-h6); line-height: var(--lucky-line-height-h6); font-weight: var(--lucky-font-weight-h6); }
 label { display: block; margin-bottom: var(--lucky-space-8); color: var(--lucky-color-neutral-regular); }
 .el-select { width: 100%; max-width: 360px; }
-.select-showcase__filter-stage { min-height: var(--lucky-control-height-standard); display: flex; align-items: flex-end; }
+.select-showcase__filter-stage { min-height: calc(var(--lucky-control-height-standard) + var(--lucky-line-height-t4) + var(--lucky-space-8)); display: flex; align-items: flex-end; }
 .select-showcase__filter-stage .pattern-filter-select { width: max-content; max-width: 100%; }
 .select-showcase__context { padding-block: 0 var(--lucky-space-16); }
 .select-showcase__context p { margin-block: var(--lucky-space-8); }

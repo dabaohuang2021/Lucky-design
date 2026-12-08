@@ -2625,6 +2625,7 @@ onBeforeUnmount(() => {
             <div><span class="component-index type-numeric">8.1</span><h3>页签与状态导航</h3></div>
             <p>一级页面导航 · 二级内容切换</p>
           </div>
+          <div class="navigation-tab-examples">
           <div class="demo-card">
             <span class="demo-label">一级 Tab<span class="demo-label__meta">业务页面切换</span></span>
             <LuckyTabs v-model="navPrimaryTab" variant="primary">
@@ -2632,7 +2633,7 @@ onBeforeUnmount(() => {
               <ElTabPane label="任务中心" name="nav-tasks">任务中心内容</ElTabPane>
             </LuckyTabs>
           </div>
-          <div class="demo-card demo-card--spaced">
+          <div class="demo-card">
             <span class="demo-label">二级 Tab<span class="demo-label__meta">页面内容切换</span></span>
             <LuckyTabs v-model="navSecondaryTab" variant="secondary">
               <ElTabPane label="全部任务" name="nav-all">全部任务</ElTabPane>
@@ -2640,21 +2641,22 @@ onBeforeUnmount(() => {
               <ElTabPane label="执行中" name="nav-running">执行中</ElTabPane>
             </LuckyTabs>
           </div>
+          </div>
           <div id="component-status-filter" class="demo-card demo-card--spaced">
             <span class="demo-label">状态导航 · 默认组合<span class="demo-label__meta">二级 Tab + 三级菜单</span></span>
             <LuckyStatusFilter v-model="navStatusDefault" v-model:sub-model-value="navStatusDefaultChild" :options="navStatusDemoOptions" divided aria-label="默认状态导航" />
           </div>
           <div class="demo-card demo-card--spaced">
-            <span class="demo-label">资料页头 Tab</span>
+            <span class="demo-label">状态导航 · 未读增强<span class="demo-label__meta">总数与未读提醒独立展示</span></span>
+            <LuckyStatusFilter v-model="navStatusUnread" v-model:sub-model-value="navStatusUnreadChild" :options="navStatusDemoOptions" variant="unread" divided aria-label="未读状态导航" />
+          </div>
+          <div class="demo-card demo-card--spaced">
+            <span class="demo-label">资料页头 Tab<span class="demo-label__meta">详情资料切换</span></span>
             <LuckyTabs v-model="navDocumentTab" variant="document">
               <ElTabPane label="提单补料" name="document-materials" />
               <ElTabPane label="往来邮件" name="document-mail" />
               <ElTabPane label="客户规则" name="document-rules" />
             </LuckyTabs>
-          </div>
-          <div class="demo-card demo-card--spaced">
-            <span class="demo-label">状态导航 · 未读增强<span class="demo-label__meta">总数与未读提醒独立展示</span></span>
-            <LuckyStatusFilter v-model="navStatusUnread" v-model:sub-model-value="navStatusUnreadChild" :options="navStatusDemoOptions" variant="unread" divided aria-label="未读状态导航" />
           </div>
           <ShowcaseCode title="导航接入代码" description="需先加载 Lucky 主题与 Token；示例为本地切换。总数与未读数独立，账户插槽和真实页面跳转由业务项目提供。" :code="navigationExampleCode" code-label="导航 Vue 示例代码" />
         </section>
