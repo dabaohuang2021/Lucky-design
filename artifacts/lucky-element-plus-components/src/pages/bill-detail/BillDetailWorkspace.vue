@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, reactive, ref, watch, onMounted, onBeforeUnmount, onActivated } from 'vue'
-import { ChevronDown, Copy, Download, FileOutput, Link, Mail, Plus, Sparkles, RotateCcw } from '@lucide/vue'
+import { ChevronDown, Copy, Download, FileOutput, Link, Mail, Plus, PencilLine, MessageSquareText, Sparkles, RotateCcw, Trash2 } from '@lucide/vue'
 import { ElOption, ElTabPane } from 'element-plus'
 import { LuckyBadge, LuckyButton, LuckyCapsule, LuckyCheckbox, LuckyDialog, LuckyForm, LuckyFormItem, LuckyInput, LuckyRadio, LuckyRadioGroup, LuckySelect, LuckyTabs, LuckyTag, LuckyTooltip } from '../../components'
 import BillPartyPreview from './BillPartyPreview.vue'
@@ -12,10 +12,22 @@ import BillSourceHelp from './BillSourceHelp.vue'
 import PatternRecordEditor from '../../components/PatternRecordEditor.vue'
 import PatternMailDialog from '../../components/PatternMailDialog.vue'
 import PatternMailHeader from '../../components/PatternMailHeader.vue'
-import { createBillSourceFields } from './bill-field-sources'
+import { createBillPartyExtensionFields, createBillSourceFields } from './bill-field-sources'
 
 const props = defineProps<{ tagOptions?: string[]; billNumber?: string }>()
 const emit = defineEmits<{ 'return-list': []; 'tags-created': [tags: string[]] }>()
+const copyBillNumber = async () => {
+  try { await navigator.clipboard.writeText(props.billNumber ?? 'DEMO-MBL-001') }
+  catch { /* Clipboard can be unavailable outside a secure context. */ }
+}
+const submissionChannels = [
+  { value: 'classic', label: 'COSCO 经典版', accounts: ['cosco-demo', 'cosco-operations'] },
+  { value: 'portal', label: 'COSCO 官网', accounts: ['cosco-web-demo', 'cosco-web-backup'] },
+]
+const submissionChannel = ref('classic')
+const submissionAccount = ref('cosco-demo')
+const submissionAccounts = computed(() => submissionChannels.find(item => item.value === submissionChannel.value)?.accounts ?? [])
+const changeSubmissionChannel = () => { submissionAccount.value = submissionAccounts.value[0] ?? '' }
 const collaboration = reactive({ tags: [] as string[], note: '', feedback: '' })
 const editorOpen = ref(false)
 const editorMode = ref<'tags' | 'note' | 'feedback'>('tags')
@@ -51,7 +63,22 @@ const mailHistory = [
   { id: 'accepted', subject: '【工单受理】提单补料资料', time: '2026-12-03 15:24:47', body: 'Dear Customer，该提单已成功受理，处理人：操作组。' },
   { id: 'received', subject: '【工单已接收】提单补料资料', time: '2026-12-03 15:18:34', body: 'Dear Customer，该提单已成功接收。' },
 ]
+const additionalPartyTypes = ['第二通知人', '进口货代方', '出口货代方'] as const
+type AdditionalPartyType = typeof additionalPartyTypes[number]
+const additionalParties = ref<{ type: AdditionalPartyType; value: string; extensions: ReturnType<typeof createBillPartyExtensionFields> }[]>([])
+const availablePartyTypes = computed(() => additionalPartyTypes.filter(type => !additionalParties.value.some(party => party.type === type)))
+function addParty(type: AdditionalPartyType) {
+  if (additionalParties.value.some(party => party.type === type)) return
+  additionalParties.value.push({ type, value: '', extensions: createBillPartyExtensionFields() })
+}
+function removeParty(type: AdditionalPartyType) {
+  additionalParties.value = additionalParties.value.filter(party => party.type !== type)
+}
 const fields = reactive(createBillSourceFields())
+const contractNumber = ref('298561780')
+const mergedBillNumbers = ref('')
+const mergedBillTouched = ref(false)
+const mergedBillError = computed(() => fields.单据类型.value === '合单' && mergedBillTouched.value && !mergedBillNumbers.value.trim() ? '请输入合单单号，一行一个' : '')
 const notifySynced = ref(true)
 const notifyValue = ref(fields.收货人.value)
 const containerPreview = ref<InstanceType<typeof BillContainerPreview>>()
@@ -60,6 +87,8 @@ const draftSaved = ref(false)
 const snapshot = () => JSON.stringify({
   values: Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.value])),
   notifySynced: notifySynced.value, notifyValue: notifyValue.value, collaboration,
+  submissionChannel: submissionChannel.value, submissionAccount: submissionAccount.value,
+  mergedBillNumbers: mergedBillNumbers.value, additionalParties: additionalParties.value,
   containers: containerPreview.value?.snapshot(),
 })
 const dirty = computed(() => !!savedDraft.value && snapshot() !== savedDraft.value)
@@ -70,6 +99,10 @@ function discardDraft() {
   notifySynced.value = draft.notifySynced
   notifyValue.value = draft.notifyValue
   Object.assign(collaboration, draft.collaboration)
+  additionalParties.value = draft.additionalParties ?? []
+  mergedBillNumbers.value = draft.mergedBillNumbers ?? ''
+  submissionChannel.value = draft.submissionChannel
+  submissionAccount.value = draft.submissionAccount
   if (draft.containers) containerPreview.value?.restore(draft.containers)
 }
 defineExpose({ dirty, saveDraft, discardDraft })
@@ -91,6 +124,10 @@ const mailDraft = reactive({ to: '', subject: '', body: '' })
 const toolMessage = ref('')
 const qualityIssues = computed(() => Object.entries(fields).filter(([key, field]) => ['起运地', '装货港', '卸货港', '目的地', '显示费用', '货物申报类型', '税号类型'].includes(key) && !field.value).map(([key]) => `${key}不能为空`))
 async function runTool(label: string) {
+  if (['提交船公司', '提交预览件'].includes(label) && fields.单据类型.value === '合单') {
+    mergedBillTouched.value = true
+    if (!mergedBillNumbers.value.trim()) return
+  }
   activeTool.value = label
   toolMessage.value = ''
   if (label === '提交船公司' || label === '提交预览件') toolMessage.value = '当前为本地交互预览，尚未接入提交服务，不会向船公司发送数据。'
@@ -184,7 +221,7 @@ const tools = [
             <div class="bill-detail-actions__buttons"><LuckyButton type="primary" @click="runTool('提交船公司')">提交船公司</LuckyButton><LuckyButton type="primary" @click="runTool('提交预览件')">提交预览件</LuckyButton><LuckyButton :title="draftSaved && !dirty ? '已保存到本次会话，刷新后不保留；未提交服务器' : '仅保存到本次会话，刷新后不保留'" @click="saveDraft">保存草稿</LuckyButton><small v-if="draftSaved && !dirty" class="bill-detail-summary__muted">本次会话已保存</small></div>
           </div>
           <div ref="summary" class="bill-detail-summary" :class="{ 'bill-detail-summary--compact': compactTools }">
-            <div class="bill-detail-summary__items"><LuckyTag variant="outline">单票</LuckyTag><span>{{ props.billNumber ?? 'DEMO-MBL-001' }}</span><Copy :size="14" /><span class="bill-detail-summary__muted">客户：<b>样例客户</b></span><span class="bill-detail-summary__muted">船公司：<b>COSCO</b></span><span>经典版<ChevronDown :size="14" /></span><span class="bill-detail-summary__muted">账号：<b>cosco-demo</b></span></div>
+            <div class="bill-detail-summary__items"><LuckyTag variant="outline" class="pattern-bill-kind--single">单票</LuckyTag><span>{{ props.billNumber ?? 'DEMO-MBL-001' }}</span><LuckyButton text class="bill-detail-icon-action" aria-label="复制提单号" @click="copyBillNumber"><Copy :size="14" /></LuckyButton><span class="bill-detail-summary__muted">客户：<b>样例客户</b></span><span class="bill-detail-summary__muted">船公司：<LuckySelect v-model="submissionChannel" class="bill-detail-channel-select" aria-label="补料提交渠道" @change="changeSubmissionChannel"><ElOption v-for="channel in submissionChannels" :key="channel.value" :value="channel.value" :label="channel.label" /></LuckySelect></span><span class="bill-detail-summary__muted">账号：<LuckySelect v-model="submissionAccount" class="bill-detail-account-select" aria-label="补料提交账号"><ElOption v-for="account in submissionAccounts" :key="account" :value="account" :label="account" /></LuckySelect></span></div>
             <div class="bill-detail-summary__tools"><LuckyButton v-for="tool in tools" :key="tool.label" type="primary" text :aria-label="tool.label" :title="tool.label" @click="runTool(tool.label)"><component :is="tool.icon" :size="14" /><span class="bill-detail-tool__label">{{ tool.label }}</span></LuckyButton><BillSourceHelp /></div>
           </div>
           <div class="bill-detail-collaboration"><LuckyTag>处理人：Demo</LuckyTag>
@@ -192,7 +229,7 @@ const tools = [
               <LuckyTooltip v-if="collaborationValue(key)" :content="collaborationValue(key)" :show-after="300" :append-to="workspace">
                 <LuckyButton text class="bill-detail-collaboration__text" :aria-label="`修改${collaborationLabels[key]}：${collaborationValue(key)}`" @click="openEditor(key)"><span>{{ collaborationValue(key) }}</span></LuckyButton>
               </LuckyTooltip>
-              <LuckyCapsule v-else appearance="dashed" @click="openEditor(key)"><Plus :size="12" />{{ collaborationLabels[key] }}</LuckyCapsule>
+              <LuckyCapsule v-else appearance="dashed" @click="openEditor(key)"><component :is="key === 'feedback' ? MessageSquareText : PencilLine" :size="16" :stroke-width="1.75" />{{ collaborationLabels[key] }}</LuckyCapsule>
             </template>
           </div>
         </header>
@@ -200,7 +237,19 @@ const tools = [
           <LuckyForm require-asterisk-position="right" class="bill-detail-fields" label-position="left" label-width="var(--bill-detail-label-width, 128px)">
           <div class="bill-detail-group bill-detail-basics">
             <h3>提单基础信息</h3>
-            <div class="bill-detail-type"><span><BillFieldSource v-model:value="fields.单据类型.value" label="单据类型" :sources="fields.单据类型.sources" /><span class="bill-detail-required"> *</span></span><LuckyRadioGroup v-model="fields.单据类型.value" aria-label="单据类型"><LuckyRadio value="单票">单票</LuckyRadio><LuckyRadio value="合单">合单</LuckyRadio><LuckyRadio value="拆单">拆单</LuckyRadio></LuckyRadioGroup></div>
+            <div class="bill-detail-basics-row">
+            <div class="bill-detail-basics-left">
+            <LuckyFormItem class="bill-detail-contract"><template #label><BillFieldSource v-model:value="contractNumber" label="合约号" :sources="[]" default-kind="system" /></template><span>{{ contractNumber }}</span></LuckyFormItem>
+            <LuckyFormItem class="bill-detail-type" required>
+              <template #label><BillFieldSource v-model:value="fields.单据类型.value" label="单据类型" :sources="fields.单据类型.sources" /></template>
+              <LuckyRadioGroup v-model="fields.单据类型.value" aria-label="单据类型"><LuckyRadio value="单票">单票</LuckyRadio><LuckyRadio value="合单">合单</LuckyRadio><LuckyRadio value="拆单">拆单</LuckyRadio></LuckyRadioGroup>
+            </LuckyFormItem>
+            </div>
+            <LuckyFormItem v-if="fields.单据类型.value === '合单'" label-position="top" required :error="mergedBillError" class="bill-detail-merged-bills">
+              <template #label><BillFieldSource v-model:value="mergedBillNumbers" label="合单单号" :sources="[]" default-kind="manual" /></template>
+              <LuckyInput v-model="mergedBillNumbers" type="textarea" :rows="3" maxlength="2000" show-word-limit placeholder="请输入合单单号，一行一个" aria-label="合单单号" @blur="mergedBillTouched = true" />
+            </LuckyFormItem>
+            </div>
           </div>
           <div class="bill-detail-group">
             <h3>相关方</h3>
@@ -209,8 +258,11 @@ const tools = [
               <BillPartyPreview v-model:value="fields.收货人.value" label="收货人" :sources="fields.收货人.sources" />
               <BillPartyPreview v-model:value="notify" label="通知方" :sources="fields.收货人.sources" :synced="notifySynced"><template #sync><LuckyCheckbox v-model="notifySynced">同收货人</LuckyCheckbox></template></BillPartyPreview>
               <div class="bill-detail-long-link"><label><span><BillFieldSource v-model:value="fields.超长链接.value" label="超长链接" :sources="fields.超长链接.sources" /></span><LuckyInput v-model="fields.超长链接.value" type="textarea" :rows="7" placeholder="请输入" aria-label="超长链接" resize="none" /></label><small>{{ [...fields.超长链接.value].length }}/4000</small></div>
+              <BillPartyPreview v-for="party in additionalParties" :key="party.type" v-model:value="party.value" v-model:extensions="party.extensions" :label="party.type" :sources="[]">
+                <template #actions><LuckyButton text class="bill-detail-party-delete bill-detail-icon-action" :aria-label="`删除${party.type}`" @click="removeParty(party.type)"><Trash2 :size="16" /></LuckyButton></template>
+              </BillPartyPreview>
+              <div v-if="availablePartyTypes.length" class="bill-detail-add-party"><span>添加更多相关方</span><div class="bill-detail-add-party__buttons"><LuckyButton v-for="type in availablePartyTypes" :key="type" @click="addParty(type)"><Plus :size="16" />添加{{ type }}</LuckyButton></div></div>
             </div>
-            <div class="bill-detail-add-party"><span>添加更多相关方</span><LuckyButton disabled><Plus :size="16" />添加第二通知人</LuckyButton></div>
           </div>
           <div class="bill-detail-group bill-detail-file-info">
             <h3>文件信息<LuckyButton text disabled><FileOutput :size="14" />导出港地</LuckyButton></h3>
@@ -295,19 +347,51 @@ const tools = [
 .bill-detail-collaboration__text.el-button { min-width: 0; max-width: 220px; height: auto; padding: 0; color: var(--lucky-color-neutral-primary); text-align: left; }
 .bill-detail-collaboration__text :deep(> span) { min-width: 0; }
 .bill-detail-collaboration__text span > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: anywhere; }
+.bill-detail-channel-select, .bill-detail-account-select { width: auto; }
+.bill-detail-summary__items :deep(.el-select__selection) { flex: none; min-width: 0; }
+.bill-detail-summary__items :deep(.el-select__selected-item.el-select__placeholder) { position: static; transform: none; }
+.bill-detail-summary__items :deep(.el-select__input-wrapper) { position: absolute; width: 0; }
+.bill-detail-summary .bill-detail-summary__items :deep(.el-select .el-select__wrapper:not(.is-disabled)),
+.bill-detail-summary .bill-detail-summary__items :deep(.el-select .el-select__wrapper:hover),
+.bill-detail-summary .bill-detail-summary__items :deep(.el-select .el-select__wrapper.is-focused:not(.is-disabled)) {
+  min-height: var(--lucky-space-24);
+  gap: var(--lucky-space-8);
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
 .bill-detail-summary__items :deep(svg) { color: var(--lucky-color-neutral-secondary); }
+.bill-detail-icon-action.el-button { width: var(--lucky-space-24); min-width: var(--lucky-space-24); height: var(--lucky-space-24); padding: 0; }
+.bill-detail-workspace .bill-detail-icon-action.el-button.is-text:not(.is-disabled):hover { background-color: var(--lucky-color-brand-extralight); }
+.bill-detail-icon-action.el-button :deep(svg) { color: var(--lucky-color-neutral-secondary); }
+.bill-detail-icon-action.el-button:hover :deep(svg) { color: var(--lucky-color-brand-primary); }
 .bill-detail-form__body { flex: 1; min-height: 0; overflow-y: auto; container-type: inline-size; }
 .bill-detail-group { padding: var(--lucky-space-16) var(--lucky-space-12); border-bottom: var(--lucky-border-width) solid var(--lucky-color-neutral-border-lighter); }
 .bill-detail-group > h3 { display: flex; align-items: center; gap: var(--lucky-space-16); margin-bottom: var(--lucky-space-16); font-size: var(--lucky-font-size-t4); line-height: var(--lucky-line-height-t4); font-weight: var(--lucky-font-weight-h6); }
-.bill-detail-type { display: flex; align-items: center; flex-wrap: wrap; gap: var(--lucky-space-32); }
-.bill-detail-type > span { color: var(--lucky-color-neutral-regular); }
+.bill-detail-contract, .bill-detail-type, .bill-detail-merged-bills { margin-bottom: 0; }
+.bill-detail-contract { margin-bottom: var(--lucky-space-8); }
+.bill-detail-basics-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lucky-space-24); align-items: start; }
+.bill-detail-basics-row :deep(.el-form-item__label) { align-self: start; }
+.bill-detail-basics-row .bill-detail-merged-bills :deep(.el-form-item__label) {
+  display: flex;
+  align-items: center;
+  min-height: var(--lucky-space-28);
+  margin-bottom: 0;
+  padding: 0;
+  line-height: var(--lucky-line-height-t4);
+}
+.bill-detail-type :deep(.el-radio) { margin-right: var(--lucky-space-16); }
+
 .bill-detail-required { color: var(--lucky-color-status-danger-text); }
 .bill-detail-party-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lucky-space-8) var(--lucky-space-24); }
 .bill-detail-long-link { position: relative; align-self: start; }
 .bill-detail-long-link label { display: grid; }
 .bill-detail-long-link label > span { display: flex; align-items: center; gap: var(--lucky-space-8); min-height: var(--lucky-space-28); color: var(--lucky-color-neutral-regular); }
 .bill-detail-long-link small { position: absolute; right: var(--lucky-space-8); bottom: var(--lucky-space-4); color: var(--lucky-color-neutral-secondary); font-size: var(--lucky-font-size-t5); }
-.bill-detail-add-party { display: grid; justify-items: center; gap: var(--lucky-space-16); padding: var(--lucky-space-48) 0; color: var(--lucky-color-neutral-secondary); }
+.bill-detail-add-party { display: grid; align-content: center; justify-items: center; min-height: calc(var(--lucky-space-64) * 3); gap: var(--lucky-space-16); padding: var(--lucky-space-24) 0; color: var(--lucky-color-neutral-secondary); }
+.bill-detail-add-party__buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--lucky-space-16); }
+.bill-detail-add-party__buttons :deep(svg) { color: var(--lucky-color-neutral-secondary); }
+.bill-detail-party-delete { margin-left: auto; }
 .bill-detail-file-layout, .bill-detail-payment-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lucky-space-16) var(--lucky-space-24); }
 .bill-detail-file-column { display: grid; align-content: start; gap: var(--lucky-space-8); min-width: 0; }
 .bill-detail-display-options { display: flex; flex-wrap: wrap; gap: var(--lucky-space-16); }

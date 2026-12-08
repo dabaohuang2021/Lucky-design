@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
+import { computed } from 'vue'
 import { LuckyFormItem, LuckyInput } from '../../components'
 import BillFieldSource from './BillFieldSource.vue'
 import type { BillFieldSource as SourceRecord } from './bill-field-sources'
@@ -8,7 +8,7 @@ import { createBillPartyExtensionFields } from './bill-field-sources'
 const props = defineProps<{ label: string; value: string; sources: SourceRecord[]; synced?: boolean }>()
 const emit = defineEmits<{ 'update:value': [value: string] }>()
 const lines = computed(() => props.value.split('\n'))
-const extensions = reactive(createBillPartyExtensionFields())
+const extensions = defineModel<ReturnType<typeof createBillPartyExtensionFields>>('extensions', { default: createBillPartyExtensionFields })
 </script>
 
 <template>
@@ -16,6 +16,7 @@ const extensions = reactive(createBillPartyExtensionFields())
     <div class="bill-party-field__label">
       <BillFieldSource :value="value" :label="label" :sources="sources" :reference-disabled="synced" @update:value="emit('update:value', $event)" /><span class="bill-party-field__required">*</span>
       <slot name="sync" />
+      <slot name="actions" />
     </div>
     <LuckyFormItem :label-width="0" :error="lines.length > 5 ? '详细信息最多5行' : ''">
     <div class="bill-party-preview" :class="{ 'is-synced': synced }">

@@ -9,6 +9,8 @@
 
 ## 共享表单与编辑网格
 
+新增或调整字段时，先遵循[新增表单字段执行规范](docs/adding-form-fields.md)，覆盖字段结构、布局、来源、校验、草稿及验收要求。
+
 - `LuckyForm` / `LuckyFormItem`：默认项间距 8px；错误文案进入正常布局流撑开当前项；左右标签按控件高度居中。详情的 grid 布局清零 FormItem 外距，由 grid 提供同样的 8px 间隔，避免重复计算。
 - `LuckyTabs.variant`：`primary` 一级导航、`secondary` 32px 二级导航、`document` 49px 资料页头。导航展示区保留三种独立示例，详情使用 `document`。
 - `LuckyTable.variant`：默认 `default` 保留列表样式；`editable` 自动启用完整线框、单元格融合控件与聚焦提示。不改变列表固定列约定。

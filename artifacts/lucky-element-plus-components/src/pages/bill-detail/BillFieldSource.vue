@@ -4,7 +4,7 @@ import { ArrowRightToLine, Clock, FileText, Globe, Mail, PencilLine, Scan, Slide
 import { LuckyButton, LuckyPopover, LuckyTable, LuckyTableColumn, LuckyTooltip } from '../../components'
 import type { BillFieldSource, BillSourceKind } from './bill-field-sources'
 
-const props = defineProps<{ label: string; sources: BillFieldSource[]; referenceDisabled?: boolean }>()
+const props = defineProps<{ label: string; sources: BillFieldSource[]; referenceDisabled?: boolean; defaultKind?: BillSourceKind }>()
 const value = defineModel<string>('value', { required: true })
 const sourceTypes = {
   file: { name: '文件识别', icon: Scan }, template: { name: '标准模板', icon: FileText },
@@ -40,7 +40,7 @@ function reference(record: BillFieldSource) {
     <LuckyPopover v-model:visible="visible" :persistent="false" trigger="click" placement="bottom-start" width="min(760px, calc(100vw - 32px))" :append-to="appendTo" :popper-options="{ modifiers: [{ name: 'preventOverflow', options: { altAxis: true, padding: 16 } }] }" popper-class="bill-source-popover" @after-enter="content?.focus({ preventScroll: true })">
       <template #reference>
         <LuckyButton text class="bill-field-source__trigger" :class="{ 'has-conflict': conflict }" :aria-label="`查看${label}来源`" :data-source="selected?.kind ?? ''" data-verified="false" :title="selected ? `来源：${sourceTypes[selected.kind].name}；未核对` : '查看字段来源；未核对'" @click.stop.prevent>
-          <component :is="sourceTypes[selected?.kind ?? 'file'].icon" :size="14" />{{ label }}
+          <component :is="sourceTypes[selected?.kind ?? defaultKind ?? 'file'].icon" :size="14" />{{ label }}
         </LuckyButton>
       </template>
       <section ref="content" role="dialog" :aria-label="`${label}来源`" tabindex="-1" class="bill-source-content" @keydown.esc.stop.prevent="close">

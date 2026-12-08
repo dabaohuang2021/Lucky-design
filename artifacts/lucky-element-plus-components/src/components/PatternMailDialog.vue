@@ -49,6 +49,11 @@ watch(open, async (value) => {
     previewOpen.value = false
     return
   }
+  if (props.showAttachments) {
+    activeIndex.value = 0
+    previewOpen.value = true
+    return
+  }
   await nextTick()
   if (props.showAttachments) attachmentSection.value?.scrollIntoView({ block: 'start' })
   else mailScroll.value?.scrollTo({ top: 0 })
@@ -75,7 +80,7 @@ const previewAttachment = (index: number) => {
 </script>
 
 <template>
-  <component :is="embedded ? 'div' : LuckyDialog" v-bind="embedded ? {} : { modelValue: open, title: '邮件详情', width: 'min(1120px, calc(100vw - 48px))', top: '4vh' }" :class="embedded ? 'pattern-mail-embedded' : 'pattern-mail-dialog'" @update:model-value="open = $event">
+  <component :is="embedded ? 'div' : LuckyDialog" v-bind="embedded ? {} : { modelValue: open && !showAttachments, title: '邮件详情', width: 'min(1120px, calc(100vw - 48px))', top: '4vh' }" :class="embedded ? 'pattern-mail-embedded' : 'pattern-mail-dialog'" @update:model-value="open = $event">
     <div v-if="row" ref="mailScroll" class="pattern-mail-scroll">
       <header class="pattern-mail-header">
         <PatternMailHeader :subject="subject" :time="row.createdAt" direction="received" :collapsible="embedded" :expanded="embedded ? expanded : true" :sender="row.customerEmail" recipient="operations@lucky.example" @toggle="emit('toggle')" />
@@ -106,7 +111,7 @@ const previewAttachment = (index: number) => {
     <template v-if="!embedded" #footer><LuckyButton @click="open = false">关闭</LuckyButton></template>
   </component>
 
-  <LuckyDialog v-model="previewOpen" title="附件预览" width="calc(100vw - 48px)" top="3vh" class="pattern-attachment-dialog" :append-to="appendTo" :append-to-body="!appendTo" destroy-on-close @keydown.esc.stop.prevent="previewOpen = false">
+  <LuckyDialog v-model="previewOpen" title="附件预览" width="calc(100vw - 48px)" top="3vh" class="pattern-attachment-dialog" :append-to="appendTo" :append-to-body="!appendTo" destroy-on-close @closed="showAttachments && (open = false)" @keydown.esc.stop.prevent="previewOpen = false">
     <div class="pattern-attachment-layout">
       <nav class="pattern-attachment-sidebar" aria-label="附件列表">
         <button v-for="(attachment, index) in attachments" :key="attachment.file" type="button" :class="{ 'is-active': activeIndex === index }" :aria-current="activeIndex === index ? 'true' : undefined" @click="activeIndex = index">

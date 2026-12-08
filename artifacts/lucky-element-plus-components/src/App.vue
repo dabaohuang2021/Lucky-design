@@ -20,7 +20,6 @@ import {
   ChevronRight,
   CircleAlert,
   CircleCheck,
-  Columns2,
   Copy,
   Ellipsis,
   Eye,
@@ -1291,12 +1290,6 @@ const iconDefaults = {
   strokeWidth: 1.75,
 }
 
-const layoutVersion = ref<'v1' | 'v2'>('v2')
-const layoutVersionOptions = [
-  { value: 'v1', label: '布局 A' },
-  { value: 'v2', label: '布局 B' },
-] as const
-
 const navigationGroups = [
   {
     label: '开始',
@@ -2052,6 +2045,7 @@ const closePatternPreview = async () => {
 const handlePreviewKeydown = (event: KeyboardEvent) => {
   if (!patternPreviewOpen.value) return
   if (event.key === 'Escape') {
+    if (event.defaultPrevented || (event.target instanceof Element && event.target.closest('.el-dialog, .el-popper'))) return
     event.preventDefault()
     void closePatternPreview()
     return
@@ -2138,7 +2132,16 @@ const handleHistoryRestore = () => {
   })
 }
 
+const clearKeyboardFocus = () => { delete document.documentElement.dataset.keyboardFocus }
+const trackKeyboardFocus = (event: KeyboardEvent) => {
+  if (['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    document.documentElement.dataset.keyboardFocus = 'true'
+  }
+}
+
 onMounted(async () => {
+  document.addEventListener('pointerdown', clearKeyboardFocus, true)
+  document.addEventListener('keydown', trackKeyboardFocus, true)
   syncActiveSection()
   if (patternContentRef.value) {
     patternResizeObserver = new ResizeObserver(([entry]) => {
@@ -2160,6 +2163,9 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', clearKeyboardFocus, true)
+  document.removeEventListener('keydown', trackKeyboardFocus, true)
+  clearKeyboardFocus()
   window.removeEventListener('scroll', queueActiveSectionSync)
   window.removeEventListener('resize', queueActiveSectionSync)
   window.removeEventListener('resize', schedulePatternPreviewLayout)
@@ -2180,7 +2186,7 @@ onBeforeUnmount(() => {
 
 <template>
   <ElConfigProvider :locale="zhCn">
-    <div class="lucky-theme demo-page" :class="`layout-${layoutVersion}`">
+    <div class="lucky-theme demo-page layout-v2">
     <a class="skip-link" href="#main">跳到主要内容</a>
     <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{{ copyAnnouncement }}</p>
     <header class="site-header">
@@ -2252,23 +2258,6 @@ onBeforeUnmount(() => {
               </LuckyButton>
             </div>
           </LuckyPopover>
-          <details class="layout-switcher">
-            <summary aria-label="切换页面布局">
-              <Columns2 :size="14" :stroke-width="1.75" aria-hidden="true" />
-              <span>布局</span>
-            </summary>
-            <div class="layout-switcher__panel">
-              <button
-                v-for="option in layoutVersionOptions"
-                :key="option.value"
-                type="button"
-                :class="{ 'is-active': layoutVersion === option.value }"
-                @click="layoutVersion = option.value"
-              >
-                {{ option.label }}
-              </button>
-            </div>
-          </details>
         </div>
       </div>
     </header>

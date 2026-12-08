@@ -1479,3 +1479,6 @@
 .lucky-theme .lucky-table--editable .el-table__body tr.el-table__row > td.el-table__cell {
   height: var(--lucky-control-height-standard);
 }
+.lucky-theme :is(a, button, [tabindex], input, textarea, select):focus:not(:focus-visible) {
+  outline: none;
+}
