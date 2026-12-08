@@ -1659,41 +1659,37 @@ button.pattern-mail-heading { cursor: pointer; }
   margin-bottom: var(--lucky-space-16);
 }
 .demo-page.layout-v2 .baseline-duo .contract-intro > p { margin-top: var(--lucky-space-8); max-width: 100%; }
-.demo-page.layout-v2 .baseline-duo .prompt-actions { justify-content: flex-start; margin-bottom: var(--lucky-space-16); }
+.demo-page.layout-v2 .baseline-duo .prompt-actions { justify-content: space-between; margin-top: var(--lucky-space-8); }
 .demo-page.layout-v2 .baseline-duo .prompt-actions > p { max-width: 100%; }
-.demo-page.layout-v2 .baseline-duo .contract-table { margin-top: 0; }
+.demo-page.layout-v2 .baseline-duo .contract-table {
+  display: grid;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  margin-top: 0;
+  min-height: 0;
+}
 .demo-page.layout-v2 .baseline-duo .contract-row {
   grid-template-columns: minmax(96px, max-content) minmax(0, 1fr);
   gap: var(--lucky-space-12);
 }
-.demo-page.layout-v2 .baseline-duo .prompt-board { margin-top: 0; }
-.demo-page.layout-v2 .baseline-duo .prompt-board__body {
-  height: 100%;
-  max-height: none;
-}
 .demo-page.layout-v2 .baseline-duo .prompt-board {
+  margin-top: 0;
   display: flex;
   flex-direction: column;
-  flex: 1;
   min-height: 0;
 }
-.demo-page.layout-v2 .baseline-duo .prompt-section .prompt-board__body { min-height: 0; }
-.demo-page.layout-v2 .baseline-duo .prompt-section { display: flex; flex-direction: column; }
-.demo-page.layout-v2 .baseline-duo .contract-section { display: flex; flex-direction: column; }
-.demo-page.layout-v2 .baseline-duo .contract-table { flex: 1; }
-.demo-page.layout-v2 .baseline-duo .contract-row { flex: 1; align-content: center; }
-.demo-page.layout-v2 .baseline-duo .prompt-board {
-  flex: 1;
+.demo-page.layout-v2 .baseline-duo .prompt-section,
+.demo-page.layout-v2 .baseline-duo .contract-section {
+  display: grid;
+  grid-template-rows: calc(var(--lucky-space-64) + var(--lucky-space-40)) calc(var(--lucky-space-64) * 5);
   min-height: 0;
 }
+.demo-page.layout-v2 .baseline-duo .contract-row { align-content: center; }
+.demo-page.layout-v2 .baseline-duo .prompt-board__rail { flex-shrink: 0; }
 .demo-page.layout-v2 .baseline-duo .prompt-board__body {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   max-height: none;
   overflow: auto;
-}
-.demo-page.layout-v2 .baseline-duo .prompt-section { min-height: 0; }
-.demo-page.layout-v2 .baseline-duo details[open] .prompt-board__body {
-  max-height: calc(var(--lucky-space-64) * 6);
 }
 
 .demo-page.layout-v2 .site-section.demo-section {
