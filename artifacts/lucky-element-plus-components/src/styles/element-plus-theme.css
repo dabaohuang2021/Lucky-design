@@ -1039,9 +1039,11 @@
   line-height: var(--lucky-line-height-title);
 }
 
-/* Dialog: overlay surface, 20/24 padding, H6 title and T4 body. */
+/* Dialog: shared 16/24 frame, capped width, H6 title and T4 body. */
 .lucky-theme .el-dialog {
-  padding: var(--lucky-space-20) var(--lucky-space-24);
+  box-sizing: border-box;
+  max-width: 1000px;
+  padding: var(--lucky-space-16) var(--lucky-space-24);
   border: var(--lucky-border-width) solid var(--lucky-border-color-control);
   border-radius: var(--lucky-radius-medium);
   box-shadow: var(--lucky-effect-shadow-overlay);
@@ -1078,6 +1080,7 @@
 }
 
 .lucky-theme .el-dialog__body {
+  padding: 0;
   color: var(--lucky-color-neutral-primary);
   font-size: var(--lucky-font-size-body);
   line-height: var(--lucky-line-height-body);
@@ -1398,9 +1401,12 @@
 }
 .lucky-theme .bill-detail-document .pattern-pdf-toolbar .el-button.is-disabled { color: var(--lucky-color-neutral-secondary); }
 .lucky-theme .bill-detail-workspace .el-button + .el-button { margin-left: 0; }
-.lucky-theme .bill-detail-summary__tools .el-button { padding: 0; height: var(--lucky-space-24); }
-.lucky-theme .bill-detail-summary__tools .el-button > span { gap: var(--lucky-space-8); }
-.lucky-theme .bill-detail-summary__tools .el-button svg { flex-shrink: 0; }
+.lucky-theme .bill-detail-summary__tools .el-button,
+.lucky-theme .bill-detail-text-action.el-button { padding: 0; height: var(--lucky-space-24); }
+.lucky-theme .bill-detail-summary__tools .el-button > span,
+.lucky-theme .bill-detail-text-action.el-button > span { gap: var(--lucky-space-8); }
+.lucky-theme .bill-detail-summary__tools .el-button svg,
+.lucky-theme .bill-detail-text-action.el-button svg { flex-shrink: 0; }
 .lucky-theme .bill-detail-workspace .el-form-item { margin-bottom: 0; }
 .lucky-theme .bill-detail-workspace .el-form-item.is-error { margin-bottom: 0; }
 .lucky-theme .bill-detail-workspace .bill-reply-form .el-form-item { margin-bottom: var(--lucky-space-8); }
@@ -1418,7 +1424,12 @@
 .lucky-theme .bill-detail-summary--compact .bill-detail-summary__tools .el-button { width: var(--lucky-space-24); }
 .lucky-theme .bill-detail-long-link .el-textarea__inner { padding: var(--lucky-space-4) var(--lucky-space-12) var(--lucky-space-24); line-height: var(--lucky-line-height-t4); }
 .lucky-theme .bill-detail-file-info h4 .el-button { padding: 0; }
+.lucky-theme .bill-customer-dialog.el-dialog { display: flex; flex-direction: column; max-height: 90vh; }
+.lucky-theme .bill-customer-dialog .el-dialog__header,
+.lucky-theme .bill-customer-dialog .el-dialog__footer { flex-shrink: 0; }
+.lucky-theme .bill-customer-dialog .el-dialog__body { min-height: 0; overflow-y: auto; }
 .lucky-theme .bill-detail-fields .el-form-item__content { min-width: 0; }
+.lucky-theme .bill-detail-fields .el-form-item__error { padding-top: 0; display: flex; align-items: center; text-align: left; }
 .lucky-theme .bill-detail-fields .el-form-item__label { justify-content: flex-start; color: var(--lucky-color-neutral-regular); }
 .lucky-theme .bill-detail-display-options .el-checkbox { margin-right: 0; }
 .lucky-theme .bill-source-table .el-table__cell { padding-block: var(--lucky-space-8); }
@@ -1482,3 +1493,7 @@
 .lucky-theme :is(a, button, [tabindex], input, textarea, select):focus:not(:focus-visible) {
   outline: none;
 }
+
+/* Confirmation actions share the standard 16px button-group spacing. */
+.lucky-theme .el-message-box__btns { display: flex; justify-content: flex-end; gap: var(--lucky-space-16); }
+.lucky-theme .el-message-box__btns .el-button + .el-button { margin-left: 0; }

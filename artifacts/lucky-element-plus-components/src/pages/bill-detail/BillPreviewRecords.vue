@@ -6,10 +6,10 @@ import StarterKit from '@tiptap/starter-kit'
 import { TextStyle, Color, FontSize } from '@tiptap/extension-text-style'
 import TextAlign from '@tiptap/extension-text-align'
 import Image from '@tiptap/extension-image'
-import { Undo2, Redo2, Eraser, Bold, Italic, Underline, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, Link, ImagePlus, X, Paperclip, Eye, FileText, Download, Mail } from '@lucide/vue'
-import { LuckyButton, LuckyDialog, LuckyForm, LuckyFormItem, LuckyInput, LuckySelect, LuckyTooltip, LuckyTable, LuckyTableColumn } from '../../components'
+import { Undo2, Redo2, Eraser, Bold, Italic, Underline, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, Link, ImagePlus, X, Paperclip, Eye } from '@lucide/vue'
+import { LuckyButton, LuckyDialog, LuckyForm, LuckyFormItem, LuckyInput, LuckyRadio, LuckyRadioGroup, LuckySelect, LuckyTooltip, LuckyTable, LuckyTableColumn } from '../../components'
 
-const props = defineProps<{ bill: string }>()
+const props = defineProps<{ bill: string; appendTo?: HTMLElement; issues?: string[] }>()
 const recordsRoot = ref<HTMLElement>()
 const PatternPdfPreview = defineAsyncComponent(() => import('../../components/PatternPdfPreview.vue'))
 const preview = ref<Attachment>()
@@ -43,12 +43,20 @@ watch(snapshot, () => {
   Object.keys(errors).forEach(key => { if (!current[key]) delete errors[key] })
 }, { flush: 'sync' })
 function templateValues() {
-  draft.subject = `【草稿确认】${props.bill} 提单补料资料`
-  editor.value?.commands.setContent('<p>Dear Customer,</p><p>附件为该提单草稿件，请确认附件内容是否有误。如内容无误，请直接回复“确认无误”；如有修改，请在回复中注明具体修改内容，我们将同步更新并再次与您确认。谢谢。</p>')
+  const templates = {
+    confirmation: { subject: `【补料信息确认-请尽快处理】${props.bill} 提单补料资料`, body: '<p>Dear Customer,</p><p>附件为该提单草稿件，请确认附件内容是否有误。如内容无误，请直接回复“确认无误”；如有修改，请在回复中注明具体修改内容，我们将同步更新并再次与您确认。谢谢。</p>' },
+    missing: { subject: `【补料信息补充-请尽快处理】${props.bill} 提单补料资料`, body: '<p>Dear Customer,</p><p>以下字段缺少信息，请补充后回复此邮件：</p><p>请在回复中注明提单号及对应字段内容，谢谢。</p>' },
+    correction: { subject: `【补料信息修正-请尽快处理】${props.bill} 提单补料资料`, body: '<p>Dear Customer,</p><p>以下字段信息有误，暂时无法提交，请核对并提供修正内容：</p><p>请在回复中注明提单号及对应字段内容，谢谢。</p>' },
+  }
+  const selected = templates[draft.template as keyof typeof templates] ?? templates.confirmation
+  draft.subject = selected.subject
+  const issues = (props.issues ?? []).map(value => `<li>${value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</li>`).join('')
+  const body = issues ? `<p>Dear Customer,</p><p>以下提单资料缺失或有误，请核对并补充：</p><ul>${issues}</ul><p>请回复此邮件提供对应字段内容，谢谢。</p>` : selected.body
+  editor.value?.commands.setContent(body)
 }
 function contact(row: typeof records[number]) {
   activeRecord.value = row
-  showCc.value = false
+  showCc.value = true
   Object.assign(draft, { mail: 'original', sender: 'operations@lucky.example', to: ['customer@lucky.example'], cc: [], template: 'confirmation' })
   releaseFiles()
   attachments.value = [{ name: `${row.id}-${row.type}.pdf`, url: `/demo-mail/${row.file}` }]
@@ -61,12 +69,24 @@ function contact(row: typeof records[number]) {
   Object.keys(errors).forEach(key => delete errors[key]); notice.value = ''
   baseline = snapshot(); open.value = true
 }
-async function close(done?: () => void) {
-  if (changed.value) {
-    try { await ElMessageBox.confirm('关闭后将放弃本次邮件修改。', '放弃修改？', { confirmButtonText: '放弃修改', cancelButtonText: '继续编辑', customClass: 'lucky-theme', appendTo: recordsRoot.value }) } catch { return }
-  }
-  if (done) done(); else open.value = false
+function openComposer() {
+  contact(records[0]!)
+  releaseFiles(); attachments.value = []
+  draft.template = 'missing'
+  templateValues()
+  baseline = snapshot()
 }
+defineExpose({ openComposer })
+const discardOpen = ref(false)
+function close() {
+  if (changed.value) { discardOpen.value = true; return }
+  open.value = false
+}
+function discardMail() {
+  discardOpen.value = false
+  open.value = false
+}
+
 function releaseFiles() { attachments.value.filter(a => a.local).forEach(a => URL.revokeObjectURL(a.url)) }
 onBeforeUnmount(releaseFiles)
 function removeFile(index: number) { const file = attachments.value[index]; if (file?.local) URL.revokeObjectURL(file.url); attachments.value.splice(index, 1) }
@@ -96,10 +116,10 @@ function validate() {
   if (!Object.keys(errors).length) notice.value = '校验通过，尚未接入邮件发送。草稿已保留在当前弹窗。'
 }
 async function insertLink() {
-  try { const { value } = await ElMessageBox.prompt('请输入 https:// 或 http:// 链接', '插入链接', { inputPattern: /^https?:\/\//, inputErrorMessage: '请输入有效链接', customClass: 'lucky-theme', appendTo: recordsRoot.value }); editor.value?.chain().focus().extendMarkRange('link').setLink({ href: value }).run() } catch { /* cancelled */ }
+  try { const { value } = await ElMessageBox.prompt('请输入 https:// 或 http:// 链接', '插入链接', { inputPattern: /^https?:\/\//, inputErrorMessage: '请输入有效链接', customClass: 'lucky-theme', appendTo: props.appendTo ?? recordsRoot.value }); editor.value?.chain().focus().extendMarkRange('link').setLink({ href: value }).run() } catch { /* cancelled */ }
 }
 async function insertImage() {
-  try { const { value } = await ElMessageBox.prompt('请输入图片 https:// 地址', '插入图片', { inputPattern: /^https:\/\//, inputErrorMessage: '请输入有效图片地址', customClass: 'lucky-theme', appendTo: recordsRoot.value }); editor.value?.chain().focus().setImage({ src: value }).run() } catch { /* cancelled */ }
+  try { const { value } = await ElMessageBox.prompt('请输入图片 https:// 地址', '插入图片', { inputPattern: /^https:\/\//, inputErrorMessage: '请输入有效图片地址', customClass: 'lucky-theme', appendTo: props.appendTo ?? recordsRoot.value }); editor.value?.chain().focus().setImage({ src: value }).run() } catch { /* cancelled */ }
 }
 const tools = [
   { name: '撤销', icon: Undo2, run: () => editor.value?.chain().focus().undo().run() },
@@ -140,21 +160,25 @@ function setInk(token: string) {
       <LuckyTableColumn label="操作" width="144" fixed="right" align="center"><template #default="{ row }"><div class="bill-preview-records__actions"><a :href="`/demo-mail/${row.file}`" :download="`${row.id}-${row.type}.pdf`">下载</a><LuckyButton link type="primary" @click="contact(row)">联系客户</LuckyButton></div></template></LuckyTableColumn>
     </LuckyTable>
   </div>
-  <LuckyDialog v-model="open" title="回复邮件" width="min(880px, calc(100vw - 32px))" top="4vh" :append-to="recordsRoot" :close-on-click-modal="false" :close-on-press-escape="false" :before-close="close" class="bill-reply-dialog" @keydown.esc.stop.prevent="close()">
-    <div class="bill-reply-context"><FileText :size="16" /><strong>{{ activeRecord.id }}</strong><span>{{ activeRecord.type }}</span><span class="bill-reply-context__subject">回复：{{ bill }} 提单补料资料</span></div>
-    <LuckyForm label-width="64px" class="bill-reply-form">
-      <div class="bill-reply-account"><span>发件人</span><span>{{ draft.sender }}</span><small>公共账号</small></div>
-      <LuckyFormItem label="收件人" :error="errors.to"><div class="bill-reply-address"><LuckySelect :append-to="recordsRoot" v-model="draft.to" multiple filterable allow-create default-first-option placeholder="输入邮箱并回车添加"><ElOption value="customer@lucky.example" label="customer@lucky.example" /></LuckySelect><LuckyButton v-if="!showCc" link @click="showCc = true">抄送</LuckyButton></div></LuckyFormItem>
-      <LuckyFormItem v-if="showCc || draft.cc.length" label="抄送人" :error="errors.cc"><LuckySelect :append-to="recordsRoot" v-model="draft.cc" multiple filterable allow-create default-first-option placeholder="输入邮箱并回车添加" /></LuckyFormItem>
+  <LuckyDialog v-model="open" title="回复邮件" width="min(880px, calc(100vw - 32px))" top="4vh" :append-to="props.appendTo ?? recordsRoot" :close-on-click-modal="false" :close-on-press-escape="false" :before-close="close" class="bill-reply-dialog" @keydown.esc.stop.prevent="close()">
+    <LuckyForm label-width="96px" class="bill-reply-form">
+      <LuckyFormItem label="回复邮件" :error="errors.mail"><LuckySelect v-model="draft.mail" :append-to="props.appendTo ?? recordsRoot" aria-label="选择回复邮件"><ElOption value="original" :label="`${bill} · 提单补料资料`" /><ElOption value="accepted" label="【工单受理】提单补料资料" /><ElOption value="received" label="【工单已接收】提单补料资料" /></LuckySelect></LuckyFormItem>
+      <LuckyFormItem label="发件人"><LuckyRadioGroup v-model="draft.sender" aria-label="发件人账号"><LuckyRadio value="operations@lucky.example">公共账号：operations@lucky.example</LuckyRadio></LuckyRadioGroup></LuckyFormItem>
+      <LuckyFormItem label="收件人" :error="errors.to"><div class="bill-reply-address"><LuckySelect :append-to="props.appendTo ?? recordsRoot" v-model="draft.to" multiple filterable allow-create default-first-option placeholder="输入邮箱并回车添加"><ElOption value="customer@lucky.example" label="customer@lucky.example" /></LuckySelect><LuckyButton v-if="!showCc" link @click="showCc = true">抄送</LuckyButton></div></LuckyFormItem>
+      <LuckyFormItem v-if="showCc || draft.cc.length" label="抄送人" :error="errors.cc"><LuckySelect :append-to="props.appendTo ?? recordsRoot" v-model="draft.cc" multiple filterable allow-create default-first-option placeholder="输入邮箱并回车添加" /></LuckyFormItem>
+      <LuckyFormItem label="回复模板" :error="errors.template"><LuckySelect v-model="draft.template" :append-to="props.appendTo ?? recordsRoot" aria-label="回复模板" @change="templateValues"><ElOption value="confirmation" label="补料信息确认" /><ElOption value="missing" label="缺失信息补充" /><ElOption value="correction" label="错误信息修正" /></LuckySelect></LuckyFormItem>
       <LuckyFormItem label="主题" :error="errors.subject"><LuckyInput v-model="draft.subject" maxlength="200" show-word-limit /></LuckyFormItem>
-      <div class="bill-reply-template"><span>草稿（预览件）确认</span><span>回复模板</span></div>
       <LuckyFormItem label="附件"><div class="bill-reply-files"><div v-for="(file, index) in attachments" :key="file.url" class="bill-reply-file"><span class="bill-reply-file__type">{{ file.name.split('.').pop()?.toUpperCase() }}</span><a :href="file.url" :download="file.name">{{ file.name }}</a><small v-if="file.size">{{ (file.size / 1024).toFixed(1) }} KB</small><LuckyButton text :title="`预览${file.name}`" :aria-label="`预览${file.name}`" @click="previewFile(file)"><Eye :size="16" /></LuckyButton><LuckyButton text :title="`移除${file.name}`" :aria-label="`移除${file.name}`" @click="removeFile(index)"><X :size="16" /></LuckyButton></div><div class="bill-reply-files__heading"><LuckyButton link type="primary" @click="upload?.click()"><Paperclip :size="16" />添加附件</LuckyButton><span>单个文件 ≤ 50MB</span><input ref="upload" type="file" multiple hidden @change="addFiles"></div></div></LuckyFormItem>
-      <LuckyFormItem label="正文" :error="errors.body"><div class="bill-reply-editor"><div class="bill-reply-editor__toolbar"><div v-for="(group, index) in toolGroups" :key="index" class="bill-reply-editor__group"><LuckyTooltip v-for="tool in group" :key="tool.name" :content="tool.name" :append-to="recordsRoot"><LuckyButton text :class="{ 'is-active': toolActive(tool.name) }" :aria-pressed="activeMarks[tool.name] ? toolActive(tool.name) : undefined" :aria-label="tool.name" @mousedown.prevent @click="tool.run"><component :is="tool.icon" :size="16" /></LuckyButton></LuckyTooltip></div><LuckySelect v-model="fontSize" class="bill-reply-font-size" :append-to="recordsRoot" aria-label="字号" @change="editor?.chain().focus().setFontSize(fontSize).run()"><ElOption v-for="size in ['12px','14px','16px','20px']" :key="size" :value="size" :label="size" /></LuckySelect><details class="bill-reply-ink"><summary aria-label="文字颜色" :style="{ color: ink }">A</summary><div><button v-for="color in colors" :key="color.token" type="button" :title="color.name" :aria-label="`${color.name}文字色`" :style="{ background: `var(${color.token})` }" @mousedown.prevent @click="setInk(color.token)"></button></div></details></div><EditorContent :editor="editor" /></div></LuckyFormItem>
+      <LuckyFormItem label="正文" :error="errors.body"><div class="bill-reply-editor"><div class="bill-reply-editor__toolbar"><div v-for="(group, index) in toolGroups" :key="index" class="bill-reply-editor__group"><LuckyTooltip v-for="tool in group" :key="tool.name" :content="tool.name" :append-to="props.appendTo ?? recordsRoot"><LuckyButton text :class="{ 'is-active': toolActive(tool.name) }" :aria-pressed="activeMarks[tool.name] ? toolActive(tool.name) : undefined" :aria-label="tool.name" @mousedown.prevent @click="tool.run"><component :is="tool.icon" :size="16" /></LuckyButton></LuckyTooltip></div><LuckySelect v-model="fontSize" class="bill-reply-font-size" :append-to="props.appendTo ?? recordsRoot" aria-label="字号" @change="editor?.chain().focus().setFontSize(fontSize).run()"><ElOption v-for="size in ['12px','14px','16px','20px']" :key="size" :value="size" :label="size" /></LuckySelect><details class="bill-reply-ink"><summary aria-label="文字颜色" :style="{ color: ink }">A</summary><div><button v-for="color in colors" :key="color.token" type="button" :title="color.name" :aria-label="`${color.name}文字色`" :style="{ background: `var(${color.token})` }" @mousedown.prevent @click="setInk(color.token)"></button></div></details></div><EditorContent :editor="editor" /></div></LuckyFormItem>
     </LuckyForm>
     <p v-if="notice" role="status" class="bill-reply-notice">{{ notice }}</p>
-    <template #footer><span class="bill-reply-footer-note">本地预览 · 未接入邮件发送</span><LuckyButton @click="close()">取消</LuckyButton><LuckyButton type="primary" @click="validate">确定</LuckyButton></template>
+    <template #footer><span class="bill-reply-footer-note">本地预览 · 未接入邮件发送</span><LuckyButton @click="close()">取消</LuckyButton><LuckyButton type="primary" @click="validate">发送邮件</LuckyButton></template>
   </LuckyDialog>
-  <LuckyDialog v-model="previewOpen" title="附件预览" width="min(960px, calc(100vw - 32px))" top="4vh" :append-to="recordsRoot" destroy-on-close @keydown.esc.stop.prevent="previewOpen = false">
+  <LuckyDialog v-model="discardOpen" title="放弃修改？" width="440px" :append-to="props.appendTo ?? recordsRoot" :close-on-click-modal="false" @keydown.esc.stop.prevent="discardOpen = false">
+    <p>关闭后将放弃本次邮件修改。</p>
+    <template #footer><LuckyButton @click="discardOpen = false">继续编辑</LuckyButton><LuckyButton type="danger" @click="discardMail">放弃修改</LuckyButton></template>
+  </LuckyDialog>
+  <LuckyDialog v-model="previewOpen" title="附件预览" width="min(960px, calc(100vw - 32px))" top="4vh" :append-to="props.appendTo ?? recordsRoot" destroy-on-close @keydown.esc.stop.prevent="previewOpen = false">
     <div v-if="preview" class="bill-reply-preview"><PatternPdfPreview v-if="preview.name.toLowerCase().endsWith('.pdf')" :src="preview.url" /><div v-else><p>此文件暂不支持在线预览，请下载后查看。</p><a :href="preview.url" :download="preview.name">下载 {{ preview.name }}</a></div></div>
   </LuckyDialog>
 </template>
@@ -171,9 +195,6 @@ function setInk(token: string) {
 .bill-reply-context { display: flex; align-items: center; gap: var(--lucky-space-8); padding: var(--lucky-space-12) var(--lucky-space-16); margin-bottom: var(--lucky-space-16); background: var(--lucky-color-neutral-border-extralight); border-radius: var(--lucky-radius-small); font-size: var(--lucky-font-size-caption); color: var(--lucky-color-neutral-regular); }
 .bill-reply-context strong { color: var(--lucky-color-neutral-primary); font-weight: 500; }
 .bill-reply-context__subject { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bill-reply-account { display: flex; flex-wrap: wrap; gap: var(--lucky-space-8); align-items: center; margin-bottom: var(--lucky-space-12); color: var(--lucky-color-neutral-regular); font-size: var(--lucky-font-size-caption); }
-.bill-reply-account > span:first-child { width: 52px; text-align: right; margin-right: var(--lucky-space-4); }
-.bill-reply-account small { font-size: inherit; color: var(--lucky-color-neutral-secondary); }
 .bill-reply-address { display: flex; align-items: center; gap: var(--lucky-space-12); width: 100%; }
 .bill-reply-template { display: flex; justify-content: space-between; margin: var(--lucky-space-4) 0 var(--lucky-space-8) 64px; color: var(--lucky-color-neutral-regular); font-size: var(--lucky-font-size-caption); }
 .bill-reply-template > span:last-child { color: var(--lucky-color-neutral-secondary); }

@@ -6,6 +6,7 @@ import { LuckyBadge, LuckyButton, LuckyCapsule, LuckyCheckbox, LuckyDialog, Luck
 import BillPartyPreview from './BillPartyPreview.vue'
 import BillTextPreview from './BillTextPreview.vue'
 import BillContainerPreview from './BillContainerPreview.vue'
+import BillCustomerFormPreview, { customerFieldError, type CustomerPreviewField } from './BillCustomerFormPreview.vue'
 import BillPreviewRecords from './BillPreviewRecords.vue'
 import BillFieldSource from './BillFieldSource.vue'
 import BillSourceHelp from './BillSourceHelp.vue'
@@ -75,6 +76,16 @@ function removeParty(type: AdditionalPartyType) {
   additionalParties.value = additionalParties.value.filter(party => party.type !== type)
 }
 const fields = reactive(createBillSourceFields())
+function exportPorts() {
+  const rows = [['字段', '港地'], ...(['起运地', '装货港', '卸货港', '目的地'] as const).map(name => [name, fields[name].value])]
+  const csv = rows.map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\r\n')
+  const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = '港地信息.csv'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
 const contractNumber = ref('298561780')
 const mergedBillNumbers = ref('')
 const mergedBillTouched = ref(false)
@@ -120,10 +131,33 @@ function toggleDisplayOption(option: string, checked: boolean | string | number)
 }
 const activeTool = ref('')
 const toolOpen = ref(false)
-const mailDraft = reactive({ to: '', subject: '', body: '' })
+const previewRecordsRef = ref<InstanceType<typeof BillPreviewRecords>>()
 const toolMessage = ref('')
+const customerPreviewOpen = ref(false)
+const customerPreviewFields = ref<CustomerPreviewField[]>([])
+const customerContainerSnapshot = ref<string>()
+const customerPreviewKey = ref(0)
+function openCustomerPreview() {
+  const candidates: CustomerPreviewField[] = [
+    ...portFields.map(label => ({ label, group: '文件信息', value: fields[label].value, kind: 'select' as const, options: [...new Set(fields[label].sources.map(source => source.cleaned))] })),
+    { label: '显示费用', group: '付款信息', column: 2, value: fields.显示费用.value, kind: 'radio', options: ['是', '否'] },
+    { label: '货物申报类型', group: '土耳其报关信息', column: 1, value: fields.货物申报类型.value, kind: 'radio', options: ['直单', '货代单'] },
+    { label: '税号类型', group: '土耳其报关信息', column: 2, value: fields.税号类型.value, kind: 'select', options: ['VAT', 'EORI'] },
+    ...(['发货人', '收货人'] as const).map((label, index) => ({ label, group: '相关方', column: index + 1, value: fields[label].value, kind: 'textarea' as const, maxLines: 5, maxLength: 300 })),
+    { label: '通知方', group: '相关方', column: 1, value: notify.value, kind: 'textarea', maxLines: 5, maxLength: 300 },
+    ...additionalParties.value.map((party, index) => ({ label: party.type, group: '相关方', column: index % 2 + 1, value: party.value, kind: 'textarea' as const, maxLines: 5, maxLength: 300 })),
+    ...(['货描', '唛头'] as const).map((label, index) => ({ label, group: '货物信息', column: index + 1, value: fields[label].value, kind: 'textarea' as const, maxLength: 4000 })),
+  ]
+  if (fields.单据类型.value === '合单') candidates.push({ label: '合单单号', group: '提单基础信息', column: 2, value: mergedBillNumbers.value, kind: 'textarea', maxLength: 2000 })
+  customerPreviewFields.value = candidates.filter(field => customerFieldError(field))
+  customerContainerSnapshot.value = containerPreview.value?.hasErrors ? containerPreview.value.snapshot() : undefined
+  customerPreviewKey.value += 1
+  customerPreviewOpen.value = true
+}
 const qualityIssues = computed(() => Object.entries(fields).filter(([key, field]) => ['起运地', '装货港', '卸货港', '目的地', '显示费用', '货物申报类型', '税号类型'].includes(key) && !field.value).map(([key]) => `${key}不能为空`))
 async function runTool(label: string) {
+  if (label === '复制链接') { openCustomerPreview(); return }
+  if (label === '发送邮件') { previewRecordsRef.value?.openComposer(); return }
   if (['提交船公司', '提交预览件'].includes(label) && fields.单据类型.value === '合单') {
     mergedBillTouched.value = true
     if (!mergedBillNumbers.value.trim()) return
@@ -131,10 +165,6 @@ async function runTool(label: string) {
   activeTool.value = label
   toolMessage.value = ''
   if (label === '提交船公司' || label === '提交预览件') toolMessage.value = '当前为本地交互预览，尚未接入提交服务，不会向船公司发送数据。'
-  if (label === '复制链接') {
-    try { await navigator.clipboard.writeText(window.location.href); toolMessage.value = '链接已复制（当前为本地预览链接）' }
-    catch { toolMessage.value = window.location.href }
-  }
   toolOpen.value = true
 }
 const workspace = ref<HTMLElement>()
@@ -171,6 +201,15 @@ onMounted(() => {
 onActivated(updateSummaryTools)
 onBeforeUnmount(() => summaryObserver?.disconnect())
 watch(() => props.billNumber, () => updateSummaryTools(), { flush: 'post' })
+const mailIssues = computed(() => [
+  ...qualityIssues.value,
+  ...(['发货人', '收货人'] as const).flatMap(label => {
+    const error = customerFieldError({ label, group: '相关方', kind: 'textarea', value: fields[label].value, maxLines: 5, maxLength: 300 })
+    return error ? [`${label}：${error}`] : []
+  }),
+  ...(notify.value.split('\n').length > 5 ? ['通知方：详细信息最多5行'] : []),
+  ...(containerPreview.value?.hasErrors ? ['箱号列表：箱货资料存在缺失或错误，请核对箱型、HS CODE及木质包装声明等标红字段'] : []),
+])
 const issueSource = computed(() => fields.出单方式.sources.find(source => source.cleaned === fields.出单方式.value))
 const portFields = ['起运地', '装货港', '卸货港', '目的地'] as const
 const tools = [
@@ -200,7 +239,7 @@ const tools = [
         </PatternPdfPreview>
         </div>
         <div v-show="evidenceTab === 'preview'" class="bill-detail-evidence__body">
-          <BillPreviewRecords :bill="billNumber || 'DEMO-MBL-001'" @count="previewRecordCount = $event" />
+          <BillPreviewRecords ref="previewRecordsRef" :append-to="workspace" :issues="mailIssues" :bill="billNumber || 'DEMO-MBL-001'" @count="previewRecordCount = $event" />
         </div>
         <div v-show="evidenceTab === 'mail'" class="bill-detail-mail">
           <LuckyButton class="bill-detail-mail__history" text @click="showMailHistory = !showMailHistory">{{ showMailHistory ? '收起系统邮件' : '显示系统邮件' }}<ChevronDown :size="16" :class="{ 'is-open': showMailHistory }" /></LuckyButton>
@@ -224,7 +263,7 @@ const tools = [
             <div class="bill-detail-summary__items"><LuckyTag variant="outline" class="pattern-bill-kind--single">单票</LuckyTag><span>{{ props.billNumber ?? 'DEMO-MBL-001' }}</span><LuckyButton text class="bill-detail-icon-action" aria-label="复制提单号" @click="copyBillNumber"><Copy :size="14" /></LuckyButton><span class="bill-detail-summary__muted">客户：<b>样例客户</b></span><span class="bill-detail-summary__muted">船公司：<LuckySelect v-model="submissionChannel" class="bill-detail-channel-select" aria-label="补料提交渠道" @change="changeSubmissionChannel"><ElOption v-for="channel in submissionChannels" :key="channel.value" :value="channel.value" :label="channel.label" /></LuckySelect></span><span class="bill-detail-summary__muted">账号：<LuckySelect v-model="submissionAccount" class="bill-detail-account-select" aria-label="补料提交账号"><ElOption v-for="account in submissionAccounts" :key="account" :value="account" :label="account" /></LuckySelect></span></div>
             <div class="bill-detail-summary__tools"><LuckyButton v-for="tool in tools" :key="tool.label" type="primary" text :aria-label="tool.label" :title="tool.label" @click="runTool(tool.label)"><component :is="tool.icon" :size="14" /><span class="bill-detail-tool__label">{{ tool.label }}</span></LuckyButton><BillSourceHelp /></div>
           </div>
-          <div class="bill-detail-collaboration"><LuckyTag>处理人：Demo</LuckyTag>
+          <div class="bill-detail-collaboration"><LuckyTag class="bill-detail-handler">处理人：Demo</LuckyTag>
             <template v-for="key in (['tags', 'note', 'feedback'] as const)" :key="key">
               <LuckyTooltip v-if="collaborationValue(key)" :content="collaborationValue(key)" :show-after="300" :append-to="workspace">
                 <LuckyButton text class="bill-detail-collaboration__text" :aria-label="`修改${collaborationLabels[key]}：${collaborationValue(key)}`" @click="openEditor(key)"><span>{{ collaborationValue(key) }}</span></LuckyButton>
@@ -265,7 +304,7 @@ const tools = [
             </div>
           </div>
           <div class="bill-detail-group bill-detail-file-info">
-            <h3>文件信息<LuckyButton text disabled><FileOutput :size="14" />导出港地</LuckyButton></h3>
+            <h3>文件信息<LuckyButton class="bill-detail-text-action" type="primary" text @click="exportPorts"><FileOutput :size="14" /><span>导出港地</span></LuckyButton></h3>
             <div class="bill-detail-file-layout">
               <div class="bill-detail-file-column">
                 <LuckyFormItem v-for="field in portFields" :key="field" :label="field" required :error="fields[field].value ? '' : `${field}不能为空`"><template #label><BillFieldSource v-model:value="fields[field].value" :label="field" :sources="fields[field].sources" /></template><LuckySelect :append-to="workspace" v-model="fields[field].value" placeholder="请选择" filterable allow-create :aria-label="field"><ElOption v-for="value in [...new Set([fields[field].value, ...fields[field].sources.map(source => source.cleaned)])].filter(Boolean)" :key="value" :label="value" :value="value" /></LuckySelect></LuckyFormItem>
@@ -308,9 +347,12 @@ const tools = [
       </div>
     </div>
     <PatternRecordEditor v-model="editorOpen" v-model:text="editorText" v-model:tags="editorTags" :mode="editorMode" :title="editorTitle" :reference="props.billNumber ?? 'DEMO-MBL-001'" :options="props.tagOptions" :append-to="workspace" @save="saveEditor" />
+    <LuckyDialog v-model="customerPreviewOpen" title="客户填写表单预览" width="min(1000px, calc(100vw - 64px))" top="5vh" class="bill-customer-dialog" :append-to="workspace" @keydown.esc.stop.prevent="customerPreviewOpen = false">
+      <BillCustomerFormPreview v-if="customerPreviewOpen" :key="customerPreviewKey" :fields="customerPreviewFields" :container-snapshot="customerContainerSnapshot" />
+      <template #footer><LuckyButton @click="customerPreviewOpen = false">关闭预览</LuckyButton></template>
+    </LuckyDialog>
     <LuckyDialog v-model="toolOpen" :title="activeTool" width="520px" :append-to="workspace" @keydown.esc.stop.prevent="toolOpen = false">
       <template v-if="activeTool === 'AI 质检'"><p>本地必填检查（未接入 AI 服务）</p><ul><li v-for="issue in qualityIssues" :key="issue">{{ issue }}</li></ul><p v-if="!qualityIssues.length">已检查的必填字段均已填写。</p></template>
-      <LuckyForm v-else-if="activeTool === '发送邮件'" label-position="top"><LuckyFormItem label="收件人"><LuckyInput v-model="mailDraft.to" /></LuckyFormItem><LuckyFormItem label="主题"><LuckyInput v-model="mailDraft.subject" /></LuckyFormItem><LuckyFormItem label="正文"><LuckyInput v-model="mailDraft.body" type="textarea" :rows="5" /></LuckyFormItem><p>本地邮件草稿，未接入发送服务。</p></LuckyForm>
       <p v-else>{{ toolMessage }}</p>
     </LuckyDialog>
   </div>
@@ -367,7 +409,7 @@ const tools = [
 .bill-detail-icon-action.el-button:hover :deep(svg) { color: var(--lucky-color-brand-primary); }
 .bill-detail-form__body { flex: 1; min-height: 0; overflow-y: auto; container-type: inline-size; }
 .bill-detail-group { padding: var(--lucky-space-16) var(--lucky-space-12); border-bottom: var(--lucky-border-width) solid var(--lucky-color-neutral-border-lighter); }
-.bill-detail-group > h3 { display: flex; align-items: center; gap: var(--lucky-space-16); margin-bottom: var(--lucky-space-16); font-size: var(--lucky-font-size-t4); line-height: var(--lucky-line-height-t4); font-weight: var(--lucky-font-weight-h6); }
+.bill-detail-group > h3 { display: flex; align-items: center; flex-wrap: wrap; gap: var(--lucky-space-8) var(--lucky-space-16); min-height: var(--lucky-space-24); margin: 0 0 var(--lucky-space-8); font-size: var(--lucky-font-size-t4); line-height: var(--lucky-line-height-t4); font-weight: var(--lucky-font-weight-h6); }
 .bill-detail-contract, .bill-detail-type, .bill-detail-merged-bills { margin-bottom: 0; }
 .bill-detail-contract { margin-bottom: var(--lucky-space-8); }
 .bill-detail-basics-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lucky-space-24); align-items: start; }
@@ -391,12 +433,14 @@ const tools = [
 .bill-detail-add-party { display: grid; align-content: center; justify-items: center; min-height: calc(var(--lucky-space-64) * 3); gap: var(--lucky-space-16); padding: var(--lucky-space-24) 0; color: var(--lucky-color-neutral-secondary); }
 .bill-detail-add-party__buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--lucky-space-16); }
 .bill-detail-add-party__buttons :deep(svg) { color: var(--lucky-color-neutral-secondary); }
+.bill-detail-add-party__buttons :deep(.el-button:is(:hover, :focus-visible) svg) { color: var(--el-color-primary); }
+.bill-detail-handler { border-radius: var(--lucky-radius-pill); }
 .bill-detail-party-delete { margin-left: auto; }
 .bill-detail-file-layout, .bill-detail-payment-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lucky-space-16) var(--lucky-space-24); }
 .bill-detail-file-column { display: grid; align-content: start; gap: var(--lucky-space-8); min-width: 0; }
 .bill-detail-display-options { display: flex; flex-wrap: wrap; gap: var(--lucky-space-16); }
 .bill-detail-payment-grid { align-items: start; }
-.bill-detail-turkey-fields { display: grid; gap: var(--lucky-space-8); }
+.bill-detail-turkey-fields { display: grid; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lucky-space-8) var(--lucky-space-24); }
 @container (max-width: 640px) {
   .bill-detail-party-grid, .bill-detail-file-layout, .bill-detail-payment-grid { grid-template-columns: minmax(0, 1fr); }
 }
