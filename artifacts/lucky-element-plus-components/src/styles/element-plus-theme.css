@@ -1197,6 +1197,15 @@
   transform: translate(50%, -50%);
 }
 
+.lucky-theme .el-badge__content.is-dot {
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  min-width: 8px;
+  min-height: 8px;
+  padding: 0;
+}
+
 /* Empty: compact neutral placeholder. */
 .lucky-theme .el-empty {
   padding: var(--lucky-space-24) var(--lucky-space-32);
@@ -1460,7 +1469,7 @@
   height: var(--lucky-control-height-standard);
   vertical-align: middle;
 }
-.lucky-theme .bill-container-preview .lucky-table--editable.el-table--border { border: 0; }
+.lucky-theme .bill-container-preview .lucky-table--editable.el-table--border { border: var(--lucky-border-width) solid var(--lucky-border-color-weak); }
 .lucky-theme .bill-container-preview .lucky-table--editable .el-table__cell {
   vertical-align: middle;
   text-align: left;

@@ -24,7 +24,7 @@ import { Info } from '@lucide/vue'
 import { LuckyForm, LuckyFormItem, LuckyInput, LuckySelect, LuckyRadioGroup, LuckyRadio } from '../../components'
 import BillContainerPreview from './BillContainerPreview.vue'
 
-const props = defineProps<{ fields: CustomerPreviewField[]; containerSnapshot?: string }>()
+const props = defineProps<{ fields: CustomerPreviewField[]; expiresAt: string; containerSnapshot?: string }>()
 // Each preview opens a fresh, isolated copy; typing never writes back to the detail.
 const draft = ref(props.fields.map(field => ({ ...field })))
 const root = ref<HTMLElement>()
@@ -36,7 +36,7 @@ const linesFor = (field: CustomerPreviewField) => field.value.split('\n')
 
 <template>
   <div ref="root" class="bill-customer-preview">
-    <div class="bill-customer-preview__notice"><Info :size="16" /><span>以下为需要客户补充或修正的提单资料。生成链接并发送给客户后，客户可在线填写，链接自生成起 2 天内有效。当前仅为表单预览，试填不会修改详情数据。</span></div>
+    <div class="bill-customer-preview__notice"><Info :size="16" /><span>请核对需要客户补充的资料，复制填写邀请后可通过邮件或即时通讯发送给客户。请于 {{ expiresAt }} 前填写，逾期链接失效。</span></div>
     <LuckyForm label-position="left" label-width="128px" require-asterisk-position="right" class="bill-detail-fields">
       <section v-for="group in groups" :key="group.name" class="bill-customer-preview__group" :data-group="group.name">
         <h3>{{ group.name }}</h3>

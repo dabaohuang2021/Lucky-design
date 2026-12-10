@@ -35,7 +35,8 @@ try {
   const errorIcon = table.locator('.bill-container-preview__error').first()
   assert.deepEqual(await errorIcon.locator('svg').evaluate(el => ({ size: el.getBoundingClientRect().width, color: getComputedStyle(el).color })), { size: 16, color: 'rgb(255, 87, 51)' })
   await errorIcon.hover()
-  await page.getByRole('tooltip').filter({ hasText: '不能为空' }).waitFor()
+  await page.getByRole('tooltip').filter({ hasText: '箱信息：缺少箱型' }).waitFor()
+  assert.equal(await page.locator('.bill-box-errors:visible').innerText(), '箱信息：缺少箱型\n货物（1条）：缺少HS CODE、木质包装声明')
   await page.mouse.move(0, 0)
 
   const popover = page.locator('.bill-container-operation:visible')

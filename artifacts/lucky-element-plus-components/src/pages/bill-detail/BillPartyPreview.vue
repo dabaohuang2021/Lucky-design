@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { UsersRound } from '@lucide/vue'
 import { LuckyFormItem, LuckyInput } from '../../components'
 import BillFieldSource from './BillFieldSource.vue'
 import type { BillFieldSource as SourceRecord } from './bill-field-sources'
@@ -13,10 +14,10 @@ const extensions = defineModel<ReturnType<typeof createBillPartyExtensionFields>
 
 <template>
   <div class="bill-party-field">
+    <header class="bill-party-field__heading"><UsersRound :size="16" /><h4>{{ label }}</h4><slot name="actions" /></header>
     <div class="bill-party-field__label">
-      <BillFieldSource :value="value" :label="label" :sources="sources" :reference-disabled="synced" @update:value="emit('update:value', $event)" /><span class="bill-party-field__required">*</span>
+      <BillFieldSource :value="value" :label="label" display-label="详细信息" :sources="sources" :reference-disabled="synced" @update:value="emit('update:value', $event)" /><span class="bill-party-field__required">*</span>
       <slot name="sync" />
-      <slot name="actions" />
     </div>
     <LuckyFormItem :label-width="0" :error="lines.length > 5 ? '详细信息最多5行' : ''">
     <div class="bill-party-preview" :class="{ 'is-synced': synced }">
@@ -34,6 +35,9 @@ const extensions = defineModel<ReturnType<typeof createBillPartyExtensionFields>
 
 <style scoped>
 .bill-party-field { min-width: 0; }
+.bill-party-field__heading { display: flex; align-items: center; gap: var(--lucky-space-8); min-height: var(--lucky-space-32); padding: var(--lucky-space-4) var(--lucky-space-8); margin-bottom: var(--lucky-space-8); background: var(--lucky-color-neutral-border-extralight); border-radius: var(--lucky-radius-small); }
+.bill-party-field__heading > svg { flex-shrink: 0; color: var(--lucky-color-brand-primary); }
+.bill-party-field__heading h4 { flex: 1; margin: 0; font-size: var(--lucky-font-size-t4); line-height: var(--lucky-line-height-t4); font-weight: 600; color: var(--lucky-color-neutral-primary); }
 .bill-party-field__label { display: flex; align-items: center; flex-wrap: wrap; gap: var(--lucky-space-4); min-height: var(--lucky-space-28); color: var(--lucky-color-neutral-regular); }
 .bill-party-field__label > svg { color: var(--lucky-color-neutral-placeholder); }
 .bill-party-field__required { color: var(--lucky-color-status-danger-text); }
