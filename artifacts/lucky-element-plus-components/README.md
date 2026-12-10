@@ -33,13 +33,13 @@
 
 ## 页面范式入口
 
-- 列表范式：<http://127.0.0.1:4174/#patterns>，保留原列表、筛选、表格和视口预览；旧锚点继续有效。
-- 详情范式：<http://127.0.0.1:4174/#pattern-detail>，独立模块位于 `src/pages/bill-detail/`。目前提供40/60资料与表单、右侧操作/摘要/协作三层头部、相关方与扩展字段、文件/付款/报关/通知/货物信息及可展开箱货明细、脱敏PDF底部工具、视口预览及关闭后位置/焦点恢复。支持下述字段来源本地引用，以及复用列表编辑弹窗的标签、备注、反馈本地编辑。返回列表、提交与保存草稿按钮目前仅展示可用态样式，未接入实际操作，不会产生真实保存或提交；行号/计数及5行错误是本地样例，不代表线上计数算法已核验。
-- 详情后续按单字段闭环、关联字段、箱货、真实提交逐步完善，范围与门槛见[准备台账](../../docs/superpowers/plans/2026-11-30-lucky-bill-detail-readiness.md)。只读样例不代表已复刻线上字段与提交行为。
-- 字段来源引用：点击右侧表单字段名称，使用 `BillFieldSource`（LuckyPopover + LuckyButton）查看清洗值、原始值和处理时间。可本地引用清洗值，来源图标、行号/计数与必填提示随取值更新；当前采用与已核对互不等同，引用不自动核对。通知方“同收货人”时随收货人同步，禁止单独引用。来源记录为脱敏静态样例，未连接识别、清洗、存储或提交 API，刷新页面恢复初始值。
-- 本轮验证：`node lucky-detail-pattern-verify.mjs`、`node lucky-detail-reuse-verify.mjs`、`node lucky-detail-sources-verify.mjs`；截图位于 `output/playwright/detail-*.png`。
+- 列表范式：<http://127.0.0.1:4174/#patterns>，提供筛选、状态导航、固定列表格、列设置、分页和视口预览；点击提单号可进入详情预览并返回列表。
+- 详情范式：<http://127.0.0.1:4174/#pattern-detail>，实现位于 `src/pages/bill-detail/`。工作区包括资料预览、字段来源和引用、相关方、文件／付款／报关信息、箱货明细与往来邮件。
+- 客户协作：可预览需要补充的字段和有错误的整张箱货表；往来邮件中提供一封固定的客户提交样例。打开邮件标题的“一键引用”可按分组或字段选择，箱货按整表引用；冲突时需确认覆盖，引用后仍需保存草稿。
+- 会话草稿：详情按提单身份隔离，保存和放弃修改仅作用于本次会话；刷新后不保留。返回列表、关闭预览及 Escape 对未保存修改提供保护。
+- 服务边界：客户填写链接和服务端有效期、客户真实提交、邮件发送、船公司提交及持久化尚未接入。链接未生成时无法复制完整邀请；页面中的客户提交邮件和数据为固定样例。
 
-详情视口预览沿用列表的固定铺满外壳及 `.pattern-frame--preview` 样式，结构为紧凑工具条（名称、实时宽度、关闭）→ 详情工作区，不显示产品导航。预览保留原详情实例、PDF缩放、字段引用与表单阅读位置；支持Escape关闭、焦点约束和来源页面位置恢复。字段来源浮层挂载在预览外壳内，Escape先关闭浮层，再关闭预览。
+详情视口预览不展示产品导航，左侧资料和右侧表单独立滚动。PDF 在详情区域接近视口时加载，邮件富文本在首次打开发送邮件时加载。详情范围、验证与已知限制见 [详情范式审查记录](verification/detail-audit.md)。
 
 ## 命名与接入
 
@@ -87,7 +87,7 @@ node lucky-a11y-verify.mjs
 
 ## 检索与反馈
 
-- 页头提供全局搜索，索引 25 个组件、239 个 Registry Token 与页面范式；支持 `⌘K / Ctrl+K`、上下键选择、Enter 跳转和 Escape 关闭，结果会临时高亮并聚焦目标。
+- 页头提供全局搜索，索引组件、Registry Token 与页面范式；支持 `⌘K / Ctrl+K`、上下键选择、Enter 跳转和 Escape 关闭，结果会临时高亮并聚焦目标。
 - 复制版本号、AI 指令等内容时，视觉反馈保持轻量，同时通过 `role="status"` 与 `aria-live="polite"` 播报成功或失败结果。
 
 ## 本轮覆盖
@@ -111,7 +111,7 @@ node lucky-a11y-verify.mjs
 | `LuckyPagination` | 标准 32（默认）/ 大 40 / 紧凑 28；r4 页码；中文分页文案；尺寸下拉 Teleport 主题 |
 | `LuckyTable` / `LuckyTableColumn` | 薄封装官方 `ElTable / ElTableColumn`；固定列常驻高层级和不透明底，中间列独立横向滚动 |
 | `LuckyDialog` | r8；20/24 padding；H6 标题；遮罩透明度 `.48`；主题随 Teleport 传递 |
-| `LuckyBadge` | 大圆角 r12、小圆角 r4；20 高 |
+| `LuckyBadge` | 数字与文字角标 20 高，大圆角 r12、小圆角 r4；`dot` 为 8px 未读点 |
 | `LuckyEmpty` | T4 空状态说明与中性视觉 |
 | `LuckyTooltip` | Teleport 浮层继承 `.lucky-theme`；正文 T4 14/22 |
 | `LuckyPopover` | Teleport 浮层继承 `.lucky-theme`；padding 16、r8；标题 H6 16/24/500、正文 T4 |
@@ -126,7 +126,7 @@ node lucky-a11y-verify.mjs
 
 ## 概览与交付基线
 
-工作台 `#overview` 依次呈现：设计系统主张与实时组件画布 → 交付基线（三项原则，以及字体范围、Lucide 图标、组件默认尺寸、Token 与状态四条执行约束）→ 可复制的 AI Coding 提示词。执行约束与 `../lucky-homepage/generation-contract.md` §12 同源；品牌对外名称统一为 **Lucky design**，`--lucky-*`、`.lucky-theme`、`Lucky*` 与 `LuckyStatus` 统一采用 Lucky 技术命名空间。
+工作台 `#overview` 提供基础规范、组件、页面范式、接入演示与 AI Coding 提示词入口，并展示交付基线和 Token 使用约定。执行约束与 `../lucky-homepage/generation-contract.md` §12 同源；品牌对外名称统一为 **Lucky design**，`--lucky-*`、`.lucky-theme`、`Lucky*` 与 `LuckyStatus` 统一采用 Lucky 技术命名空间。
 
 ## 详情范式本地草稿
 
@@ -145,13 +145,13 @@ node lucky-a11y-verify.mjs
 
 ## 验收结果
 
-已在 1346px 视口完成浏览器实测：控件三档尺寸、圆角、按钮字号与行高、Checkbox 16 × 16、Tag 两态、一级/二级 Tabs、Radio、Switch、Pagination 三档与中文 locale、Dialog 遮罩、Badge 两种圆角、Empty、Tooltip、Popover 均通过；25 列表格保持左 5 / 右 1 固定、中段横向滚动，查询分裂按钮菜单可正常展开；Select/Tooltip/Popover/Dialog/Pagination 浮层类名包含 `lucky-theme`；全局搜索的键盘导航、目标高亮、复制播报、选择器、页签切换、弹窗关闭与 Teleport 均由交互脚本验证；控制台无业务错误，页面无横向溢出。
+历史基线曾在 1346px 视口进行浏览器实测（不代表当前全站回归均通过）：控件三档尺寸、圆角、按钮字号与行高、Checkbox 16 × 16、Tag 两态、一级/二级 Tabs、Radio、Switch、Pagination 三档与中文 locale、Dialog 遮罩、Badge 两种圆角、Empty、Tooltip、Popover 均通过；25 列表格保持左 5 / 右 1 固定、中段横向滚动，查询分裂按钮菜单可正常展开；Select/Tooltip/Popover/Dialog/Pagination 浮层类名包含 `lucky-theme`；全局搜索的键盘导航、目标高亮、复制播报、选择器、页签切换、弹窗关闭与 Teleport 均由交互脚本验证；控制台无业务错误，页面无横向溢出。
 
 验收截图：[lucky-components-overview.png](./lucky-components-overview.png)、[lucky-components-prompt.png](./lucky-components-prompt.png)、[lucky-components-patterns.png](./lucky-components-patterns.png)。
 
-本轮实测补充：3 组 Tabs 各自独立绑定，DOM id 无重复；页头在全部 8 个分区都有当前组高亮；键盘首个焦点为跳转链接，侧栏与页头有 2px 品牌色焦点环；所有 Select 组合框均有可访问名称（分页页大小由 `LuckyPagination` 补名称）；表格 760px 下改为容器内横向滚动，不再裁切列。
+历史实测补充：3 组 Tabs 各自独立绑定，DOM id 无重复；页头在全部 8 个分区都有当前组高亮；键盘首个焦点为跳转链接，侧栏与页头有 2px 品牌色焦点环；所有 Select 组合框均有可访问名称（分页页大小由 `LuckyPagination` 补名称）；表格 760px 下改为容器内横向滚动，不再裁切列。
 
-本轮工作台已通过 axe-core 桌面、弹窗与 390px 移动端的非颜色规则检查；中性色与状态 Dark 按用户确认的视觉基线保留，颜色对比度例外统一登记在 `EX-012`，不宣称整体 WCAG AA 合规。该结果不代表业务页面已完成验收。组件仅覆盖桌面后台通用场景，不作为完整生产组件库发布。
+最近的整站审查发现箱货错误图标的 ARIA 语义及空表头仍待完善；部分文字对比度也需按正常文字、弱提示和禁用态逐项核对，已有颜色例外登记在 `EX-012`。因此不宣称非颜色规则全部通过或整体 WCAG AA 合规。组件面向 1280px 及以上桌面后台场景，不作为完整生产组件库发布。
 
 ### 产品导航菜单 `LuckyProductNavigation`
 
