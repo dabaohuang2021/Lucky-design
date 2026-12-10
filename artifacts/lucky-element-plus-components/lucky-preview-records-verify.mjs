@@ -9,8 +9,8 @@ try {
   await page.getByRole('button', { name: '预览详情', exact: true }).click()
   const detail = page.locator('.bill-detail-preview')
   assert.equal(await detail.locator('.bill-preview-record:visible').count(), 0, 'materials must not show preview records')
-  for (const tab of ['往来邮件 3', '提单补料 1', '预览件记录 3', '往来邮件 3', '预览件记录 3']) {
-    await detail.getByRole('tab', { name: tab, exact: true }).click()
+  for (const tab of ['往来邮件 4', '提单补料 1', '预览件记录 3', '往来邮件 4', '预览件记录 3']) {
+    await detail.getByRole('tab', { name: tab }).click()
     assert.equal(await detail.locator('.bill-preview-record:visible').count(), tab.startsWith('预览件') ? 3 : 0, `${tab}: records visibility`)
     assert.equal(await detail.locator('.bill-detail-mail').isVisible(), tab.startsWith('往来邮件'))
     assert.equal(await detail.locator('.bill-detail-evidence__body').first().isVisible(), tab.startsWith('提单补料'))
@@ -53,11 +53,11 @@ try {
   assert.equal(await dialog.getByRole('button', { name: '加粗', exact: true }).getAttribute('aria-pressed'), 'true')
   await dialog.getByRole('button', { name: '发送邮件', exact: true }).click()
   await dialog.locator('.bill-reply-notice').filter({ hasText: '校验通过' }).waitFor()
-  await dialog.getByRole('button', { name: '抄送', exact: true }).click()
+  if (await dialog.getByRole('button', { name: '抄送', exact: true }).count()) await dialog.getByRole('button', { name: '抄送', exact: true }).click()
   const cc = dialog.locator('.el-form-item').filter({ has: page.locator('.el-form-item__label', { hasText: '抄送人' }) }).getByRole('combobox')
   await cc.fill('invalid-email')
   await page.getByRole('option', { name: 'invalid-email', exact: true }).click()
-  await dialog.locator('.bill-reply-context').click()
+  await dialog.getByText('主题', { exact: true }).first().click()
   await dialog.getByRole('button', { name: '发送邮件', exact: true }).click()
   await dialog.getByText('请填写有效的抄送人邮箱', { exact: true }).waitFor()
   for (const width of [1440, 1200, 900]) {

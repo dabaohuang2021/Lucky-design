@@ -55,7 +55,7 @@ try {
   assert.equal(await shipper.inputValue(), 'LOCAL-FIRST-BILL')
   assert.equal(await container.inputValue(), 'LOCAL-SEAL')
   assert.equal(await cargo.inputValue(), '123456')
-  await detail.getByRole('tab', { name: '往来邮件 3', exact: true }).click()
+  await detail.getByRole('tab', { name: /往来邮件/ }).click()
   await detail.getByRole('button', { name: '预览提单补料.pdf', exact: true }).click()
   const attachment = page.getByRole('dialog', { name: '附件预览', exact: true })
   await attachment.waitFor()

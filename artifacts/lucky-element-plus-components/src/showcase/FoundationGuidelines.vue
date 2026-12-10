@@ -22,6 +22,12 @@ const shadows = [
   { token: 'sticky-left', label: '左固定列', usage: '阴影向右，仅在中间内容向左滚动后显示' },
   { token: 'sticky-right', label: '右固定列', usage: '阴影向左，仅在右侧仍有被遮挡的滚动内容时显示' },
 ]
+const stateRules = [
+  { state: '默认', border: '使用控件或表格的基础边框 Token', priority: '基础层' },
+  { state: '悬停', border: '使用 neutral-border-placeholder，不把 Select 悬停改成品牌色', priority: '覆盖默认' },
+  { state: '键盘焦点', border: '控件使用可见焦点样式；鼠标点击不显示键盘焦点环', priority: '高于默认 / 悬停' },
+  { state: '错误', border: '使用 danger 主色边框；错误优先于聚焦色，错误解除后恢复基础边框', priority: '最高' },
+]
 </script>
 
 <template>
@@ -61,7 +67,7 @@ const shadows = [
         <div><div class="foundation-layout-demo foundation-layout-demo--equal"><span>表单分组</span><span>表单分组</span></div><h4>表单 · 等分对齐</h4><p>同组列宽、label 宽度和控件起点一致；列间优先使用 space-16，长文本可跨列，不强塞多列。</p></div>
         <div><div class="foundation-layout-demo foundation-layout-demo--detail"><span>资料 40%</span><span>表单 60%</span></div><h4>详情 · 2 : 3 分栏</h4><p>左侧证据，右侧编辑，分栏内部独立滚动。宽屏增加工作面积，不增加无意义的表单列数。</p></div>
       </div>
-      <p class="foundation-rule-note">这是现有页面范式的布局约定，不新增 12 / 24 栏栅格 Token。CSS Grid / Flex 子项设置 min-width: 0，纵向滚动区设置 min-height: 0。左 5 列＋右 1 列固定不随窄屏偷偷减少；大表格不设页面级横向滚动。已废弃的 content-max-width 不作为业务预览宽度上限。</p>
+      <p class="foundation-rule-note">这是现有页面范式的布局约定，不新增 12 / 24 栏栅格 Token。CSS Grid / Flex 子项设置 min-width: 0，纵向滚动区设置 min-height: 0。左 5 列＋右 1 列固定不随窄屏偷偷减少；大表格不设页面级横向滚动。已废弃的 content-max-width 不作为业务预览宽度上限。悬浮操作覆盖滚动内容时，滚动容器需按按钮组实际高度和底边距离预留空间；不固定照抄某一页面的留白值。</p>
     </article>
     <article id="foundation-shadow" class="foundation-card foundation-card--wide">
       <h3>阴影</h3>
@@ -75,6 +81,17 @@ const shadows = [
         </tr></tbody>
       </table>
       <p class="foundation-rule-note">阴影不代替 z-index。固定单元格必须有不透明背景并处于滚动单元格之上；左右阴影分别使用方向 Token，不能互换。浮层继续使用 Lucky 封装的挂载容器与焦点管理，不在业务页另写阴影值。</p>
+    </article>
+    <article id="foundation-states" class="foundation-card foundation-card--wide">
+      <h3>边框与交互状态</h3>
+      <p class="foundation-rule-intro">状态样式有明确优先级。错误信息不等于动作禁用；是否阻止保存或提交由业务校验规则决定。</p>
+      <table class="foundation-rule-table">
+        <caption class="visually-hidden">边框与焦点状态优先级</caption>
+        <thead><tr><th scope="col">状态</th><th scope="col">边框行为</th><th scope="col">优先级</th></tr></thead>
+        <tbody><tr v-for="rule in stateRules" :key="rule.state"><th scope="row">{{ rule.state }}</th><td>{{ rule.border }}</td><td>{{ rule.priority }}</td></tr></tbody>
+      </table>
+      <p class="foundation-rule-note">数字角标、文字角标与未读点表达不同信息：未读点固定为 8 × 8px，使用危险主色并锚定所属对象；数字角标沿用 Badge 尺寸与圆角。悬浮操作不得盖住可编辑内容，滚动区应按悬浮区实际尺寸预留底部可视空间。</p>
+      <p class="foundation-rule-note">Popover 是锚点式非模态浮层，不显示遮罩、不锁定底层操作；Dialog 是模态浮层，负责遮罩、焦点约束和关闭恢复。两者不能只靠视觉样式互换。</p>
     </article>
   </div>
 </template>

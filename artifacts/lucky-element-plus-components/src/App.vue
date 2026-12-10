@@ -2532,7 +2532,7 @@ onBeforeUnmount(() => {
         <section id="forms" class="site-section demo-section">
           <div class="section-heading">
             <div><p class="section-kicker">06 / COMPONENTS</p><h2>表单</h2></div>
-            <p>标签与正文统一 T4 14/22；错误提示 T5 12/20，并使用 danger 语义色。</p>
+            <p>标签与正文统一 T4 14/22；错误提示 T5 12/20 并使用 danger 语义色。展示错误不自动禁用操作，是否阻断由业务校验决定。</p>
           </div>
           <div id="component-form" class="demo-card demo-form-card">
             <LuckyForm :model="formDemo" label-width="84px" @submit.prevent="validateFormDemo">
@@ -2555,11 +2555,12 @@ onBeforeUnmount(() => {
           </div>
           <ShowcaseCode title="表单接入代码" description="需先加载 Lucky 主题与 Token；包含必填与邮箱校验、错误恢复和重置，仅做本地演示，不连接保存接口。" :code="formExampleCode" code-label="表单 Vue 示例代码" />
           <div id="component-editable-table" class="demo-card">
-            <span class="demo-label">编辑网格</span>
+            <span class="demo-label">编辑网格<span class="demo-label__meta">默认边框 · 聚焦品牌色 · 错误危险色优先</span></span>
             <LuckyTable :data="editableDemoRows" variant="editable">
               <LuckyTableColumn label="名称" min-width="200"><template #default="{ row }"><LuckyTableField :error="row.name?.trim() ? '' : '名称不能为空'"><LuckyInput v-model="row.name" aria-label="编辑网格名称" /></LuckyTableField></template></LuckyTableColumn>
               <LuckyTableColumn label="数量" min-width="120"><template #default="{ row }"><LuckyTableField :error="String(row.quantity).trim() !== '' && Number.isInteger(Number(row.quantity)) && Number(row.quantity) >= 0 ? '' : '数量须为非负整数'"><LuckyInput v-model.number="row.quantity" type="number" :min="0" aria-label="编辑网格数量" /></LuckyTableField></template></LuckyTableColumn>
             </LuckyTable>
+            <p class="demo-label__meta">填写后移除错误边框，但保留单元格边界；错误解除后不可留下缺失的外框。错误仅提示还是阻断操作，由业务规则决定。</p>
           </div>
           <ShowcaseCode title="编辑网格接入代码" description="需先加载 Lucky 主题与 Token；行数据和校验由调用方维护，错误使用单元格红框与悬停说明，不在行内挤入文案。" :code="editableGridExampleCode" code-label="编辑网格 Vue 示例代码" />
         </section>
@@ -2567,7 +2568,7 @@ onBeforeUnmount(() => {
         <section id="feedback" class="site-section demo-section">
           <div class="section-heading">
             <div><p class="section-kicker">07 / COMPONENTS</p><h2>状态与反馈</h2></div>
-            <p>状态标签实心更醒目，空心保留描边；徽标区分 r12 与 r4 两种圆角。</p>
+            <p>状态标签实心更醒目，空心保留描边；数字角标、文字角标与 8px 未读点分别表达计数、标签和未读状态。</p>
           </div>
           <div class="status-showcase">
             <article class="status-showcase__group">
@@ -2585,6 +2586,7 @@ onBeforeUnmount(() => {
               <div class="demo-badge-row">
                 <LuckyBadge :value="12" shape="large"><span class="demo-badge-target">任务</span></LuckyBadge>
                 <LuckyBadge value="新" shape="small"><span class="demo-badge-target">消息</span></LuckyBadge>
+                <LuckyBadge dot aria-label="有未读消息"><span class="demo-badge-target">未读邮件</span></LuckyBadge>
                 <span class="pattern-mail-count">
                   <LuckyBadge :value="128" :max="99" badge-class="pattern-mail-count__value">
                     <LuckyTag variant="outline" status="success">邮件</LuckyTag>
@@ -2594,7 +2596,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="demo-card demo-field"><span class="demo-label">空状态<span class="demo-label__meta">无数据时的引导</span></span><LuckyEmpty description="暂无待处理任务" /></div>
           </div>
-          <ShowcaseCode title="状态与反馈接入代码" description="需先加载 Lucky 主题与 Token；status 控制语义，variant 控制实心或空心。计数由调用方提供，max 控制展示上限。" :code="feedbackExampleCode" code-label="状态与反馈 Vue 示例代码" />
+          <ShowcaseCode title="状态与反馈接入代码" description="需先加载 Lucky 主题与 Token；status 控制语义，variant 控制实心或空心，dot 表示 8px 未读点。计数由调用方提供，max 控制展示上限。" :code="feedbackExampleCode" code-label="状态与反馈 Vue 示例代码" />
         </section>
 
         <section id="navigation" class="site-section demo-section">
@@ -2653,7 +2655,7 @@ onBeforeUnmount(() => {
         <section id="overlays" class="site-section demo-section">
           <div class="section-heading">
             <div><p class="section-kicker">09 / COMPONENTS</p><h2>浮层</h2></div>
-            <p>Teleport 内容显式继承主题；浮层 r8，Popover padding 16，Dialog padding 20/24。</p>
+            <p>Popover 锚定触发器、无蒙层且不阻断页面；Dialog 有蒙层并管理焦点。浮层 r8，Popover padding 16，Dialog padding 20/24。</p>
           </div>
           <div class="demo-grid">
             <div class="demo-card demo-field">
@@ -2665,6 +2667,7 @@ onBeforeUnmount(() => {
               <LuckyPopover title="同步规则" content="数据将在每 5 分钟同步一次；失败任务会自动重试。" placement="top" trigger="click">
                 <template #reference><LuckyButton>查看规则</LuckyButton></template>
               </LuckyPopover>
+              <p class="demo-label__meta">Popover 为非模态浮层，点击外部收起；含交互内容时由调用方处理 Esc 关闭，长内容限制在视口内滚动，不锁定底层操作。</p>
             </div>
             <div id="component-dialog" class="demo-card demo-field">
               <span class="demo-label">配置弹窗<span class="demo-label__meta">阻断操作与脏状态</span></span>

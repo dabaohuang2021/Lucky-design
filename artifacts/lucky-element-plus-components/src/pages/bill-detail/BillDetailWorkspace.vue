@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, reactive, ref, watch, onMounted, onBeforeUnmount, onActivated } from 'vue'
-import { Bell, ChevronDown, Copy, Download, FileOutput, Link, Mail, Plus, PencilLine, MessageSquareText, Sparkles, RotateCcw, Trash2, X } from '@lucide/vue'
+import { computed, defineAsyncComponent, nextTick, reactive, ref, watch, onMounted, onBeforeUnmount, onActivated, onDeactivated } from 'vue'
+import { Bell, ChevronDown, CornerUpRight, Copy, Download, FileOutput, Link, Mail, Plus, PencilLine, MessageSquareText, Sparkles, RotateCcw, Trash2, X } from '@lucide/vue'
 import { ElMessage, ElOption, ElTabPane } from 'element-plus'
 import { LuckyBadge, LuckyButton, LuckyCapsule, LuckyCheckbox, LuckyDialog, LuckyForm, LuckyFormItem, LuckyInput, LuckyPopover, LuckyRadio, LuckyRadioGroup, LuckySelect, LuckyTabs, LuckyTag, LuckyTooltip } from '../../components'
 import BillPartyPreview from './BillPartyPreview.vue'
@@ -55,6 +55,8 @@ function saveEditor() {
   editorOpen.value = false
 }
 const PatternPdfPreview = defineAsyncComponent(() => import('../../components/PatternPdfPreview.vue'))
+const materialPreviewVisible = ref(false)
+let materialObserver: IntersectionObserver | undefined
 const evidenceTab = ref('materials')
 const previewRecordCount = ref(0)
 const expandedMail = ref('original')
@@ -148,10 +150,11 @@ const portRulesOpen = ref(false)
 const customerPreviewFields = ref<CustomerPreviewField[]>([])
 const customerContainerSnapshot = ref<string>()
 const customerPreviewKey = ref(0)
-const customerExpiresAt = ref('')
 const customerSubmission = ref<{ fields: CustomerPreviewField[]; containerSnapshot?: string; time: string }>()
 const customerUnread = ref(true)
 const selectedCustomerFields = ref<string[]>([])
+const referenceTreeOpen = ref(false)
+const referenceTreeSelection = ref<string[]>([])
 const customerBaseline = ref<Record<string, string>>({})
 const customerContainerBaseline = ref<string>()
 const customerReferenceError = ref('')
@@ -171,15 +174,8 @@ function returnToFormTop() {
 function updateBackToTop() {
   showBackToTop.value = (detailFormBody.value?.scrollTop ?? 0) > 120
 }
-async function copyCustomerInvitation() {
-  const invitation = [
-    `请协助补充或核对提单【${props.billNumber ?? 'DEMO-MBL-001'}】的相关资料，已填写的内容可继续修改。`,
-    `请于 ${customerExpiresAt.value} 前填写，逾期链接失效。`,
-    '客户填写链接尚未生成。',
-  ].join('\n')
-  try { await navigator.clipboard.writeText(invitation) }
-  catch { ElMessage({ message: '复制失败，请允许剪贴板访问后重试', type: 'error', customClass: 'lucky-theme', appendTo: workspace.value, grouping: true }); return }
-  ElMessage({ message: '填写邀请文案已复制', type: 'success', customClass: 'lucky-theme', appendTo: workspace.value, grouping: true })
+function copyCustomerInvitation() {
+  ElMessage({ message: '客户填写链接尚未生成，暂时无法复制邀请。', type: 'warning', customClass: 'lucky-theme', appendTo: workspace.value, grouping: true })
 }
 
 function currentCustomerValue(label: string) {
@@ -212,13 +208,61 @@ function referenceCustomerSubmission(overwrite = false) {
   ElMessage({ message: '已引用选中内容，请核对并保存草稿', type: 'success', customClass: 'lucky-theme', appendTo: workspace.value, grouping: true })
 }
 function toggleCustomerMail() {
+  referenceTreeOpen.value = false
   expandedMail.value = expandedMail.value === 'customer' ? '' : 'customer'
   customerUnread.value = false
 }
 const customerGroups = computed(() => [...new Set(customerSubmission.value?.fields.map(field => field.group))])
 const overwriteCustomerOpen = ref(false)
-function referenceAllCustomerSubmission() {
-  selectedCustomerFields.value = [...(customerSubmission.value?.fields.map(field => field.label) ?? []), ...(customerSubmission.value?.containerSnapshot ? ['箱号列表'] : [])]
+const customerReferenceKeys = computed(() => [...(customerSubmission.value?.fields.map(field => field.label) ?? []), ...(customerSubmission.value?.containerSnapshot ? ['箱号列表'] : [])])
+const referenceTreeGroups = computed(() => customerGroups.value.map(group => ({ group, fields: customerSubmission.value?.fields.filter(field => field.group === group) ?? [] })))
+function prepareReferenceTree() {
+  referenceTreeSelection.value = [...customerReferenceKeys.value]
+  referenceTreeOpen.value = true
+}
+function closeReferenceTreeOnEscape(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || !referenceTreeOpen.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  referenceTreeOpen.value = false
+  void nextTick(() => workspace.value?.querySelector<HTMLElement>('.bill-customer-reference-trigger')?.focus({ preventScroll: true }))
+}
+function closeReferenceTreeOnOutside(event: PointerEvent) {
+  if (!referenceTreeOpen.value || !(event.target instanceof Element)) return
+  if (event.target.closest('.bill-customer-reference-popper, .bill-customer-reference-trigger')) return
+  referenceTreeOpen.value = false
+}
+watch(referenceTreeOpen, open => {
+  if (open) {
+    document.addEventListener('keydown', closeReferenceTreeOnEscape, true)
+    document.addEventListener('pointerdown', closeReferenceTreeOnOutside, true)
+  } else {
+    document.removeEventListener('keydown', closeReferenceTreeOnEscape, true)
+    document.removeEventListener('pointerdown', closeReferenceTreeOnOutside, true)
+  }
+}, { flush: 'sync' })
+watch([evidenceTab, expandedMail], ([tab, mail]) => { if (tab !== 'mail' || mail !== 'customer') referenceTreeOpen.value = false })
+onDeactivated(() => { referenceTreeOpen.value = false })
+function setReferenceTreeKeys(keys: string[], checked: boolean | string | number) {
+  const next = new Set(referenceTreeSelection.value)
+  keys.forEach(key => checked ? next.add(key) : next.delete(key))
+  referenceTreeSelection.value = [...next]
+}
+function setReferenceTreeGroup(group: string, checked: boolean | string | number) {
+  const keys = customerSubmission.value?.fields.filter(field => field.group === group).map(field => field.label) ?? []
+  setReferenceTreeKeys(keys, checked)
+}
+function isReferenceTreeGroupChecked(group: string) {
+  const keys = customerSubmission.value?.fields.filter(field => field.group === group).map(field => field.label) ?? []
+  return keys.length > 0 && keys.every(key => referenceTreeSelection.value.includes(key))
+}
+function isReferenceTreeGroupIndeterminate(group: string) {
+  const keys = customerSubmission.value?.fields.filter(field => field.group === group).map(field => field.label) ?? []
+  return keys.some(key => referenceTreeSelection.value.includes(key)) && !isReferenceTreeGroupChecked(group)
+}
+function confirmReferenceTree() {
+  selectedCustomerFields.value = [...referenceTreeSelection.value]
+  referenceTreeOpen.value = false
   referenceCustomerSubmission()
 }
 
@@ -236,7 +280,6 @@ function openCustomerPreview() {
   if (fields.单据类型.value === '合单') candidates.push({ label: '合单单号', group: '提单基础信息', column: 2, value: mergedBillNumbers.value, kind: 'textarea', maxLength: 2000 })
   customerPreviewFields.value = candidates.filter(field => customerFieldError(field))
   customerContainerSnapshot.value = containerPreview.value?.hasErrors ? containerPreview.value.snapshot() : undefined
-  customerExpiresAt.value = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date(Date.now() + 48 * 60 * 60 * 1000)) + '（北京时间）'
   customerPreviewKey.value += 1
   customerPreviewOpen.value = true
 }
@@ -297,12 +340,21 @@ onMounted(() => {
   customerBaseline.value = Object.fromEntries(submittedFields.map(field => [field.label, currentCustomerValue(field.label)]))
   customerContainerBaseline.value = containerPreview.value?.snapshot()
   savedDraft.value = snapshot()
+  if ('IntersectionObserver' in window && workspace.value) {
+    materialObserver = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        materialPreviewVisible.value = true
+        materialObserver?.disconnect()
+      }
+    }, { rootMargin: '200px' })
+    materialObserver.observe(workspace.value)
+  } else materialPreviewVisible.value = true
   summaryObserver = new ResizeObserver(updateSummaryTools)
   if (summary.value) summaryObserver.observe(summary.value)
   document.fonts.ready.then(updateSummaryTools)
 })
 onActivated(updateSummaryTools)
-onBeforeUnmount(() => summaryObserver?.disconnect())
+onBeforeUnmount(() => { referenceTreeOpen.value = false; summaryObserver?.disconnect(); materialObserver?.disconnect() })
 watch(() => props.billNumber, () => updateSummaryTools(), { flush: 'post' })
 const mailIssues = computed(() => [
   ...qualityIssues.value,
@@ -329,7 +381,7 @@ const tools = [
         <div class="bill-detail-evidence__tabs">
           <LuckyTabs v-model="evidenceTab" variant="document" stretch>
             <ElTabPane name="materials"><template #label>提单补料<span class="bill-mail-total">1</span></template></ElTabPane>
-            <ElTabPane name="mail"><template #label>往来邮件<span class="bill-mail-total">{{ mailHistory.length + 1 + (customerSubmission ? 1 : 0) }}</span><LuckyBadge v-if="customerUnread" is-dot /></template></ElTabPane>
+            <ElTabPane name="mail"><template #label>往来邮件<span class="bill-mail-total">{{ mailHistory.length + 1 + (customerSubmission ? 1 : 0) }}</span><LuckyBadge v-if="customerUnread" dot aria-label="有未读邮件" /></template></ElTabPane>
             <ElTabPane name="preview"><template #label>预览件记录<span class="bill-mail-total">{{ previewRecordCount }}</span></template></ElTabPane>
             <ElTabPane label="VC件" name="vc" disabled />
             <ElTabPane label="客户规则" name="rules" disabled />
@@ -337,7 +389,7 @@ const tools = [
         </div>
         <div v-show="evidenceTab === 'materials'" class="bill-detail-evidence__body">
         <div class="bill-detail-evidence__file"><span title="脱敏样例_提单补料.pdf">脱敏样例_提单补料.pdf</span></div>
-        <PatternPdfPreview src="/demo-mail/shipping-instruction.pdf" class="bill-detail-document">
+        <PatternPdfPreview v-if="materialPreviewVisible" src="/demo-mail/shipping-instruction.pdf" class="bill-detail-document">
           <template #toolbar-actions="{ resetZoom }"><LuckyButton text aria-label="还原比例" @click="resetZoom"><RotateCcw :size="16" /></LuckyButton><a class="bill-detail-document__download" href="/demo-mail/shipping-instruction.pdf" download="提单补料.pdf" aria-label="下载提单补料"><Download :size="16" /></a></template>
         </PatternPdfPreview>
         </div>
@@ -349,14 +401,27 @@ const tools = [
           <LuckyButton class="bill-detail-mail__history" text @click="showMailHistory = !showMailHistory">{{ showMailHistory ? '收起系统邮件' : '显示系统邮件' }}<ChevronDown :size="16" :class="{ 'is-open': showMailHistory }" /></LuckyButton>
           </div>
           <section v-if="customerSubmission" class="bill-detail-mail__message bill-customer-submission" :class="{ 'is-expanded': expandedMail === 'customer' }">
-            <PatternMailHeader subject="客户已提交补充资料" :time="customerSubmission.time" direction="received" sender="customer@lucky.example" recipient="operations@lucky.example" collapsible :expanded="expandedMail === 'customer'" :unread="customerUnread" excerpt="客户已填写相关方、港口及箱货资料，请核对并引用。" @toggle="toggleCustomerMail" />
+            <PatternMailHeader subject="客户已提交补充资料" :time="customerSubmission.time" direction="received" sender="customer@lucky.example" recipient="operations@lucky.example" collapsible :expanded="expandedMail === 'customer'" :unread="customerUnread" excerpt="客户已填写相关方、港口及箱货资料，请核对并引用。" @toggle="toggleCustomerMail">
+              <template #actions>
+                <LuckyPopover v-model:visible="referenceTreeOpen" trigger="manual" placement="bottom-end" :width="280" :append-to="workspace" popper-class="bill-customer-reference-popper" :show-arrow="false" :popper-options="{ modifiers: [{ name: 'preventOverflow', options: { altAxis: true, padding: 12 } }] }">
+                  <template #reference><LuckyButton link class="bill-customer-reference-trigger" aria-label="一键引用" @click.stop="prepareReferenceTree"><CornerUpRight :size="16" />一键引用</LuckyButton></template>
+                  <div class="bill-customer-reference-tree" @click.stop>
+                    <div class="bill-customer-reference-tree__heading"><strong>选择引用内容</strong><span>{{ referenceTreeSelection.length }} / {{ customerReferenceKeys.length }}</span></div>
+                    <div class="bill-customer-reference-tree__list">
+                      <section v-for="item in referenceTreeGroups" :key="item.group" class="bill-customer-reference-tree__group">
+                        <div class="bill-customer-reference-tree__row"><LuckyCheckbox :model-value="isReferenceTreeGroupChecked(item.group)" :indeterminate="isReferenceTreeGroupIndeterminate(item.group)" @update:model-value="setReferenceTreeGroup(item.group, $event)">{{ item.group }}</LuckyCheckbox></div>
+                        <div v-for="field in item.fields" :key="field.label" class="bill-customer-reference-tree__row bill-customer-reference-tree__row--child"><LuckyCheckbox :model-value="referenceTreeSelection.includes(field.label)" @update:model-value="setReferenceTreeKeys([field.label], $event)">{{ field.label }}</LuckyCheckbox></div>
+                      </section>
+                      <div v-if="customerSubmission.containerSnapshot" class="bill-customer-reference-tree__row"><LuckyCheckbox :model-value="referenceTreeSelection.includes('箱号列表')" @update:model-value="setReferenceTreeKeys(['箱号列表'], $event)">箱号列表 · 整表</LuckyCheckbox></div>
+                    </div>
+                    <div class="bill-customer-reference-tree__footer"><LuckyButton link @click="setReferenceTreeKeys(customerReferenceKeys, true)">全选</LuckyButton><span /><LuckyButton @click="referenceTreeOpen = false">取消</LuckyButton><LuckyButton type="primary" :disabled="!referenceTreeSelection.length" @click="confirmReferenceTree">确定</LuckyButton></div>
+                  </div>
+                </LuckyPopover>
+              </template>
+            </PatternMailHeader>
             <div v-if="expandedMail === 'customer'" class="bill-customer-submission__body">
-              <p>请核对客户提交的资料，选择需要引用的内容；引用后请保存草稿。</p>
-              <section v-for="group in customerGroups" :key="group" class="bill-customer-submission__group"><h4>{{ group }}</h4><label v-for="field in customerSubmission.fields.filter(item => item.group === group)" :key="field.label" class="bill-customer-submission__field"><LuckyCheckbox :model-value="selectedCustomerFields.includes(field.label)" @update:model-value="($event: boolean | string | number) => setCustomerField(field.label, $event)">{{ field.label }}</LuckyCheckbox><span>{{ field.value }}</span></label></section>
-              <label v-if="customerSubmission.containerSnapshot" class="bill-customer-submission__field"><LuckyCheckbox :model-value="selectedCustomerFields.includes('箱号列表')" @update:model-value="($event: boolean | string | number) => setCustomerField('箱号列表', $event)">箱号列表</LuckyCheckbox><span>完整箱货数据；引用会整体替换当前表格。</span></label>
-              <BillContainerPreview v-if="customerSubmission.containerSnapshot" :initial-snapshot="customerSubmission.containerSnapshot" customer-preview readonly />
+              <BillCustomerFormPreview :fields="customerSubmission.fields" :container-snapshot="customerSubmission.containerSnapshot" :readonly="true" :submitted-at="customerSubmission.time" />
               <p v-if="customerReferenceError" role="alert">{{ customerReferenceError }}</p>
-              <div class="bill-customer-submission__actions"><LuckyButton @click="referenceAllCustomerSubmission">引用全部</LuckyButton><LuckyButton type="primary" :disabled="!selectedCustomerFields.length" @click="referenceCustomerSubmission()">引用选中内容</LuckyButton></div>
             </div>
           </section>
 
@@ -480,7 +545,7 @@ const tools = [
     </LuckyDialog>
     <PatternRecordEditor v-model="editorOpen" v-model:text="editorText" v-model:tags="editorTags" :mode="editorMode" :title="editorTitle" :reference="props.billNumber ?? 'DEMO-MBL-001'" :options="props.tagOptions" :append-to="workspace" @save="saveEditor" />
     <LuckyDialog v-model="customerPreviewOpen" title="客户填写表单预览" width="min(1000px, calc(100vw - 64px))" top="5vh" class="bill-customer-dialog" :append-to="workspace" @keydown.esc.stop.prevent="customerPreviewOpen = false">
-      <BillCustomerFormPreview v-if="customerPreviewOpen" :key="customerPreviewKey" :fields="customerPreviewFields" :expires-at="customerExpiresAt" :container-snapshot="customerContainerSnapshot" />
+      <BillCustomerFormPreview v-if="customerPreviewOpen" :key="customerPreviewKey" :fields="customerPreviewFields" :container-snapshot="customerContainerSnapshot" />
       <template #footer><LuckyButton @click="customerPreviewOpen = false">关闭预览</LuckyButton><LuckyButton type="primary" @click="copyCustomerInvitation">复制填写邀请</LuckyButton></template>
     </LuckyDialog>
 
@@ -492,13 +557,23 @@ const tools = [
 </template>
 
 <style scoped>
-.bill-customer-submission__group h4 { margin: var(--lucky-space-16) 0 var(--lucky-space-8); }
-.bill-customer-submission__actions { display: flex; justify-content: flex-end; gap: var(--lucky-space-16); margin-top: var(--lucky-space-16); }
-.bill-customer-submission__body { padding: var(--lucky-space-12); }
+.bill-customer-submission__body { padding: var(--lucky-space-8) var(--lucky-space-16) var(--lucky-space-16); }
+.bill-customer-submission__body :deep(.bill-customer-preview__notice) { margin-bottom: var(--lucky-space-8); }
+.bill-customer-submission__body :deep(.bill-customer-preview__group:first-of-type) { padding-top: var(--lucky-space-8); }
+.bill-customer-reference-trigger { display: inline-flex; align-items: center; gap: var(--lucky-space-8); white-space: nowrap; }
+.bill-customer-reference-tree { display: flex; flex-direction: column; max-height: min(620px, 70vh); min-height: 0; }
+.bill-customer-reference-tree__heading { display: flex; justify-content: space-between; align-items: center; padding: 0 0 var(--lucky-space-8); border-bottom: var(--lucky-border-width) solid var(--lucky-color-neutral-border-lighter); }
+.bill-customer-reference-tree__heading > span { color: var(--lucky-color-neutral-secondary); font-size: var(--lucky-font-size-t5); }
+.bill-customer-reference-tree__list { min-height: 0; overflow: auto; padding: var(--lucky-space-4) 0; }
+.bill-customer-reference-tree__group { padding: var(--lucky-space-4) 0; }
+.bill-customer-reference-tree__row { min-height: var(--lucky-space-32); display: flex; align-items: center; padding: 0 var(--lucky-space-8); border-radius: var(--lucky-radius-small); }
+.bill-customer-reference-tree__row:hover { background: var(--lucky-color-neutral-border-extralight); }
+.bill-customer-reference-tree__row--child { padding-left: var(--lucky-space-32); }
+.bill-customer-reference-tree__row :deep(.el-checkbox) { width: 100%; margin: 0; }
+.bill-customer-reference-tree__footer { display: flex; align-items: center; gap: var(--lucky-space-8); padding-top: var(--lucky-space-8); border-top: var(--lucky-border-width) solid var(--lucky-color-neutral-border-lighter); }
+.bill-customer-reference-tree__footer > span { flex: 1; }
 .bill-customer-submission__body > p { color: var(--lucky-color-neutral-regular); font-size: var(--lucky-font-size-t5); }
 .bill-customer-submission__body > p[role="alert"] { color: var(--lucky-color-status-danger-text); }
-.bill-customer-submission__field { display: grid; gap: var(--lucky-space-4); padding: var(--lucky-space-8) 0; border-bottom: 1px solid var(--lucky-color-neutral-border-lighter); }
-.bill-customer-submission__field > span { white-space: pre-wrap; overflow-wrap: anywhere; }
 .bill-customer-submission__body > .el-button { margin-top: var(--lucky-space-8); }
 .bill-detail-workspace { display: flex; flex-direction: column; width: 100%; height: 920px; min-width: 0; min-height: 0; background: var(--lucky-color-neutral-white); color: var(--lucky-color-neutral-primary); font-size: var(--lucky-font-size-t4); line-height: var(--lucky-line-height-t4); }
 .bill-detail-workspace__panes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); flex: 1; min-height: 0; min-width: 0; }

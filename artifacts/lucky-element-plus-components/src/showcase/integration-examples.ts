@@ -8,6 +8,7 @@ import { LuckyBadge, LuckyEmpty, LuckyTag } from './components'
   <LuckyTag status="warning" variant="outline">待处理</LuckyTag>
   <LuckyBadge :value="12" shape="large"><span>任务</span></LuckyBadge>
   <LuckyBadge value="新" shape="small"><span>消息</span></LuckyBadge>
+  <LuckyBadge dot aria-label="有未读消息"><span>未读邮件</span></LuckyBadge>
   <LuckyBadge :value="128" :max="99">
     <LuckyTag status="success" variant="outline">邮件</LuckyTag>
   </LuckyBadge>

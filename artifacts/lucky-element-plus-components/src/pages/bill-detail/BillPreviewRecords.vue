@@ -1,17 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, reactive, onBeforeUnmount, onMounted, defineAsyncComponent, watch } from 'vue'
-import { ElOption, ElMessageBox } from 'element-plus'
-import { useEditor, EditorContent } from '@tiptap/vue-3'
-import StarterKit from '@tiptap/starter-kit'
-import { TextStyle, Color, FontSize } from '@tiptap/extension-text-style'
-import TextAlign from '@tiptap/extension-text-align'
-import Image from '@tiptap/extension-image'
+import { computed, ref, shallowRef, reactive, onBeforeUnmount, onMounted, defineAsyncComponent, watch } from 'vue'
+import { ElMessage, ElOption, ElMessageBox } from 'element-plus'
+import type { Editor } from '@tiptap/vue-3'
 import { Undo2, Redo2, Eraser, Bold, Italic, Underline, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, Link, ImagePlus, X, Paperclip, Eye } from '@lucide/vue'
 import { LuckyButton, LuckyDialog, LuckyForm, LuckyFormItem, LuckyInput, LuckyRadio, LuckyRadioGroup, LuckySelect, LuckyTooltip, LuckyTable, LuckyTableColumn } from '../../components'
 
 const props = defineProps<{ bill: string; appendTo?: HTMLElement; issues?: string[] }>()
 const recordsRoot = ref<HTMLElement>()
 const PatternPdfPreview = defineAsyncComponent(() => import('../../components/PatternPdfPreview.vue'))
+const EditorContent = defineAsyncComponent(() => import('@tiptap/vue-3').then(module => module.EditorContent))
 const preview = ref<Attachment>()
 const previewOpen = ref(false)
 const records = [
@@ -34,7 +31,20 @@ const errors = reactive<Record<string, string>>({})
 const notice = ref('')
 let baseline = ''
 const editorRevision = ref(0)
-const editor = useEditor({ extensions: [StarterKit, TextStyle, Color, FontSize, TextAlign.configure({ types: ['heading', 'paragraph'] }), Image], content: '', onTransaction: () => { editorRevision.value++ }, editorProps: { attributes: { 'aria-label': '回复内容', role: 'textbox', 'aria-multiline': 'true' } } })
+const editor = shallowRef<Editor>()
+let editorLoading: Promise<void> | undefined
+let disposed = false
+function ensureEditor() {
+  if (editor.value) return Promise.resolve()
+  if (!editorLoading) editorLoading = Promise.all([
+    import('@tiptap/vue-3'), import('@tiptap/starter-kit'), import('@tiptap/extension-text-style'),
+    import('@tiptap/extension-text-align'), import('@tiptap/extension-image'),
+  ]).then(([vue, starter, styles, align, image]) => {
+    if (disposed) return
+    editor.value = new vue.Editor({ extensions: [starter.default, styles.TextStyle, styles.Color, styles.FontSize, align.default.configure({ types: ['heading', 'paragraph'] }), image.default], content: '', onTransaction: () => { editorRevision.value++ }, editorProps: { attributes: { 'aria-label': '回复内容', role: 'textbox', 'aria-multiline': 'true' } } })
+  }).catch(error => { editorLoading = undefined; throw error })
+  return editorLoading
+}
 const snapshot = () => { void editorRevision.value; return JSON.stringify({ ...draft, attachments: attachments.value.map(a => a.name), body: editor.value?.getHTML() }) }
 const changed = computed(() => snapshot() !== baseline)
 watch(snapshot, () => {
@@ -54,7 +64,9 @@ function templateValues() {
   const body = issues ? `<p>Dear Customer,</p><p>以下提单资料缺失或有误，请核对并补充：</p><ul>${issues}</ul><p>请回复此邮件提供对应字段内容，谢谢。</p>` : selected.body
   editor.value?.commands.setContent(body)
 }
-function contact(row: typeof records[number]) {
+async function contact(row: typeof records[number]) {
+  try { await ensureEditor() } catch { ElMessage({ message: '邮件编辑器加载失败，请重试', type: 'error', customClass: 'lucky-theme', appendTo: props.appendTo ?? recordsRoot.value }); return }
+  if (disposed) return
   activeRecord.value = row
   showCc.value = true
   Object.assign(draft, { mail: 'original', sender: 'operations@lucky.example', to: ['customer@lucky.example'], cc: [], template: 'confirmation' })
@@ -69,8 +81,9 @@ function contact(row: typeof records[number]) {
   Object.keys(errors).forEach(key => delete errors[key]); notice.value = ''
   baseline = snapshot(); open.value = true
 }
-function openComposer() {
-  contact(records[0]!)
+async function openComposer() {
+  await contact(records[0]!)
+  if (!editor.value || disposed) return
   releaseFiles(); attachments.value = []
   draft.template = 'missing'
   templateValues()
@@ -88,7 +101,7 @@ function discardMail() {
 }
 
 function releaseFiles() { attachments.value.filter(a => a.local).forEach(a => URL.revokeObjectURL(a.url)) }
-onBeforeUnmount(releaseFiles)
+onBeforeUnmount(() => { disposed = true; releaseFiles(); editor.value?.destroy() })
 function removeFile(index: number) { const file = attachments.value[index]; if (file?.local) URL.revokeObjectURL(file.url); attachments.value.splice(index, 1) }
 function previewFile(file: Attachment) { preview.value = file; previewOpen.value = true }
 function addFiles(event: Event) {

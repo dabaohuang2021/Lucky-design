@@ -1199,10 +1199,10 @@
 
 .lucky-theme .el-badge__content.is-dot {
   box-sizing: border-box;
-  width: 8px;
-  height: 8px;
-  min-width: 8px;
-  min-height: 8px;
+  width: var(--lucky-space-8);
+  height: var(--lucky-space-8);
+  min-width: var(--lucky-space-8);
+  min-height: var(--lucky-space-8);
   padding: 0;
 }
 
@@ -1496,6 +1496,10 @@
 }
 .lucky-theme .bill-container-preview .lucky-table--editable .el-input__wrapper.is-focus,
 .lucky-theme .bill-container-preview .lucky-table--editable .el-select__wrapper.is-focused { box-shadow: none; }
+.lucky-theme .bill-container-preview.is-display-only .lucky-table-field .el-input__wrapper,
+.lucky-theme .bill-container-preview.is-display-only .lucky-table-field .el-select__wrapper { min-height: 32px; padding: 0 8px; border: 0; box-shadow: none; background: transparent; pointer-events: none; }
+.lucky-theme .bill-container-preview.is-display-only .lucky-table-field .el-select__caret { display: none; }
+.lucky-theme .bill-container-preview.is-display-only .lucky-table-field .el-input__inner { color: var(--lucky-color-neutral-primary); }
 .lucky-theme .lucky-table--editable .el-table__body tr.el-table__row > td.el-table__cell {
   height: var(--lucky-control-height-standard);
 }

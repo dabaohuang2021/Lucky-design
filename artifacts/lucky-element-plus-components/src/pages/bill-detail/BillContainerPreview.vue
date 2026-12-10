@@ -137,7 +137,7 @@ function rowErrors(row: Box) {
 </script>
 
 <template>
-  <section ref="containerRoot" class="bill-detail-group bill-container-preview">
+  <section ref="containerRoot" class="bill-detail-group bill-container-preview" :class="{ 'is-display-only': readonly }">
     <div class="bill-container-preview__heading">
       <div class="bill-container-preview__title"><h4>箱号列表</h4><div class="bill-container-preview__totals"><LuckyTag>总箱量：{{ containers.length }}；总件数：{{ totalPieces }}；货物总重量：{{ totalWeight }}；总体积：{{ totalVolume }}</LuckyTag></div></div>
       <div class="bill-container-preview__view"><LuckyButton size="small" :type="!showVgm ? 'primary' : undefined" :aria-pressed="!showVgm" @click="showVgm = false">仅集装箱</LuckyButton><LuckyButton size="small" :type="showVgm ? 'primary' : undefined" :aria-pressed="showVgm" @click="showVgm = true">集装箱&amp;VGM</LuckyButton></div>

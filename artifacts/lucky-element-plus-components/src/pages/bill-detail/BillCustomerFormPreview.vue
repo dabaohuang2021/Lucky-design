@@ -24,7 +24,7 @@ import { Info } from '@lucide/vue'
 import { LuckyForm, LuckyFormItem, LuckyInput, LuckySelect, LuckyRadioGroup, LuckyRadio } from '../../components'
 import BillContainerPreview from './BillContainerPreview.vue'
 
-const props = defineProps<{ fields: CustomerPreviewField[]; expiresAt: string; containerSnapshot?: string }>()
+const props = defineProps<{ fields: CustomerPreviewField[]; expiresAt?: string; containerSnapshot?: string; readonly?: boolean; submittedAt?: string }>()
 // Each preview opens a fresh, isolated copy; typing never writes back to the detail.
 const draft = ref(props.fields.map(field => ({ ...field })))
 const root = ref<HTMLElement>()
@@ -36,16 +36,17 @@ const linesFor = (field: CustomerPreviewField) => field.value.split('\n')
 
 <template>
   <div ref="root" class="bill-customer-preview">
-    <div class="bill-customer-preview__notice"><Info :size="16" /><span>请核对需要客户补充的资料，复制填写邀请后可通过邮件或即时通讯发送给客户。请于 {{ expiresAt }} 前填写，逾期链接失效。</span></div>
-    <LuckyForm label-position="left" label-width="128px" require-asterisk-position="right" class="bill-detail-fields">
+    <div v-if="!readonly" class="bill-customer-preview__notice"><Info :size="16" /><span>请核对需要客户补充的资料。<template v-if="expiresAt">请于 {{ expiresAt }} 前填写，逾期链接失效。</template><template v-else>客户填写链接尚未生成，生成后可分享并查看具体失效时间。</template></span></div>
+    <LuckyForm label-position="left" label-width="128px" require-asterisk-position="right" class="bill-detail-fields" :class="{ 'is-display-only': readonly }">
       <section v-for="group in groups" :key="group.name" class="bill-customer-preview__group" :data-group="group.name">
         <h3>{{ group.name }}</h3>
-        <div class="bill-customer-preview__fields">
-      <LuckyFormItem v-for="field in group.fields" :key="field.label" :label="field.label" :label-position="field.kind === 'textarea' ? 'top' : 'left'" :style="{ gridColumn: group.fields.length === 1 ? '1 / 2' : `${field.column ?? 1} / ${Number(field.column ?? 1) + 1}` }" required :error="customerFieldError(field)">
-        <LuckySelect v-if="field.kind === 'select'" v-model="field.value" :append-to="root" :aria-label="field.label" placeholder="请选择" filterable allow-create><ElOption v-for="option in field.options" :key="option" :label="option" :value="option" /></LuckySelect>
+        <div class="bill-customer-preview__fields" :style="{ '--customer-rows': Math.max(1, Math.ceil(group.fields.length / 2)) }">
+      <LuckyFormItem v-for="field in group.fields" :key="field.label" :label="field.label" :label-position="field.kind === 'textarea' ? 'top' : 'left'" required :error="customerFieldError(field)">
+        <div v-if="readonly" class="bill-customer-preview__display-text">{{ field.value || '—' }}</div>
+        <LuckySelect v-else-if="field.kind === 'select'" v-model="field.value" :append-to="root" :aria-label="field.label" placeholder="请选择" filterable allow-create><ElOption v-for="option in field.options" :key="option" :label="option" :value="option" /></LuckySelect>
         <LuckyRadioGroup v-else-if="field.kind === 'radio'" v-model="field.value" :aria-label="field.label"><LuckyRadio v-for="option in field.options" :key="option" :value="option">{{ option }}</LuckyRadio></LuckyRadioGroup>
         <div v-else-if="group.name === '相关方'" class="bill-customer-preview__party">
-          <LuckyInput v-model="field.value" type="textarea" :rows="7" :maxlength="field.maxLength" :aria-label="field.label" placeholder="请输入" resize="none" />
+          <LuckyInput v-model="field.value" :readonly="readonly" type="textarea" :rows="7" :maxlength="field.maxLength" :aria-label="field.label" placeholder="请输入" resize="none" />
           <div class="bill-customer-preview__gutter" aria-hidden="true"><span v-for="(_, index) in linesFor(field)" :key="index">{{ index + 1 }}</span></div>
           <div class="bill-customer-preview__counts" aria-hidden="true"><span v-for="(line, index) in linesFor(field)" :key="index">{{ [...line].length }}</span></div>
           <span class="bill-customer-preview__total" aria-hidden="true">{{ [...field.value].length }}/300</span>
@@ -55,7 +56,7 @@ const linesFor = (field: CustomerPreviewField) => field.value.split('\n')
         </div>
       </section>
     </LuckyForm>
-    <BillContainerPreview v-if="containerSnapshot" :initial-snapshot="containerSnapshot" customer-preview />
+    <BillContainerPreview v-if="containerSnapshot" :initial-snapshot="containerSnapshot" customer-preview :readonly="readonly" />
     <p v-if="!draft.length && !containerSnapshot" class="bill-customer-preview__empty">当前没有需要客户补充或修正的信息。</p>
   </div>
 </template>
@@ -66,9 +67,10 @@ const linesFor = (field: CustomerPreviewField) => field.value.split('\n')
 .bill-customer-preview__notice :deep(svg) { flex: 0 0 auto; color: var(--lucky-color-brand-primary); }
 .bill-customer-preview__group { padding: var(--lucky-space-16) 0; border-bottom: var(--lucky-border-width) solid var(--lucky-color-neutral-border-lighter); }
 .bill-customer-preview__group h3 { display: flex; align-items: center; min-height: var(--lucky-space-24); margin: 0 0 var(--lucky-space-8); font-size: var(--lucky-font-size-t4); line-height: var(--lucky-line-height-t4); font-weight: var(--lucky-font-weight-h6); }
-.bill-customer-preview__group[data-group="文件信息"] .el-form-item { grid-column: 1; }
 .bill-customer-preview__empty { color: var(--lucky-color-neutral-regular); }
-.bill-customer-preview__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--lucky-space-8) var(--lucky-space-24); }
+.bill-customer-preview__display-text, .bill-customer-preview__value { display: block; min-height: var(--lucky-space-28); padding: var(--lucky-space-4) 0; color: var(--lucky-color-neutral-primary); white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--lucky-line-height-t4); }
+.bill-customer-preview__display-text { white-space: pre-line; }
+.bill-customer-preview__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--customer-rows), auto); grid-auto-flow: column; align-items: start; gap: var(--lucky-space-8) var(--lucky-space-24); }
 .bill-customer-preview__fields :deep(.el-form-item) { min-width: 0; margin-bottom: 0; }
 .bill-customer-preview__fields :deep(.el-form-item--label-top > .el-form-item__content),
 .bill-customer-preview__fields :deep(.el-form-item--label-top .el-input),

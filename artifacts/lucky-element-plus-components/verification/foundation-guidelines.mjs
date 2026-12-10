@@ -7,7 +7,7 @@ try {
   page.on('pageerror', error => errors.push(error.message))
   await page.goto('http://127.0.0.1:4174/#foundation', { waitUntil: 'networkidle' })
   const foundation = page.locator('#foundation')
-  for (const id of ['foundation-radius', 'foundation-spacing', 'foundation-grid', 'foundation-shadow']) {
+  for (const id of ['foundation-radius', 'foundation-spacing', 'foundation-grid', 'foundation-shadow', 'foundation-states']) {
     await foundation.locator(`#${id}`).waitFor()
     assert.ok((await foundation.locator(`#${id}`).innerText()).includes('使用'))
   }

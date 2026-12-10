@@ -1463,24 +1463,26 @@ code {
 .lucky-theme .bill-detail-mail__history { display: flex; height: var(--lucky-space-24); padding: 0; margin: 0 auto var(--lucky-space-8); color: var(--lucky-color-neutral-secondary); font-size: var(--lucky-font-size-caption); line-height: var(--lucky-line-height-caption); }
 .bill-detail-mail__history svg { width: 14px; height: 14px; }
 .lucky-theme .bill-detail-mail__history:hover { color: var(--lucky-color-neutral-regular); }
-.pattern-mail-heading { display: flex; align-items: flex-start; gap: var(--lucky-space-12); width: 100%; padding: var(--lucky-space-16); border: 0; background: var(--lucky-color-neutral-white); color: var(--lucky-color-neutral-primary); font: inherit; text-align: left; }
+.pattern-mail-heading { display: flex; align-items: stretch; width: 100%; min-width: 0; background: var(--lucky-color-neutral-white); color: var(--lucky-color-neutral-primary); font: inherit; text-align: left; }
 .pattern-mail-heading.is-expanded { background: var(--lucky-color-neutral-border-extralight); }
+.pattern-mail-heading__toggle { width: 100%; cursor: pointer; }
+.pattern-mail-heading__toggle:focus-visible { outline: 1px solid var(--lucky-color-brand-primary); outline-offset: -1px; }
+.pattern-mail-heading.is-expanded .pattern-mail-heading__toggle { background: transparent; }
+.pattern-mail-heading__actions { position: relative; z-index: 1; }
 .pattern-mail-heading__avatar { display: grid; place-items: center; width: var(--lucky-space-32); height: var(--lucky-space-32); flex-shrink: 0; border-radius: var(--lucky-radius-pill); }
 .pattern-mail-heading__avatar.is-received { background: var(--lucky-color-brand-extralight); color: var(--lucky-color-brand-primary); }
 .pattern-mail-heading__avatar.is-sent { background: var(--lucky-color-status-success-bg); color: var(--lucky-color-status-success-text); }
 .pattern-mail-heading__content { flex: 1; min-width: 0; }
 .pattern-mail-heading__top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lucky-space-8); }
 .pattern-mail-heading__meta, .pattern-mail-heading__excerpt { display: block; margin-top: var(--lucky-space-4); color: var(--lucky-color-neutral-regular); font-size: var(--lucky-font-size-caption); line-height: var(--lucky-line-height-caption); }
+.pattern-mail-heading:has(.pattern-mail-heading__actions) .pattern-mail-heading__meta { padding-right: 112px; }
 .pattern-mail-heading__meta > span { display: block; overflow-wrap: anywhere; }
 .pattern-mail-heading__excerpt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-button.pattern-mail-heading { cursor: pointer; }
 .pattern-mail-heading strong { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .pattern-mail-heading time { color: var(--lucky-color-neutral-secondary); font-size: var(--lucky-font-size-caption); }
 .pattern-mail-heading__chevron { flex-shrink: 0; }
 .pattern-mail-heading__chevron { color: var(--lucky-color-neutral-secondary); }
 .pattern-mail-heading__chevron.is-open { transform: rotate(180deg); }
-.pattern-mail-heading:focus-visible { outline: 1px solid var(--lucky-color-brand-primary); outline-offset: -1px; }
-.pattern-mail-header .pattern-mail-heading { padding: var(--lucky-space-16); }
 .bill-detail-mail__history .is-open { transform: rotate(180deg); }
 .bill-detail-mail__message { border: var(--lucky-border-width) solid var(--lucky-border-color-control); border-radius: var(--lucky-radius-small); overflow: hidden; margin-bottom: var(--lucky-space-12); }
 .bill-detail-mail__message.is-expanded { box-shadow: var(--lucky-effect-shadow-popover); }

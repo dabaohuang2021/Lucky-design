@@ -10,6 +10,7 @@ const props = withDefaults(
   defineProps<{
     shape?: BadgeShape
     badgeClass?: ClassValue
+    dot?: boolean
   }>(),
   {
     shape: 'large',
@@ -23,7 +24,7 @@ const resolvedBadgeClass = computed<ClassValue>(() => [
 </script>
 
 <template>
-  <ElBadge v-bind="$attrs" :badge-class="resolvedBadgeClass">
+  <ElBadge v-bind="$attrs" :badge-class="resolvedBadgeClass" :is-dot="dot || undefined">
     <template v-for="(_, name) in $slots" #[name]="slotProps">
       <slot :name="name" v-bind="slotProps ?? {}" />
     </template>
