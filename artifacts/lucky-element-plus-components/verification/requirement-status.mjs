@@ -28,7 +28,7 @@ try {
   }
   await list.getByRole('button', { name: '视口预览', exact: true }).click()
   await list.getByRole('button', { name: '演示说明', exact: true }).click()
-  assert.deepEqual((await rows.locator('.review-requirements__status').allTextContents()).map(text => text.trim()), Array(6).fill('进行中'))
+  assert.deepEqual((await rows.locator('.review-requirements__status').allTextContents()).map(text => text.trim()), Array(10).fill('进行中'))
   const originalOrder = await order()
   await changeStatus('merge', '已完成')
   await changeStatus('customer', '已关闭')
@@ -85,7 +85,7 @@ try {
   assert.deepEqual(await order(), originalOrder)
   for (const id of originalOrder) await changeStatus(id, '已关闭')
   assert.equal(await rows.count(), 0, 'all closed remains collapsed until requested')
-  assert.equal(await history.innerText(), '查看已完成 / 已关闭需求（6）')
+  assert.equal(await history.innerText(), '查看已完成 / 已关闭需求（10）')
   await history.click()
   assert.deepEqual(await order(), originalOrder)
   await history.click()

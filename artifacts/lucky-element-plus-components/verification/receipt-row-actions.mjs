@@ -140,7 +140,7 @@ try {
   await relatedTooltip.waitFor({ state: 'visible' })
   if (process.env.RELATED_SCREENSHOT) await page.screenshot({ path: process.env.RELATED_SCREENSHOT })
 
-  assert.equal(await (await cell(child, '关联VGM单据')).innerText(), '—')
+  assert.equal(await (await cell(child, '关联VGM单据')).innerText(), '-')
   await openAction(child, '标记已提交')
   await dialog('标记已提交').getByText('集装箱 & VGM', { exact: true }).click()
   await dialog('标记已提交').getByRole('button', { name: '确认标记已提交' }).click()

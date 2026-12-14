@@ -1,7 +1,7 @@
 import type { LuckyStatus } from '../../components/types'
 
 export type BillSupplementPatch = { tag: string[] } | { note: string } | { feedback: string }
-export type BillFormValues = Pick<BillDetailRecord, 'origin' | 'destination' | 'mergeType' | 'mergeNo'> & { detailDraft: string }
+export type BillFormValues = Pick<BillDetailRecord, 'origin' | 'destination' | 'placeOfReceipt' | 'placeOfDelivery' | 'mergeType' | 'mergeNo'> & { detailDraft: string }
 
 export type BillDetailRecord = {
   key: string
@@ -20,6 +20,8 @@ export type BillDetailRecord = {
   cutoffWithin5h: boolean
   origin: string
   destination: string
+  placeOfReceipt?: string
+  placeOfDelivery?: string
   mergeType: string
   mergeNo: string
   tag: string[]

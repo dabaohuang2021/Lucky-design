@@ -6,6 +6,7 @@ import { LuckyButton, LuckyTag } from './index'
 import type { LuckyStatus } from './types'
 import LuckyFloatingFrame from './LuckyFloatingFrame.vue'
 import { requirementItems, type RequirementId, type RequirementPriority, type ReviewPage, type ReviewTarget } from '../pattern-review/requirements'
+import { readReviewStorage, writeReviewStorage } from '../pattern-review/review-storage'
 import { requirementStatuses, requirementStatusOptions, requirementStatusMeta, setRequirementStatus } from '../pattern-review/requirement-status'
 
 const props = defineProps<{ open: boolean; page: ReviewPage; requirement: RequirementId; detailOpen: boolean }>()
@@ -17,13 +18,13 @@ const priorityStatus: Record<Priority, LuckyStatus> = { P0: 'danger', P1: 'warni
 const priorityKey = 'lucky-review-priorities'
 const priorities = ref(Object.fromEntries(requirementItems.map(item => [item.id, item.priority ?? 'P2'])) as Record<RequirementId, Priority>)
 try {
-  const saved = JSON.parse(sessionStorage.getItem(priorityKey) || '{}') as Partial<Record<RequirementId, Priority>>
+  const saved = JSON.parse(readReviewStorage(priorityKey) || '{}') as Partial<Record<RequirementId, Priority>>
   for (const item of requirementItems) if (saved[item.id] && priorityOptions.includes(saved[item.id]!)) priorities.value[item.id] = saved[item.id]!
 } catch { /* Start with default priorities if session storage is unavailable or invalid. */ }
 const sortedRequirements = computed(() => [...requirementItems].sort((a, b) => priorityOptions.indexOf(priorities.value[a.id]) - priorityOptions.indexOf(priorities.value[b.id])))
 function setPriority(id: RequirementId, priority: Priority) {
   priorities.value = { ...priorities.value, [id]: priority }
-  try { sessionStorage.setItem(priorityKey, JSON.stringify(priorities.value)) } catch { /* Keep the selection for this page when storage is unavailable. */ }
+  writeReviewStorage(priorityKey, JSON.stringify(priorities.value))
 }
 const closedExpanded = ref(false)
 const requirementGroups = computed(() => [
@@ -168,8 +169,8 @@ function togglePanel() {
 .review-requirements { display: grid; gap: var(--lucky-space-4); margin-bottom: var(--lucky-space-24); }
 .review-requirements__items { display: grid; gap: var(--lucky-space-4); }
 .review-requirements__group--closed { margin-top: var(--lucky-space-8); padding-top: var(--lucky-space-8); border-top: var(--lucky-border-width) solid var(--lucky-border-color-control); }
-.review-requirements__history.el-button.is-text { padding: var(--lucky-space-4); color: var(--lucky-color-neutral-secondary); font-size: var(--lucky-font-size-t5); line-height: var(--lucky-line-height-t5); }
-.review-requirements__history.el-button.is-text:hover { color: var(--lucky-color-neutral-regular); }
+.review-requirements__history.el-button.is-text { padding: var(--lucky-space-4); color: var(--lucky-color-neutral-regular); font-size: var(--lucky-font-size-t5); line-height: var(--lucky-line-height-t5); }
+.review-requirements__history.el-button.is-text:hover { color: var(--lucky-color-neutral-primary); }
 .review-requirements__history .is-open { transform: rotate(180deg); }
 .review-requirements__row { display: flex; align-items: center; gap: var(--lucky-space-8); border-radius: var(--lucky-radius-small); }
 .review-requirements__row:hover { background: var(--lucky-color-neutral-border-extralight); }

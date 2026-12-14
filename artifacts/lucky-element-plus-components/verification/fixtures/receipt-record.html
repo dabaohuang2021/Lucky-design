@@ -13,7 +13,7 @@
   import '/src/styles/element-plus-theme.css'
   import '/src/styles/app.css'
   const records = reactive(['A', 'B'].map(key => ({
-    key, bill: 'SAME-BILL-NUMBER', billKind: '单票', status: 'warning', statusLabel: '待处理',
+    key, bill: 'SAME-BILL-NUMBER', billKind: '单票', status: 'warning', statusLabel: '待生成预览件',
     customer: `客户${key}`, customerEmail: `${key}@example.com`, carrier: 'COSCO', handler: '操作员',
     content: `委托${key}`, bookingNo: `BOOKING-${key}`, createdAt: '2026-12-14 09:00',
     cutoffSecondary: '', cutoffWithin5h: false, origin: 'NINGBO, CHINA', destination: 'COCHIN, INDIA',

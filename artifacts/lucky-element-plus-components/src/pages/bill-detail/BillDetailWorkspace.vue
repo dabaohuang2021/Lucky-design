@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, reactive, ref, watch, onMounted, onBeforeUnmount, onActivated, onDeactivated } from 'vue'
 import { Bell, ChevronDown, CornerUpRight, Copy, Download, FileOutput, Link, Mail, Plus, Sparkles, RotateCcw, Trash2 } from '@lucide/vue'
-import { ElMessage, ElOption, ElTabPane } from 'element-plus'
+import { ElDropdown, ElDropdownItem, ElDropdownMenu, ElMessage, ElOption, ElTabPane } from 'element-plus'
 import { LuckyBadge, LuckyButton, LuckyCapsule, LuckyCheckbox, LuckyDialog, LuckyForm, LuckyFormItem, LuckyInput, LuckyPopover, LuckyRadio, LuckyRadioGroup, LuckySelect, LuckyTabs, LuckyTag, LuckyTooltip } from '../../components'
 import BillPartyPreview from './BillPartyPreview.vue'
 import BillTextPreview from './BillTextPreview.vue'
@@ -17,10 +17,13 @@ import LuckyFloatingFrame from '../../components/LuckyFloatingFrame.vue'
 import RequirementLocationHighlight from '../../pattern-review/RequirementLocationHighlight.vue'
 import { createBillPartyExtensionFields, createBillSourceFields } from './bill-field-sources'
 import type { BillDetailRecord, BillFormValues, BillSupplementPatch } from './bill-detail-record'
+import { receiptDetailButtonMatrix, type ReceiptAction } from '../bill-receipt/receipt-actions'
 import type { LuckyStatus } from '../../components/types'
 
-const props = defineProps<{ tagOptions?: string[]; billNumber?: string; record?: BillDetailRecord; statusLabel?: string; statusTone?: LuckyStatus; reviewVersion?: 'baseline' | 'proposal' }>()
-const emit = defineEmits<{ 'return-list': []; 'record-saved': [values: BillFormValues]; 'supplement-saved': [patch: BillSupplementPatch] }>()
+const props = defineProps<{ rowActions?: ReceiptAction[]; tagOptions?: string[]; billNumber?: string; record?: BillDetailRecord; statusLabel?: string; statusTone?: LuckyStatus; reviewVersion?: 'baseline' | 'proposal' }>()
+const emit = defineEmits<{ 'return-list': []; 'row-action': [action: ReceiptAction]; 'record-saved': [values: BillFormValues]; 'supplement-saved': [patch: BillSupplementPatch] }>()
+const actionDropdown = ref<InstanceType<typeof ElDropdown>>()
+const detailButtons = computed(() => receiptDetailButtonMatrix[props.record?.statusLabel ?? props.statusLabel ?? '待生成预览件'] ?? [])
 const copyBillNumber = async () => {
   try {
     await navigator.clipboard.writeText(props.billNumber ?? 'DEMO-MBL-001')
@@ -98,11 +101,12 @@ function removeParty(type: AdditionalPartyType) {
 }
 const fields = reactive(createBillSourceFields())
 function syncPortsFromList(record: BillDetailRecord) {
-  for (const [label, raw] of [['装货港', record.origin], ['卸货港', record.destination]] as const) {
+  for (const [label, raw] of [['起运地', record.placeOfReceipt], ['装货港', record.origin], ['卸货港', record.destination], ['目的地', record.placeOfDelivery]] as const) {
+    if (raw === undefined) continue
     const value = raw.trim() === '—' ? '' : raw.replace(/\s+/g, ' ').trim()
     fields[label].value = value
     const source = fields[label].sources[0]
-    if (source) Object.assign(source, { cleaned: value, original: raw })
+    if (source && value) Object.assign(source, { cleaned: value, original: raw })
   }
 }
 if (props.record) syncPortsFromList(props.record)
@@ -145,7 +149,7 @@ const snapshot = () => JSON.stringify({
   containers: containerPreview.value?.snapshot(),
 })
 const dirty = computed(() => !!savedDraft.value && snapshot() !== savedDraft.value)
-watch(() => props.record && [props.record.origin, props.record.destination, props.record.mergeType, props.record.mergeNo], () => {
+watch(() => props.record && [props.record.origin, props.record.destination, props.record.placeOfReceipt, props.record.placeOfDelivery, props.record.mergeType, props.record.mergeNo], () => {
   const record = props.record
   if (!record || record.bill !== props.billNumber || !savedDraft.value || dirty.value) return
   syncPortsFromList(record)
@@ -160,7 +164,7 @@ watch(() => [props.record?.tag, props.record?.note, props.record?.feedback] as c
 function saveDraft() {
   savedDraft.value = snapshot()
   draftSaved.value = true
-  emit('record-saved', { origin: fields.装货港.value, destination: fields.卸货港.value, mergeType: fields.单据类型.value, mergeNo: fields.单据类型.value === '合单' ? mergedBillNumbers.value || '—' : '—', detailDraft: savedDraft.value })
+  emit('record-saved', { origin: fields.装货港.value, destination: fields.卸货港.value, placeOfReceipt: fields.起运地.value, placeOfDelivery: fields.目的地.value, mergeType: fields.单据类型.value, mergeNo: fields.单据类型.value === '合单' ? mergedBillNumbers.value || '—' : '—', detailDraft: savedDraft.value })
 }
 function discardDraft() {
   const draft = JSON.parse(savedDraft.value)
@@ -382,13 +386,13 @@ const qualityIssues = computed(() => Object.entries(fields).filter(([key, field]
 async function runTool(label: string) {
   if (label === '复制链接') { openCustomerPreview(); return }
   if (label === '发送邮件') { previewRecordsRef.value?.openComposer(); return }
-  if (['提交船公司', '提交预览件'].includes(label) && fields.单据类型.value === '合单') {
+  if (['强制提交船司', '提交船公司', '提交预览件'].includes(label) && fields.单据类型.value === '合单') {
     mergedBillTouched.value = true
     if (!mergedBillNumbers.value.trim()) return
   }
   activeTool.value = label
   toolMessage.value = ''
-  if (label === '提交船公司' || label === '提交预览件') toolMessage.value = '当前为本地交互预览，尚未接入提交服务，不会向船公司发送数据。'
+  if (['强制提交船司', '提交船公司', '提交预览件'].includes(label)) toolMessage.value = '当前为本地交互预览，尚未接入提交服务，不会向船公司发送数据。'
   toolOpen.value = true
 }
 const workspace = ref<HTMLElement>()
@@ -543,7 +547,10 @@ const tools = [
         <header class="bill-detail-form__header">
           <div class="bill-detail-actions">
             <div class="bill-detail-actions__context"><LuckyButton @click="emit('return-list')">返回列表</LuckyButton><LuckyTag status="info" variant="outline">MBL</LuckyTag><LuckyTag :status="props.statusTone ?? 'warning'">{{ props.statusLabel ?? '待生成预览件' }}</LuckyTag></div>
-            <div class="bill-detail-actions__buttons"><small v-if="props.record?.cutoffSecondary" :class="['pattern-countdown', `pattern-countdown--${cutoffTone}`]">{{ props.record.cutoffSecondary }}</small><LuckyButton type="primary" @click="runTool('提交船公司')">提交船公司</LuckyButton><LuckyButton type="primary" @click="runTool('提交预览件')">提交预览件</LuckyButton><LuckyButton :title="draftSaved && !dirty ? '已保存到本次会话，刷新后不保留；未提交服务器' : '仅保存到本次会话，刷新后不保留'" @click="saveDraft">保存草稿</LuckyButton><small v-if="draftSaved && !dirty" class="bill-detail-summary__muted">本次会话已保存</small></div>
+            <div class="bill-detail-actions__buttons"><small v-if="props.record?.cutoffSecondary" :class="['pattern-countdown', `pattern-countdown--${cutoffTone}`]">{{ props.record.cutoffSecondary }}</small><LuckyButton v-for="action in detailButtons.filter(action => action !== '保存草稿')" :key="action" type="primary" @click="action === '处理' ? emit('row-action', '处理') : runTool(action)">{{ action }}</LuckyButton><div v-if="detailButtons.includes('保存草稿')" class="bill-detail-save-actions" role="group" aria-label="草稿与更多操作"><LuckyButton class="bill-detail-save-button" :title="draftSaved && !dirty ? '已保存到本次会话，刷新后不保留；未提交服务器' : '仅保存到本次会话，刷新后不保留'" @click="saveDraft">保存草稿</LuckyButton><ElDropdown ref="actionDropdown" @keydown.esc.stop.prevent="actionDropdown?.handleClose()" trigger="click" placement="bottom-end" :append-to="workspace" popper-class="lucky-theme receipt-actions-menu" @command="emit('row-action', $event)">
+              <LuckyButton class="bill-detail-save-more" aria-label="更多委托操作" :disabled="!props.rowActions?.length"><ChevronDown :size="16" :stroke-width="1.75" /></LuckyButton>
+              <template #dropdown><ElDropdownMenu @keydown.esc.stop.prevent="actionDropdown?.handleClose()"><ElDropdownItem v-for="(action, index) in props.rowActions" :key="action" :command="action" :divided="index > 0 && ['转为拆单', '关闭'].includes(action) && !['转为拆单', '关闭'].includes(props.rowActions![index - 1]!)">{{ action }}</ElDropdownItem></ElDropdownMenu></template>
+            </ElDropdown></div><small v-if="detailButtons.includes('保存草稿') && draftSaved && !dirty" class="bill-detail-summary__muted">本次会话已保存</small></div>
           </div>
           <div ref="summary" class="bill-detail-summary" :class="{ 'bill-detail-summary--compact': compactTools }">
             <div class="bill-detail-summary__items"><LuckyTag variant="outline" :class="{ 'pattern-bill-kind--single': (props.record?.billKind ?? '单票') === '单票' }" :status="props.record?.billKind === '主单' || props.record?.billKind === '子单' ? 'warning' : props.record?.billKind === '合票' ? 'success' : 'progress'">{{ props.record?.billKind ?? '单票' }}</LuckyTag><span>{{ props.billNumber ?? 'DEMO-MBL-001' }}</span><LuckyButton text class="bill-detail-icon-action" aria-label="复制提单号" @click="copyBillNumber"><Copy :size="14" /></LuckyButton><span class="bill-detail-summary__muted">客户：<b>{{ props.record?.customer ?? '样例客户' }}</b></span><span class="bill-detail-summary__muted">船公司：<LuckySelect v-model="submissionChannel" class="bill-detail-channel-select" aria-label="补料提交渠道" @change="changeSubmissionChannel"><ElOption v-for="channel in submissionChannels" :key="channel.value" :value="channel.value" :label="channel.label" /></LuckySelect></span><span class="bill-detail-summary__muted">账号：<LuckySelect v-model="submissionAccount" class="bill-detail-account-select" aria-label="补料提交账号"><ElOption v-for="account in submissionAccounts" :key="account" :value="account" :label="account" /></LuckySelect></span></div>
@@ -554,8 +561,7 @@ const tools = [
               <LuckyTooltip v-if="collaborationValue(key)" :content="collaborationValue(key)" :show-after="300" :append-to="workspace">
                 <LuckyCapsule class="pattern-supplement-entry bill-detail-collaboration__text" :aria-label="`修改${collaborationLabels[key]}：${collaborationValue(key)}`" @click="openEditor(key)"><span class="pattern-supplement-entry__text">{{ collaborationValue(key) }}</span></LuckyCapsule>
               </LuckyTooltip>
-              <LuckyCapsule v-else appearance="dashed" @click="openEditor(key)"><Plus :size="16" :stroke-width="1.75" />{{ collaborationLabels[key] }}</LuckyCapsule>
-              <span v-if="collaborationValue(key) && (key === 'tags' ? collaborationValue('note') || collaborationValue('feedback') : key === 'note' && collaborationValue('feedback'))" aria-hidden="true">；</span>
+              <LuckyCapsule v-else class="pattern-supplement-empty" appearance="dashed" @click="openEditor(key)"><Plus :size="16" :stroke-width="1.75" />{{ collaborationLabels[key] }}</LuckyCapsule>
             </span>
           </div>
         </header>
@@ -711,6 +717,10 @@ const tools = [
 .bill-detail-actions { justify-content: space-between; }
 .bill-detail-actions__context, .bill-detail-actions__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lucky-space-16); }
 .bill-detail-actions__context { gap: var(--lucky-space-12); }
+.bill-detail-save-actions { display: inline-flex; align-items: center; }
+.bill-detail-save-actions :deep(.el-dropdown) { display: inline-flex; }
+.bill-detail-save-button { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.bill-detail-save-more { width: var(--lucky-space-32); padding: 0; margin: 0; border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .bill-detail-collaboration__item { display: inline-flex; align-items: center; min-width: 0; }
 .bill-detail-summary { justify-content: space-between; }
 .bill-detail-summary__items, .bill-detail-summary__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lucky-space-12); }

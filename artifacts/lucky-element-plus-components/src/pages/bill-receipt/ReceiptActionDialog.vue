@@ -5,6 +5,7 @@ import { LuckyButton, LuckyDialog, LuckyForm, LuckyFormItem, LuckyInput, LuckyRa
 import type { ReceiptAction, ReceiptActionValues } from './receipt-actions'
 
 const props = defineProps<{
+  appendTo?: HTMLElement
   action: ReceiptAction
   bill: string
   candidates: { key: string; bill: string; main: boolean }[]
@@ -26,7 +27,7 @@ watch(source, () => { values.bill = '' })
 </script>
 
 <template>
-  <LuckyDialog v-model="open" :title="action" width="520px" :close-on-click-modal="false" @keydown.esc.stop.prevent="open = false">
+  <LuckyDialog :append-to="appendTo" v-model="open" :title="action" width="520px" :close-on-click-modal="false" @keydown.esc.stop.prevent="open = false">
     <LuckyForm label-position="top" class="receipt-action-form">
       <LuckyFormItem label="当前提单号"><span>{{ bill }}</span></LuckyFormItem>
       <template v-if="action === '标记已提交'">
@@ -38,7 +39,7 @@ watch(source, () => { values.bill = '' })
       <template v-else-if="action === '指定提单号'">
         <LuckyFormItem label="号码来源"><LuckyRadioGroup v-model="source" aria-label="号码来源"><LuckyRadio value="system">从系统内选择</LuckyRadio><LuckyRadio value="manual">手动输入</LuckyRadio></LuckyRadioGroup></LuckyFormItem>
         <LuckyFormItem label="指定提单号" required :error="error">
-          <LuckySelect v-if="source === 'system'" v-model="values.bill" filterable clearable aria-label="指定提单号" placeholder="请选择提单号"><ElOption v-for="row in candidates" :key="row.key" :value="row.bill" :label="row.bill" /></LuckySelect>
+          <LuckySelect :append-to="appendTo" v-if="source === 'system'" v-model="values.bill" filterable clearable aria-label="指定提单号" placeholder="请选择提单号"><ElOption v-for="row in candidates" :key="row.key" :value="row.bill" :label="row.bill" /></LuckySelect>
           <LuckyInput v-else v-model="values.bill" aria-label="指定提单号" placeholder="请输入提单号" />
         </LuckyFormItem>
       </template>
@@ -46,7 +47,7 @@ watch(source, () => { values.bill = '' })
         <template v-if="relation"><LuckyFormItem label="当前拆单关系"><span>{{ relation }}</span></LuckyFormItem><p class="receipt-action-help">该提单已完成拆单，不支持变更主单或子单。</p></template>
         <template v-else>
           <p class="receipt-action-help">同一拆单只能有一个主单，可有多个子单；建立关系后不支持变更主子单。</p>
-          <LuckyFormItem label="关联提单号" required :error="error"><LuckySelect v-model="values.relatedKey" filterable clearable aria-label="关联提单号" placeholder="请选择关联提单号"><ElOption v-for="row in candidates" :key="row.key" :value="row.key" :label="`${row.bill}${row.main ? '（已有主单）' : ''}`" /></LuckySelect></LuckyFormItem>
+          <LuckyFormItem label="关联提单号" required :error="error"><LuckySelect :append-to="appendTo" v-model="values.relatedKey" filterable clearable aria-label="关联提单号" placeholder="请选择关联提单号"><ElOption v-for="row in candidates" :key="row.key" :value="row.key" :label="`${row.bill}${row.main ? '（已有主单）' : ''}`" /></LuckySelect></LuckyFormItem>
           <LuckyFormItem label="当前提单身份"><LuckyRadioGroup v-model="values.role" aria-label="当前提单身份"><LuckyRadio value="主单" :disabled="existingMain">主单</LuckyRadio><LuckyRadio value="子单">子单</LuckyRadio></LuckyRadioGroup></LuckyFormItem>
           <p v-if="existingMain" class="receipt-action-help">关联提单已有主单，当前提单只能作为子单加入。</p>
         </template>

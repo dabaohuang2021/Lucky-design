@@ -13,12 +13,29 @@ try {
   const left = row.locator('.el-table-fixed-column--left').first()
   const right = row.locator('.el-table-fixed-column--right').last()
   const middle = row.locator('td:not(.el-table-fixed-column--left):not(.el-table-fixed-column--right)').first()
+  const selectionBar = () => left.evaluate(el => getComputedStyle(el).backgroundImage)
+  await middle.click()
+  assert.ok(await row.evaluate(el => el.classList.contains('current-row')))
+  const selectedBackground = await left.evaluate(el => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--lucky-color-brand-primary)'
+    el.append(probe)
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return { image: getComputedStyle(el).backgroundImage, color }
+  })
+  assert.ok(selectedBackground.image.includes(selectedBackground.color) && selectedBackground.image.includes('3px'), 'selected first cell has a 3px brand stripe')
+  assert.equal(await row.locator('td').nth(1).evaluate(el => getComputedStyle(el).backgroundImage), 'none', 'stripe appears only on first column')
+  await list.locator('tbody tr.el-table__row').nth(1).locator('td').nth(2).click()
+  assert.equal(await selectionBar(), 'none', 'previous row loses stripe')
+  await middle.click()
   const positions = async () => ({ left: (await left.boundingBox()).x, right: (await right.boundingBox()).x, middle: (await middle.boundingBox()).x })
   const initial = await positions()
   const assertFixed = async () => {
     const current = await positions()
     assert.ok(Math.abs(current.left - initial.left) < 1, 'left column stays anchored')
     assert.ok(Math.abs(current.right - initial.right) < 1, 'right column stays anchored')
+    assert.equal(await selectionBar(), selectedBackground.image, 'selection stripe stays on sticky first cell')
     return current
   }
   const box = await scroller.boundingBox()

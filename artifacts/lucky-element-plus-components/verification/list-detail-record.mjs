@@ -13,7 +13,7 @@ try {
     const billButton = row.locator('.pattern-bill-cell .pattern-cell-action')
     const bill = (await billButton.innerText()).trim()
     const kind = (await row.locator('.pattern-bill-cell .el-tag').innerText()).trim()
-    const port = async label => row.locator('td').nth(await list.getByRole('columnheader', { name: label, exact: true }).evaluate(el => el.cellIndex)).innerText()
+    const port = async label => row.locator('td').nth(await list.getByRole('columnheader', { name: label, exact: true }).evaluate(el => el.cellIndex)).locator('.pattern-location-value > span').innerText()
     const loadingPort = await port('装货港')
     const dischargePort = await port('卸货港')
     const normalize = value => value.replace(/\s+/g, ' ').trim()
@@ -35,7 +35,7 @@ try {
       assert.ok(await detail.getByRole('button', { name: /修改反馈：等待客户确认/ }).isVisible())
       assert.ok(await detail.getByRole('button', { name: /修改标签：需关注/ }).isVisible())
       const collaborationItems = detail.locator('.bill-detail-collaboration__item')
-      assert.deepEqual(await collaborationItems.allTextContents(), ['需关注；', '客户要求出单前确认收货人信息；', '等待客户确认'])
+      assert.deepEqual(await collaborationItems.allTextContents(), ['需关注', '客户要求出单前确认收货人信息', '等待客户确认'])
       await detail.getByRole('button', { name: '查看装货港来源' }).click()
       const sources = detail.getByRole('dialog', { name: '装货港来源' })
       assert.match(await sources.innerText(), /NINGBO, CHINA/)
@@ -44,7 +44,7 @@ try {
       const editor = detail.getByRole('dialog', { name: '修改备注' })
       await editor.getByRole('textbox', { name: '备注内容' }).fill('已核对备注')
       await editor.getByRole('button', { name: '保存备注' }).click()
-      await detail.getByRole('button', { name: '保存草稿', exact: true }).click()
+      assert.equal(await detail.getByRole('button', { name: '保存草稿', exact: true }).count(), 0)
     }
     if (index === 1) {
       await detail.getByRole('button', { name: '演示说明' }).click()

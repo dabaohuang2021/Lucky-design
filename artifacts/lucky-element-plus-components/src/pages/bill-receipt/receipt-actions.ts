@@ -21,6 +21,24 @@ export function receiptActions(row: { statusKey: string; statusChildKey: string 
   return receiptActionMatrix[row.statusChildKey] ?? receiptActionMatrix[row.statusKey] ?? []
 }
 
+type ReceiptDetailButton = '处理' | '强制提交船司' | '提交船公司' | '提交预览件' | '保存草稿'
+export const receiptDetailButtonMatrix: Record<string, ReceiptDetailButton[]> = {
+  待处理: ['处理'],
+  待生成预览件: ['提交船公司', '提交预览件', '保存草稿'],
+  待提交船公司: ['提交预览件', '保存草稿'],
+  预览件提交异常: ['提交预览件', '保存草稿'],
+  预览件对比异常: ['强制提交船司', '提交船公司', '提交预览件', '保存草稿'],
+  提交船公司异常: ['提交船公司', '提交预览件', '保存草稿'],
+  草稿异常: [],
+  COPY件异常: ['提交船公司', '提交预览件', '保存草稿'],
+  提交预览件中: [],
+  提交船公司中: ['保存草稿'],
+  已提交船公司: [],
+  草稿已出: [],
+  VC已出: [],
+  已关闭: [],
+}
+
 export function receiptVgmStatus(row: { statusKey: string; statusChildKey: string }) {
   if (row.statusKey === 'exception') return '提交失败'
   if (row.statusKey === 'carrier' || row.statusKey === 'vc') return '已提交'

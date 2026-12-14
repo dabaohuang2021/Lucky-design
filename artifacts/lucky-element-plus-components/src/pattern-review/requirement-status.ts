@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import type { LuckyStatus } from '../components/types'
+import { readReviewStorage, writeReviewStorage } from './review-storage'
 import { requirementItems, type RequirementId } from './requirements'
 
 export type RequirementStatus = 'in-progress' | 'completed' | 'closed'
@@ -12,7 +13,7 @@ export const requirementStatusMeta = Object.fromEntries(requirementStatusOptions
 const storageKey = 'lucky-review-statuses'
 export const requirementStatuses = ref(Object.fromEntries(requirementItems.map(item => [item.id, 'in-progress'])) as Record<RequirementId, RequirementStatus>)
 try {
-  const saved = JSON.parse(sessionStorage.getItem(storageKey) || '{}') as Partial<Record<RequirementId, RequirementStatus>>
+  const saved = JSON.parse(readReviewStorage(storageKey) || '{}') as Partial<Record<RequirementId, RequirementStatus>>
   for (const item of requirementItems) {
     if (requirementStatusOptions.some(option => option.value === saved[item.id])) requirementStatuses.value[item.id] = saved[item.id]!
   }
@@ -20,5 +21,5 @@ try {
 
 export function setRequirementStatus(id: RequirementId, status: RequirementStatus) {
   requirementStatuses.value = { ...requirementStatuses.value, [id]: status }
-  try { sessionStorage.setItem(storageKey, JSON.stringify(requirementStatuses.value)) } catch { /* Keep the change for this page when storage is unavailable. */ }
+  writeReviewStorage(storageKey, JSON.stringify(requirementStatuses.value))
 }

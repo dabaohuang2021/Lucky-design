@@ -29,8 +29,9 @@ try {
       return { color: s.color, background: s.backgroundColor, fontSize: s.fontSize, lineHeight: s.lineHeight, borderRadius: s.borderRadius, padding: s.padding }
     }), countdownStyles)
     const countdownBox = await detailCountdown.boundingBox()
-    const submitBox = await detail.getByRole('button', { name: '提交船公司', exact: true }).boundingBox()
-    assert.equal(Math.round(submitBox.x - countdownBox.x - countdownBox.width), 16)
+    const buttons = detail.locator('.bill-detail-actions__buttons button')
+    const submitBox = await buttons.count() ? await buttons.first().boundingBox() : null
+    if (submitBox) assert.equal(Math.round(submitBox.x - countdownBox.x - countdownBox.width), 16)
     if (index === 0 && process.env.REVIEW_SCREENSHOT) await page.screenshot({ path: process.env.REVIEW_SCREENSHOT })
     await detail.getByRole('button', { name: '演示说明' }).click()
     assert.equal((await status.innerText()).trim(), expected)

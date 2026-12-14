@@ -7,7 +7,7 @@ try {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(`${process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'}/#patterns`, { waitUntil: 'networkidle' })
-  await page.locator('#pattern-list .pattern-bill-cell .pattern-cell-action:visible').first().click()
+  await page.locator('#pattern-list tbody tr.el-table__row').filter({ hasText: '待生成预览件' }).first().locator('.pattern-bill-cell .pattern-cell-action').click()
   const detail = page.locator('.bill-detail-preview')
   await detail.waitFor()
   await detail.getByRole('button', { name: '演示说明' }).click()
@@ -51,7 +51,7 @@ try {
   await detail.getByRole('button', { name: '保存草稿', exact: true }).click()
   await detail.getByRole('button', { name: '返回列表', exact: true }).click()
   await page.locator('#pattern-list.pattern-frame--preview').waitFor()
-  await page.locator('#pattern-list .pattern-bill-cell .pattern-cell-action:visible').first().click()
+  await page.locator('#pattern-list tbody tr.el-table__row').filter({ hasText: '待生成预览件' }).first().locator('.pattern-bill-cell .pattern-cell-action').click()
   await detail.waitFor()
   assert.match(await shipper.inputValue(), /88 UPDATED ROAD/)
   await shipper.fill('KEEP OPERATOR VALUE')
