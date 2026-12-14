@@ -3,9 +3,13 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Maximize2, X } from '@lucide/vue'
 import { LuckyButton, LuckyDialog } from '../../components'
 import BillDetailWorkspace from './BillDetailWorkspace.vue'
+import type { RequirementId, ReviewTarget } from '../../pattern-review/requirements'
+import PatternRequirementReview from '../../components/PatternRequirementReview.vue'
+import type { BillDetailRecord, BillFormValues, BillSupplementPatch } from './bill-detail-record'
+import type { LuckyStatus } from '../../components/types'
 
-defineProps<{ tagOptions?: string[]; billNumber?: string }>()
-const emit = defineEmits<{ 'return-list': []; 'preview-change': [open: boolean]; 'tags-created': [tags: string[]] }>()
+const props = defineProps<{ tagOptions?: string[]; billNumber?: string; record?: BillDetailRecord; statusLabel?: string; statusTone?: LuckyStatus; reviewOpen: boolean; reviewVersion: 'baseline' | 'proposal'; reviewRequirement: RequirementId; reviewDetailOpen: boolean }>()
+const emit = defineEmits<{ 'return-list': []; 'record-saved': [values: BillFormValues]; 'supplement-saved': [patch: BillSupplementPatch]; 'preview-change': [open: boolean]; 'update:reviewOpen': [value: boolean]; 'update:reviewRequirement': [value: RequirementId]; 'locate-list-mail': []; 'update:reviewDetailOpen': [value: boolean] }>()
 const previewOpen = ref(false)
 const frame = ref<HTMLElement | null>(null)
 const frameWidth = ref(0)
@@ -62,10 +66,11 @@ const openPreview = async (event?: MouseEvent) => {
   await nextTick()
   frame.value?.querySelector<HTMLElement>('.pattern-preview-close')?.focus({ preventScroll: true })
 }
-const closePreview = async () => {
+const closePreview = async (preserveReview = false) => {
   if (!await confirmLeave()) return false
   if (!previewOpen.value) return true
   previewOpen.value = false
+  if (!preserveReview) emit('update:reviewOpen', false)
   emit('preview-change', false)
   releaseBackground()
   await nextTick()
@@ -79,6 +84,7 @@ const handlePreviewKeydown = (event: KeyboardEvent) => {
   if (!previewOpen.value) return
   if (event.key === 'Escape') {
     if (event.defaultPrevented || (event.target instanceof Element && event.target.closest('.el-dialog, .el-popper'))) return
+    if (props.reviewOpen) { event.preventDefault(); emit('update:reviewOpen', false); return }
     event.preventDefault()
     void closePreview()
     return
@@ -98,7 +104,11 @@ const handlePreviewKeydown = (event: KeyboardEvent) => {
   }
 }
 
-defineExpose({ openPreview, closePreview })
+const locateReview = (target: ReviewTarget) => {
+  if (target === 'mail-preview') { emit('locate-list-mail'); return }
+  return detailWorkspace.value?.locateReview(target)
+}
+defineExpose({ openPreview, closePreview, locateReview })
 
 onMounted(() => {
   observer = new ResizeObserver(() => { frameWidth.value = frame.value?.clientWidth ?? 0 })
@@ -129,13 +139,14 @@ onBeforeUnmount(() => {
     <div class="pattern-frame__rail">
       <span id="pattern-detail-preview-title">{{ previewOpen ? '详情页 · 视口预览' : '提单接单详情 · 第一阶段 · 脱敏交互样例' }}</span>
       <div class="pattern-frame__rail-actions">
-        <span class="pattern-frame__width"><span class="type-numeric">{{ frameWidth }}px</span></span>
+        <PatternRequirementReview v-if="previewOpen" :open="reviewOpen" :requirement="reviewRequirement" :detail-open="reviewDetailOpen" page="detail" @update:open="emit('update:reviewOpen', $event)" @update:requirement="emit('update:reviewRequirement', $event)" @update:detail-open="emit('update:reviewDetailOpen', $event)" @locate="locateReview" />
+        <span v-if="!previewOpen" class="pattern-frame__width"><span class="type-numeric">{{ frameWidth }}px</span></span>
         <LuckyButton v-show="!previewOpen" size="small" @click="openPreview"><Maximize2 :size="14" />预览详情</LuckyButton>
-        <LuckyButton v-show="previewOpen" size="small" class="pattern-preview-close" @click="closePreview"><X :size="14" :stroke-width="1.75" />关闭预览</LuckyButton>
+        <LuckyButton v-show="previewOpen" size="small" class="pattern-preview-close" @click="closePreview()"><X :size="14" :stroke-width="1.75" />关闭预览</LuckyButton>
       </div>
     </div>
     <KeepAlive>
-      <BillDetailWorkspace :key="billNumber || 'DEMO-MBL-001'" ref="detailWorkspace" :bill-number="billNumber" @return-list="emit('return-list')" :tag-options="tagOptions" @tags-created="emit('tags-created', $event)" />
+      <BillDetailWorkspace :key="record?.key ?? billNumber ?? 'DEMO-MBL-001'" ref="detailWorkspace" :bill-number="billNumber" :record="record" :status-label="statusLabel" :status-tone="statusTone" :review-version="reviewVersion" @return-list="emit('return-list')" @record-saved="emit('record-saved', $event)" :tag-options="tagOptions" @supplement-saved="emit('supplement-saved', $event)" />
     </KeepAlive>
     <LuckyDialog v-model="leaveOpen" title="未保存的本地修改" width="440px" :append-to="frame || undefined" :close-on-click-modal="false" :close-on-press-escape="false" :before-close="() => finishLeave('continue')" @keydown.esc.stop.prevent="finishLeave('continue')">
       <p>本提单有未保存的修改。草稿仅保留在本次会话，刷新后不保留，也不会提交服务器。</p>

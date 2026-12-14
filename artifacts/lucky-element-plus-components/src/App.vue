@@ -7,6 +7,7 @@ import {
   ElDropdown,
   ElDropdownItem,
   ElDropdownMenu,
+  ElMessage,
   ElOption,
   ElTabPane,
 } from 'element-plus'
@@ -29,7 +30,6 @@ import {
   List,
   LockKeyhole,
   Mail,
-  MessageSquareText,
   NotebookPen,
   Paperclip,
   Palette,
@@ -37,6 +37,7 @@ import {
   PanelsTopLeft,
   PencilLine,
   Pin,
+  Plus,
   Ruler,
   RotateCcw,
   Search,
@@ -80,7 +81,13 @@ import type { LuckyStatus } from './components'
 import PatternMailDialog from './components/PatternMailDialog.vue'
 import DemoProductNavigationAccount from './components/DemoProductNavigationAccount.vue'
 import BillDetailPattern from './pages/bill-detail/BillDetailPattern.vue'
+import ReceiptActionDialog from './pages/bill-receipt/ReceiptActionDialog.vue'
+import { receiptActions, receiptVgmStatus, type ReceiptAction, type ReceiptActionValues, type ReceiptSplitGroup } from './pages/bill-receipt/receipt-actions'
+import RequirementLocationHighlight from './pattern-review/RequirementLocationHighlight.vue'
+import type { RequirementId, ReviewTarget } from './pattern-review/requirements'
+import PatternRequirementReview from './components/PatternRequirementReview.vue'
 import PatternRecordEditor from './components/PatternRecordEditor.vue'
+import type { BillDetailRecord, BillFormValues, BillSupplementPatch } from './pages/bill-detail/bill-detail-record'
 import SelectShowcase from './components/SelectShowcase.vue'
 import ShowcaseCode from './components/ShowcaseCode.vue'
 import { editableGridExampleCode, feedbackExampleCode, navigationExampleCode, overlayExampleCode } from './showcase/integration-examples'
@@ -187,10 +194,10 @@ const patternFilterLabels: Record<PatternFilterSettingKey, string> = {
   tag: '标签筛选',
   customer: '委托客户',
   company: '船公司',
-  origin: '起运港',
-  destination: '目的港',
+  origin: '装货港',
+  destination: '卸货港',
   handler: '处理人',
-  mergeType: '合单类型',
+  mergeType: '单据类型',
   exception: '异常原因',
   createdAt: '创建时间',
   updated: '更新时间',
@@ -222,7 +229,7 @@ const patternFilterOptionLabels: Record<string, Record<string, string>> = {
   origin: { NINGBO: 'NINGBO', SHANGHAI: 'SHANGHAI' },
   destination: { COCHIN: 'COCHIN', HOCHIMINH: 'HO CHI MINH' },
   handler: { wulei: '吴磊', huangjian: '黄健' },
-  mergeType: { merge: '合单', single: '单票' },
+  mergeType: { merge: '合票', single: '单票', split: '拆单' },
   exception: { bill: '提单号异常', duplicate: '提单重复' },
   updated: { today: '今天', '7d': '近 7 天', '30d': '近 30 天' },
 }
@@ -246,14 +253,24 @@ const patternSortOrder = ref<'ascending' | 'descending' | null>(null)
 const patternQueryLoading = ref(false)
 const patternDemoState = ref<PatternDemoState>('normal')
 const patternMailOpen = ref(false)
+const patternMailDialog = ref<InstanceType<typeof PatternMailDialog>>()
+const reviewMailHighlight = ref<InstanceType<typeof RequirementLocationHighlight>>()
+let pendingMailLocation = false
+function highlightOpenedMail(content: HTMLElement) {
+  if (!pendingMailLocation || !reviewOpen.value) return
+  reviewMailHighlight.value?.highlight(content.querySelector<HTMLElement>('.pattern-mail-header'))
+  pendingMailLocation = false
+}
 const patternMailRow = ref<PatternRecord | null>(null)
 const patternMailShowAttachments = ref(false)
+const patternMailKind = ref<'vc' | undefined>()
 const billDetailPattern = ref<InstanceType<typeof BillDetailPattern> | null>(null)
-const detailBillNumber = ref('DEMO-MBL-001')
+const detailRecordKey = ref('')
+const detailRecord = computed<BillDetailRecord | undefined>(() => [...patternRecords, ...vgmRecords].find(row => row.key === detailRecordKey.value))
+const detailBillNumber = computed(() => detailRecord.value?.bill ?? 'DEMO-MBL-001')
 const patternTagsOpen = ref(false)
 const patternTagsRow = ref<PatternRecord | null>(null)
 const patternTagsDraft = ref<string[]>([])
-const patternCreatedTags = ref<string[]>([])
 const patternNoteOpen = ref(false)
 const patternNoteRow = ref<PatternRecord | null>(null)
 const patternNoteDraft = ref('')
@@ -262,7 +279,8 @@ const patternTextLabel = computed(() => patternTextField.value === 'note' ? '备
 const patternTextHasValue = (value: string) => Boolean(value.trim() && value !== '—')
 const patternOverflowTextKey = ref('')
 const checkPatternTextOverflow = (event: Event, key: string) => {
-  const element = event.currentTarget as HTMLElement
+  const trigger = event.currentTarget as HTMLElement
+  const element = trigger.querySelector<HTMLElement>('.pattern-supplement-entry__text') ?? trigger
   patternOverflowTextKey.value = element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1 ? key : ''
 }
 const patternQuerySettingsOpen = ref(false)
@@ -354,6 +372,16 @@ const mobileNavRef = ref<HTMLDetailsElement | null>(null)
 const patternFrameRef = ref<HTMLElement | null>(null)
 const patternContentRef = ref<HTMLElement | null>(null)
 const patternPreviewOpen = ref(false)
+const reviewOpen = ref(false)
+const reviewVersion = computed(() => reviewOpen.value ? 'proposal' : 'baseline')
+watch([reviewOpen, patternMailOpen], ([review, mail]) => {
+  if (!review || !mail) {
+    pendingMailLocation = false
+    reviewMailHighlight.value?.clear()
+  }
+})
+const reviewRequirement = ref<RequirementId>('customer')
+const reviewDetailOpen = ref(false)
 const detailPreviewOpen = ref(false)
 const patternContentWidth = ref(0)
 const patternPreviewTableHeight = ref(640)
@@ -450,6 +478,7 @@ type PatternRecord = {
   closeReason: string
   note: string
   feedback: string
+  detailDraft?: string
   hasVgm: boolean
   mailUpdated: boolean
   mailUpdateCount: number
@@ -520,7 +549,7 @@ const patternStatusChildLabels: Record<string, string> = {
   'carrier-submit-exception': '提交船公司异常',
   'draft-exception': '草稿异常',
   'copy-exception': 'COPY件异常',
-  'preview-processing': '生成预览件中',
+  'preview-processing': '提交预览件中',
   'carrier-processing': '提交船公司中',
 }
 
@@ -857,11 +886,10 @@ const vgmRecords = reactive<PatternRecord[]>(Array.from({ length: 26 }, (_, inde
   }, index)
 }))
 
-const patternTagOptions = computed(() => [...new Set([
+const patternTagOptions = [...new Set([
   ...patternRecords.flatMap((row) => row.tag),
   ...vgmRecords.flatMap((row) => row.tag),
-  ...patternCreatedTags.value,
-])])
+])]
 
 type PatternColumnProfile = 'bill-receive' | 'vgm-submit'
 type PatternColumnDefinition = {
@@ -887,14 +915,13 @@ const patternColumnDefinitions: Record<PatternColumnProfile, PatternColumnDefini
     { key: 'tag', prop: 'tag', label: '标签', width: 112 },
     { key: 'status', prop: 'statusLabel', label: '委托状态', width: 180 },
     { key: 'exception', prop: 'exception', label: '工单异常', width: 144 },
-    { key: 'mergeType', prop: 'mergeType', label: '合单类型', width: 80 },
-    { key: 'mergeNo', prop: 'mergeNo', label: '合单单号', width: 110 },
+    { key: 'relatedBill', label: '关联单号', width: 224 },
     { key: 'content', prop: 'content', label: '委托内容', width: 320 },
     { key: 'attachment', prop: 'attachment', label: '附件', width: 96 },
     { key: 'customer', prop: 'customer', label: '委托客户', width: 190 },
     { key: 'carrier', prop: 'carrier', label: '船公司', width: 100 },
-    { key: 'origin', prop: 'origin', label: '起运港', width: 140 },
-    { key: 'destination', prop: 'destination', label: '目的港', width: 140 },
+    { key: 'origin', prop: 'origin', label: '装货港', width: 140 },
+    { key: 'destination', prop: 'destination', label: '卸货港', width: 140 },
     { key: 'createType', prop: 'createType', label: '建单类型', width: 100 },
     { key: 'workOrder', prop: 'workOrder', label: '委托工单', width: 90 },
     { key: 'relatedVgm', prop: 'relatedVgm', label: '关联VGM单据', width: 140 },
@@ -1153,7 +1180,7 @@ const patternFilterValueMatches = (row: PatternRecord, key: PatternFilterKey, va
     test: '测试标签',
     global: '全球捷运',
     antai: '安泰',
-    merge: '合单',
+    merge: '合票',
     single: '单票',
     bill: '提单号异常',
     duplicate: '提单重复',
@@ -1167,7 +1194,7 @@ const patternFilterValueMatches = (row: PatternRecord, key: PatternFilterKey, va
   if (key === 'origin') return row.origin.split(',')[0] === value
   if (key === 'destination') return row.destination.split(',')[0] === normalizedValue
   if (key === 'handler') return row.handler === normalizedValue
-  if (key === 'mergeType') return row.mergeType === normalizedValue
+  if (key === 'mergeType') return value === 'split' ? row.billKind === '主单' || row.billKind === '子单' : row.billKind === normalizedValue
   if (key === 'exception') return row.exception === normalizedValue
   if (key === 'updated') {
     const days = dayDifference(patternLatestUpdatedAt.value, row.updatedAt)
@@ -1763,28 +1790,64 @@ const handlePatternPageSizeChange = async () => {
 }
 
 const navigateToBillDetail = async (row: PatternRecord) => {
-  await closePatternPreview()
+  await closePatternPreview(true)
   selectedRowId.value = row.key
-  detailBillNumber.value = row.bill
+  detailRecordKey.value = row.key
   window.location.hash = 'pattern-detail'
   await nextTick()
   restoreHashSection()
   await billDetailPattern.value?.openPreview()
 }
 
+const syncDetailToList = (values: BillFormValues) => {
+  if (detailRecord.value) Object.assign(detailRecord.value, values)
+}
+const syncDetailSupplement = (patch: BillSupplementPatch) => {
+  if (detailRecord.value) Object.assign(detailRecord.value, patch)
+}
+
+const locateReviewFromList = async (target: ReviewTarget) => {
+  const row = patternVisibleRows.value[0]
+  if (!row) return
+  if (target === 'mail-preview') { openPatternMail(row, false, true); return }
+  await navigateToBillDetail(row)
+  await billDetailPattern.value?.locateReview(target)
+}
+
 const returnToPatternList = async () => {
-  if (await billDetailPattern.value?.closePreview() === false) return
+  if (await billDetailPattern.value?.closePreview(true) === false) return
   window.location.hash = 'patterns'
   await nextTick()
   restoreHashSection()
   await openPatternPreview()
 }
 
-const openPatternMail = (row: PatternRecord, showAttachments = false) => {
+const locateListMail = async () => {
+  if (await billDetailPattern.value?.closePreview(true) === false) return
+  window.location.hash = 'patterns'
+  await nextTick()
+  restoreHashSection()
+  await openPatternPreview()
+  const row = patternVisibleRows.value[0]
+  if (row) openPatternMail(row, false, true)
+}
+
+const openPatternMail = (row: PatternRecord, showAttachments = false, locate = false) => {
+  patternMailKind.value = undefined
+  const alreadyOpen = patternMailOpen.value
+  pendingMailLocation = locate
+  reviewMailHighlight.value?.clear()
   selectedRowId.value = row.key
   patternMailRow.value = row
   patternMailShowAttachments.value = showAttachments
   patternMailOpen.value = true
+  if (alreadyOpen && locate) void nextTick(() => {
+    if (patternMailDialog.value?.mailScroll) highlightOpenedMail(patternMailDialog.value.mailScroll)
+  })
+}
+const openPatternVcMail = (row: PatternRecord) => {
+  openPatternMail(row)
+  patternMailKind.value = 'vc'
 }
 
 const patternCutoffTone = (row: PatternRecord) => {
@@ -1807,7 +1870,6 @@ const copyPatternValue = async (value: string) => {
 }
 
 const openPatternTags = (row: PatternRecord) => {
-  selectedRowId.value = row.key
   patternTagsRow.value = row
   patternTagsDraft.value = [...row.tag]
   patternTagsOpen.value = true
@@ -1815,22 +1877,22 @@ const openPatternTags = (row: PatternRecord) => {
 
 const savePatternTags = () => {
   if (!patternTagsRow.value) return
-  const tags = [...new Set(patternTagsDraft.value.map((tag) => tag.trim()).filter(Boolean))]
-  patternCreatedTags.value = [...new Set([...patternCreatedTags.value, ...tags])]
-  patternTagsRow.value.tag = tags
+  Object.assign(patternTagsRow.value, { tag: [...patternTagsDraft.value] })
+  ElMessage({ message: '标签已保存', type: 'success', customClass: 'lucky-theme' })
   patternTagsOpen.value = false
 }
 
 const openPatternNote = (row: PatternRecord, field: 'note' | 'feedback' = 'note') => {
   patternTextField.value = field
   patternNoteRow.value = row
-  patternNoteDraft.value = patternTextHasValue(row[field]) ? row[field] : ''
+  patternNoteDraft.value = row[field] === '—' ? '' : row[field]
   patternNoteOpen.value = true
 }
 
 const savePatternNote = () => {
   if (!patternNoteRow.value) return
-  patternNoteRow.value[patternTextField.value] = patternNoteDraft.value.trim() || '—'
+  patternNoteRow.value[patternTextField.value] = patternNoteDraft.value
+  ElMessage({ message: `${patternTextLabel.value}已保存`, type: 'success', customClass: 'lucky-theme' })
   patternNoteOpen.value = false
 }
 
@@ -1838,6 +1900,105 @@ const handlePatternRowCommand = (command: string, row: PatternRecord) => {
   if (command === 'detail') void navigateToBillDetail(row)
   else if (command === 'copy') void copyPatternValue(row.bill)
   else if (command === 'note') openPatternNote(row)
+}
+
+const receiptActionOpen = ref(false)
+const receiptAction = ref<ReceiptAction>('标记已提交')
+const receiptActionRow = ref<PatternRecord | null>(null)
+const receiptActionError = ref('')
+const receiptSplitGroups = reactive<ReceiptSplitGroup[]>([])
+for (let index = 0; index < patternRecords.length - 1; index++) {
+  const main = patternRecords[index]
+  const child = patternRecords[index + 1]
+  if (main.billKind === '主单' && child.billKind === '子单') receiptSplitGroups.push({ mainKey: main.key, childKeys: [child.key] })
+}
+const receiptDesignatedBills = reactive<Record<string, string>>({})
+const receiptCurrentAccount = '迅德国际货代'
+const receiptNotify = (type: 'success' | 'info', message: string) => ElMessage({ type, message, customClass: 'lucky-theme' })
+const receiptActionTime = () => new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' })
+const receiptGroup = (key: string) => receiptSplitGroups.find(group => group.mainKey === key || group.childKeys.includes(key))
+const receiptRelatedBill = (row: PatternRecord) => {
+  const group = receiptGroup(row.key)
+  if (!group) return receiptDesignatedBills[row.key] || '—'
+  const keys = group.mainKey === row.key ? group.childKeys : [group.mainKey]
+  return keys.map(key => patternRecords.find(item => item.key === key)?.bill).filter(Boolean).join('；')
+}
+const receiptRelatedBillLabel = (row: PatternRecord) => {
+  const group = receiptGroup(row.key)
+  return group?.mainKey === row.key && group.childKeys.length > 1 ? `${group.childKeys.length}个` : receiptRelatedBill(row)
+}
+const receiptRelation = computed(() => {
+  const row = receiptActionRow.value
+  return row && receiptGroup(row.key) ? `${row.billKind}：${row.bill}；${row.billKind === '主单' ? '子单' : '主单'}：${receiptRelatedBill(row)}` : ''
+})
+const receiptCandidates = computed(() => patternRecords
+  .filter(row => row.key !== receiptActionRow.value?.key && row.bill !== receiptActionRow.value?.bill)
+  .filter(row => receiptAction.value !== '转为拆单' || !receiptGroup(row.key) || receiptGroup(row.key)?.mainKey === row.key)
+  .map(row => ({ key: row.key, bill: row.bill, main: receiptGroup(row.key)?.mainKey === row.key })))
+const openReceiptAction = (action: ReceiptAction, row: PatternRecord) => {
+  if (!receiptActions(row).includes(action)) return
+  if (action === '处理') {
+    row.handler = receiptCurrentAccount
+    row.updater = receiptCurrentAccount
+    row.updatedAt = receiptActionTime()
+    receiptNotify('success', `已由${receiptCurrentAccount}接单处理`)
+    return
+  }
+  if (['提交 VGM', '提交舱单', '处理异常'].includes(action)) {
+    receiptNotify('info', `${action}：执行规则待确认`)
+    return
+  }
+  receiptActionRow.value = row
+  receiptAction.value = action
+  receiptActionError.value = ''
+  receiptActionOpen.value = true
+}
+const confirmReceiptAction = (values: ReceiptActionValues) => {
+  const row = receiptActionRow.value
+  if (!row || !receiptActions(row).includes(receiptAction.value)) return
+  receiptActionError.value = ''
+  if (receiptAction.value === '标记已提交') {
+    if (values.scope === 'container-vgm') {
+      if (row.hasVgm) {
+        receiptNotify('info', '已关联 VGM 委托单，不重复创建')
+      } else {
+        const workOrder = String(Math.max(...vgmRecords.map(item => Number(item.workOrder) || 0)) + 1)
+        const statusLabel = receiptVgmStatus(row)
+        const states: Record<string, { key: string; tone: LuckyStatus }> = { '待提交': { key: 'ready', tone: 'warning' }, '提交中': { key: 'submitting', tone: 'info' }, '已提交': { key: 'submitted', tone: 'success' }, '提交失败': { key: 'failed', tone: 'danger' } }
+        const state = states[statusLabel]
+        vgmRecords.push({ ...row, key: `vgm-created-${workOrder}`, workOrder, relatedOrder: row.workOrder, relatedVgm: '—', statusKey: state.key, statusChildKey: '', statusLabel, status: state.tone })
+        row.hasVgm = true
+        row.relatedVgm = `${workOrder}（${statusLabel}）`
+        receiptNotify('success', '已标记集装箱 & VGM 提交，并创建 VGM 委托单')
+      }
+    } else receiptNotify('success', '已标记集装箱提交')
+  } else if (receiptAction.value === '指定提单号') {
+    const bill = values.bill.trim()
+    if (!bill || bill === row.bill) {
+      receiptActionError.value = bill ? '指定提单号不能与当前提单号相同' : '请输入或选择提单号'
+      return
+    }
+    receiptDesignatedBills[row.key] = bill
+    receiptNotify('success', '已指定提单号')
+  } else if (receiptAction.value === '转为拆单') {
+    if (receiptGroup(row.key)) { receiptActionOpen.value = false; return }
+    const related = patternRecords.find(item => item.key === values.relatedKey && item.key !== row.key)
+    if (!related || related.bill === row.bill) { receiptActionError.value = '请选择不同的关联提单号'; return }
+    const group = receiptGroup(related.key)
+    if (group && (group.mainKey !== related.key || values.role !== '子单')) {
+      receiptActionError.value = '关联提单已存在拆单关系，当前提单只能作为新子单加入已有主单'
+      return
+    }
+    if (group) group.childKeys.push(row.key)
+    else receiptSplitGroups.push({ mainKey: values.role === '主单' ? row.key : related.key, childKeys: [values.role === '主单' ? related.key : row.key] })
+    row.billKind = values.role
+    related.billKind = values.role === '主单' ? '子单' : '主单'
+    receiptNotify('success', '已建立拆单关系，主子单不可变更')
+  } else if (receiptAction.value === '关闭') {
+    Object.assign(row, { statusKey: 'closed', statusChildKey: '', statusLabel: '已关闭', status: 'neutral', closeReason: '终止跟进', updater: receiptCurrentAccount, updatedAt: receiptActionTime() })
+    receiptNotify('success', '已终止跟进该提单号')
+  }
+  receiptActionOpen.value = false
 }
 
 watch(patternDemoState, handlePatternDemoState)
@@ -2031,9 +2192,10 @@ const openPatternPreview = async (event?: MouseEvent) => {
   await focusPreview()
 }
 
-const closePatternPreview = async () => {
+const closePatternPreview = async (preserveReview = false) => {
   if (!patternPreviewOpen.value) return
   patternPreviewOpen.value = false
+  if (!preserveReview) reviewOpen.value = false
   document.body.classList.remove('pattern-preview-open')
   setPreviewBackgroundInert(false)
   await nextTick()
@@ -2046,6 +2208,7 @@ const handlePreviewKeydown = (event: KeyboardEvent) => {
   if (!patternPreviewOpen.value) return
   if (event.key === 'Escape') {
     if (event.defaultPrevented || (event.target instanceof Element && event.target.closest('.el-dialog, .el-popper'))) return
+    if (reviewOpen.value) { event.preventDefault(); reviewOpen.value = false; return }
     event.preventDefault()
     void closePatternPreview()
     return
@@ -2696,7 +2859,9 @@ onBeforeUnmount(() => {
             <div class="pattern-frame__rail">
               <span id="pattern-preview-title" :title="`固定演示时间：${patternSampleTime}，倒计时与截单筛选以此为准`">{{ patternPreviewOpen ? '列表页 · 视口预览' : '提单接单 / VGM 提交' }} · 样例时间 04-25 12:00</span>
               <div class="pattern-frame__rail-actions">
+                <PatternRequirementReview v-if="patternPreviewOpen" v-model:open="reviewOpen" v-model:requirement="reviewRequirement" v-model:detail-open="reviewDetailOpen" page="list" @locate="locateReviewFromList" />
                 <LuckySelect
+                  v-if="!patternPreviewOpen"
                   v-model="patternDemoState"
                   size="small"
                   aria-label="原型状态演示"
@@ -2709,9 +2874,9 @@ onBeforeUnmount(() => {
                     :value="stateOption.value"
                   />
                 </LuckySelect>
-                <span class="pattern-frame__width"><span class="type-numeric">{{ patternContentWidth }}px</span><span v-if="patternContentWidth < 1200" class="pattern-frame__width-note"> · 固定列保留，中间区域可横向滚动</span></span>
+                <span v-if="!patternPreviewOpen" class="pattern-frame__width"><span class="type-numeric">{{ patternContentWidth }}px</span><span v-if="patternContentWidth < 1200" class="pattern-frame__width-note"> · 固定列保留，中间区域可横向滚动</span></span>
                 <LuckyButton v-show="!patternPreviewOpen" size="small" @click="openPatternPreview($event)">视口预览</LuckyButton>
-                <LuckyButton v-show="patternPreviewOpen" size="small" class="pattern-preview-close" @click="closePatternPreview">
+                <LuckyButton v-show="patternPreviewOpen" size="small" class="pattern-preview-close" @click="closePatternPreview()">
                   <X :size="14" :stroke-width="1.75" />关闭预览
                 </LuckyButton>
               </div>
@@ -2747,21 +2912,21 @@ onBeforeUnmount(() => {
                   </template>
                   <ElOption label="MSK" value="MSK" /><ElOption label="COSCO" value="COSCO" /><ElOption label="MSC" value="MSC" />
                 </LuckySelect>
-                <LuckySelect v-if="patternVisibleFilters.origin" v-model="patternFilters.origin" clearable :data-display="getPatternFilterDisplay('origin', '起运港')" aria-label="起运港" placeholder="起运港" class="pattern-filter-select" :class="{ 'pattern-filter--active': patternFilters.origin }">
-                  <template #label="{ label: optionLabel }">起运港：{{ optionLabel }}</template>
+                <LuckySelect v-if="patternVisibleFilters.origin" v-model="patternFilters.origin" clearable :data-display="getPatternFilterDisplay('origin', '装货港')" aria-label="装货港" placeholder="装货港" class="pattern-filter-select" :class="{ 'pattern-filter--active': patternFilters.origin }">
+                  <template #label="{ label: optionLabel }">装货港：{{ optionLabel }}</template>
                   <ElOption label="NINGBO" value="NINGBO" /><ElOption label="SHANGHAI" value="SHANGHAI" />
                 </LuckySelect>
-                <LuckySelect v-if="patternVisibleFilters.destination" v-model="patternFilters.destination" clearable :data-display="getPatternFilterDisplay('destination', '目的港')" aria-label="目的港" placeholder="目的港" class="pattern-filter-select" :class="{ 'pattern-filter--active': patternFilters.destination }">
-                  <template #label="{ label: optionLabel }">目的港：{{ optionLabel }}</template>
+                <LuckySelect v-if="patternVisibleFilters.destination" v-model="patternFilters.destination" clearable :data-display="getPatternFilterDisplay('destination', '卸货港')" aria-label="卸货港" placeholder="卸货港" class="pattern-filter-select" :class="{ 'pattern-filter--active': patternFilters.destination }">
+                  <template #label="{ label: optionLabel }">卸货港：{{ optionLabel }}</template>
                   <ElOption label="COCHIN" value="COCHIN" /><ElOption label="HO CHI MINH" value="HOCHIMINH" />
                 </LuckySelect>
                 <LuckySelect v-if="patternVisibleFilters.handler" v-model="patternFilters.handler" clearable :data-display="getPatternFilterDisplay('handler', '处理人')" aria-label="处理人" placeholder="处理人" class="pattern-filter-select" :class="{ 'pattern-filter--active': patternFilters.handler }">
                   <template #label="{ label: optionLabel }">处理人：{{ optionLabel }}</template>
                   <ElOption label="吴磊" value="wulei" /><ElOption label="黄健" value="huangjian" />
                 </LuckySelect>
-                <LuckySelect v-if="patternVisibleFilters.mergeType" v-model="patternFilters.mergeType" clearable :data-display="getPatternFilterDisplay('mergeType', '合单类型')" aria-label="合单类型" placeholder="合单类型" class="pattern-filter-select" :class="{ 'pattern-filter--active': patternFilters.mergeType }">
-                  <template #label="{ label: optionLabel }">合单类型：{{ optionLabel }}</template>
-                  <ElOption label="合单" value="merge" /><ElOption label="单票" value="single" />
+                <LuckySelect v-if="patternVisibleFilters.mergeType" v-model="patternFilters.mergeType" clearable :data-display="getPatternFilterDisplay('mergeType', '单据类型')" aria-label="单据类型" placeholder="单据类型" class="pattern-filter-select" :class="{ 'pattern-filter--active': patternFilters.mergeType }">
+                  <template #label="{ label: optionLabel }">单据类型：{{ optionLabel }}</template>
+                  <ElOption label="单票" value="single" /><ElOption label="合票" value="merge" /><ElOption label="拆单" value="split" />
                 </LuckySelect>
                 <LuckySelect v-if="patternVisibleFilters.exception" v-model="patternFilters.exception" clearable :data-display="getPatternFilterDisplay('exception', '异常原因')" aria-label="异常原因" placeholder="异常原因" class="pattern-filter-select" :class="{ 'pattern-filter--active': patternFilters.exception }">
                   <template #label="{ label: optionLabel }">异常原因：{{ optionLabel }}</template>
@@ -3031,23 +3196,30 @@ onBeforeUnmount(() => {
                     <template #default="{ row }">
                       <template v-if="column.key === 'action'">
                         <ElDropdown
+                          v-if="activePatternColumnProfile !== 'bill-receive' || receiptActions(row).length"
                           trigger="click"
                           placement="bottom-end"
-                          popper-class="lucky-theme"
+                          :popper-class="['lucky-theme', { 'receipt-actions-menu': activePatternColumnProfile === 'bill-receive' }]"
                           @click.stop
-                          @command="handlePatternRowCommand($event, row)"
+                          @command="activePatternColumnProfile === 'bill-receive' ? openReceiptAction($event, row) : handlePatternRowCommand($event, row)"
                         >
                           <LuckyButton link class="pattern-operation-more" aria-label="更多操作" @click.stop>
                             <Ellipsis :size="16" :stroke-width="1.75" />
                           </LuckyButton>
                           <template #dropdown>
                             <ElDropdownMenu>
+                              <template v-if="activePatternColumnProfile === 'bill-receive'">
+                                <ElDropdownItem v-for="(action, index) in receiptActions(row)" :key="action" :command="action" :divided="index > 0 && ['转为拆单', '关闭'].includes(action) && !['转为拆单', '关闭'].includes(receiptActions(row)[index - 1])">{{ action }}</ElDropdownItem>
+                              </template>
+                              <template v-else>
                               <ElDropdownItem command="detail"><Eye :size="14" :stroke-width="1.75" />查看详情</ElDropdownItem>
                               <ElDropdownItem command="copy"><Copy :size="14" :stroke-width="1.75" />复制提单号</ElDropdownItem>
                               <ElDropdownItem command="note"><NotebookPen :size="14" :stroke-width="1.75" />添加备注</ElDropdownItem>
+                              </template>
                             </ElDropdownMenu>
                           </template>
                         </ElDropdown>
+                        <LuckyButton v-else link class="pattern-operation-more" aria-label="更多操作" @click.stop><Ellipsis :size="16" :stroke-width="1.75" /></LuckyButton>
                       </template>
                       <template v-else-if="column.key === 'bill'">
                         <span class="pattern-bill-cell">
@@ -3083,10 +3255,10 @@ onBeforeUnmount(() => {
                       </template>
                       <template v-else-if="column.key === 'tag'">
                         <LuckyTooltip v-if="row.tag.length" :content="row.tag.join('、')" :disabled="patternOverflowTextKey !== `${row.key}-tag`" placement="top" :show-after="200">
-                          <button type="button" class="pattern-editable-text pattern-editable-tags" :aria-label="`修改标签：${row.tag.join('、')}`" @mouseenter="checkPatternTextOverflow($event, `${row.key}-tag`)" @focus="checkPatternTextOverflow($event, `${row.key}-tag`)" @click.stop="openPatternTags(row)"><span v-for="(tag, index) in row.tag" :key="`${index}-${tag}`" class="pattern-editable-tags__item">{{ tag }}<template v-if="index !== row.tag.length - 1">、</template></span></button>
+                          <LuckyCapsule class="pattern-supplement-entry" :aria-label="`修改标签：${row.tag.join('、')}`" @mouseenter="checkPatternTextOverflow($event, `${row.key}-tag`)" @focus="checkPatternTextOverflow($event, `${row.key}-tag`)" @click.stop="openPatternTags(row)"><span class="pattern-supplement-entry__text">{{ row.tag.join('；') }}</span></LuckyCapsule>
                         </LuckyTooltip>
                         <LuckyCapsule v-else appearance="dashed" @click.stop="openPatternTags(row)">
-                          <PencilLine :size="16" :stroke-width="1.75" />标签
+                          <Plus :size="16" :stroke-width="1.75" />标签
                         </LuckyCapsule>
                       </template>
                       <template v-else-if="column.key === 'status'">
@@ -3101,7 +3273,8 @@ onBeforeUnmount(() => {
                               role="img"
                               tabindex="0"
                               aria-label="收到邮件回执"
-                              @click.stop
+                              @click.stop="openPatternVcMail(row)"
+                              @keydown.enter.stop.prevent="openPatternVcMail(row)"
                             >
                               <Mail :size="14" :stroke-width="1.75" fill="currentColor" aria-hidden="true">
                                 <path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" class="pattern-status-marker__cutout" fill="none" />
@@ -3171,6 +3344,16 @@ onBeforeUnmount(() => {
                           {{ row.customer }}<small>{{ row.customerEmail }}</small>
                         </span>
                       </template>
+                      <template v-else-if="column.key === 'relatedBill'">
+                        <LuckyTooltip v-if="receiptGroup(row.key)" :content="receiptRelatedBill(row)" :disabled="receiptRelatedBillLabel(row) === receiptRelatedBill(row)" placement="top" :show-after="200">
+                          <span class="pattern-related-bill">
+                            <LuckyTag variant="outline" :status="patternBillKindStatus(row.billKind)">{{ row.billKind === '主单' ? '子单' : '主单' }}</LuckyTag>
+                            <span>{{ receiptRelatedBillLabel(row) }}</span>
+                          </span>
+                        </LuckyTooltip>
+                        <template v-else>{{ receiptRelatedBill(row) }}</template>
+                      </template>
+                      <template v-else-if="column.key === 'relatedVgm'">{{ row.hasVgm ? row.relatedVgm : '—' }}</template>
                       <template v-else-if="column.key === 'content'">
                         <button type="button" class="pattern-content-text" @click.stop="openPatternMail(row)">{{ row.content }}</button>
                       </template>
@@ -3188,17 +3371,16 @@ onBeforeUnmount(() => {
                           placement="top"
                           :show-after="200"
                         >
-                          <button
-                            type="button"
-                            class="pattern-editable-text"
+                          <LuckyCapsule
+                            class="pattern-supplement-entry"
                             :aria-label="`修改${column.key === 'note' ? '备注' : '反馈'}：${row[column.key]}`"
                             @mouseenter="checkPatternTextOverflow($event, `${row.key}-${column.key}`)"
                             @focus="checkPatternTextOverflow($event, `${row.key}-${column.key}`)"
                             @click.stop="openPatternNote(row, column.key)"
-                          >{{ row[column.key] }}</button>
+                          ><span class="pattern-supplement-entry__text">{{ row[column.key] }}</span></LuckyCapsule>
                         </LuckyTooltip>
                         <LuckyCapsule v-else appearance="dashed" @click.stop="openPatternNote(row, column.key)">
-                          <component :is="column.key === 'note' ? PencilLine : MessageSquareText" :size="16" :stroke-width="1.75" />{{ column.key === 'note' ? '备注' : '反馈' }}
+                          <Plus :size="16" :stroke-width="1.75" />{{ column.key === 'note' ? '备注' : '反馈' }}
                         </LuckyCapsule>
                       </template>
                       <span v-else>{{ getPatternColumnValue(row, column.prop) }}</span>
@@ -3231,7 +3413,7 @@ onBeforeUnmount(() => {
             <div><p class="section-kicker">11 / DETAIL PATTERN</p><h2>详情范式</h2></div>
             <p>资料与表单对照，支持查看字段来源并引用清洗值。保存与提交按阶段接入。</p>
           </div>
-          <BillDetailPattern ref="billDetailPattern" :bill-number="detailBillNumber" @return-list="returnToPatternList" :tag-options="patternTagOptions" @tags-created="patternCreatedTags = [...new Set([...patternCreatedTags, ...$event])]" @preview-change="detailPreviewOpen = $event" />
+          <BillDetailPattern ref="billDetailPattern" v-model:review-open="reviewOpen" :review-version="reviewVersion" v-model:review-requirement="reviewRequirement" v-model:review-detail-open="reviewDetailOpen" :bill-number="detailBillNumber" :record="detailRecord" :status-label="detailRecord?.statusLabel" :status-tone="detailRecord?.status" @return-list="returnToPatternList" @record-saved="syncDetailToList" :tag-options="patternTagOptions" @supplement-saved="syncDetailSupplement" @preview-change="detailPreviewOpen = $event" @locate-list-mail="locateListMail" />
         </section>
 
         <footer class="site-footer">
@@ -3400,10 +3582,12 @@ onBeforeUnmount(() => {
       </template>
     </LuckyDialog>
 
-    <PatternMailDialog v-model="patternMailOpen" :row="patternMailRow" :show-attachments="patternMailShowAttachments" />
+    <RequirementLocationHighlight ref="reviewMailHighlight" />
+    <PatternMailDialog ref="patternMailDialog" @opened="highlightOpenedMail" v-model="patternMailOpen" :row="patternMailRow" :kind="patternMailKind" :show-attachments="patternMailShowAttachments" match-expanded-style />
 
     <PatternRecordEditor v-model="patternTagsOpen" v-model:tags="patternTagsDraft" mode="tags" :title="patternTagsRow?.tag.length ? '修改标签' : '添加标签'" :reference="patternTagsRow?.bill" :options="patternTagOptions" @save="savePatternTags" />
     <PatternRecordEditor v-model="patternNoteOpen" v-model:text="patternNoteDraft" :mode="patternTextField" :title="`${patternNoteRow && patternTextHasValue(patternNoteRow[patternTextField]) ? '修改' : '添加'}${patternTextLabel}`" :reference="patternNoteRow?.bill" @save="savePatternNote" />
+    <ReceiptActionDialog v-model="receiptActionOpen" :action="receiptAction" :bill="receiptActionRow?.bill ?? ''" :candidates="receiptCandidates" :relation="receiptAction === '转为拆单' ? receiptRelation : ''" :error="receiptActionError" @confirm="confirmReceiptAction" />
     </div>
   </ElConfigProvider>
 </template>

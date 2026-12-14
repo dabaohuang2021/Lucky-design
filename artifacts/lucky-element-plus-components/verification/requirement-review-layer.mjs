@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+
+const browser = await chromium.launch()
+try {
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } })
+  await page.goto(`${process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'}/#patterns`, { waitUntil: 'networkidle' })
+  await page.locator('#pattern-list .pattern-bill-cell .pattern-cell-action:visible').first().click()
+  const detail = page.locator('.bill-detail-preview')
+  await detail.getByRole('tab', { name: /预览件记录/ }).click()
+  await detail.locator('.bill-preview-records__actions:visible').first().getByRole('button', { name: '联系客户' }).click()
+  const reply = page.locator('.bill-reply-dialog.el-dialog:visible')
+  await reply.waitFor()
+  const replyGeometry = await reply.evaluate(el => { const shell = el.getBoundingClientRect(); const title = el.querySelector('.el-dialog__title').getBoundingClientRect(); const body = el.querySelector('.el-dialog__body').getBoundingClientRect(); return { titleTop: Math.round(title.top - shell.top), bodyTop: Math.round(body.top - shell.top) } })
+  const reference = await reply.evaluate(el => {
+    const shell = getComputedStyle(el)
+    const title = getComputedStyle(el.querySelector('.el-dialog__title'))
+    const close = getComputedStyle(el.querySelector('.el-dialog__close'))
+    return { padding: shell.padding, border: shell.borderColor, radius: shell.borderRadius, shadow: shell.boxShadow, titleSize: title.fontSize, titleLine: title.lineHeight, titleWeight: title.fontWeight, titleColor: title.color, closeColor: close.color }
+  })
+  await page.getByRole('dialog', { name: '回复邮件' }).getByRole('button', { name: '关闭此对话框' }).click()
+  await reply.waitFor({ state: 'hidden' })
+  await detail.getByRole('button', { name: '港口填写规则' }).click()
+  const guide = detail.locator('.bill-port-rules:visible')
+  await guide.waitFor()
+  const guideStyles = await guide.evaluate(el => {
+    const shell = getComputedStyle(el)
+    const title = getComputedStyle(el.querySelector('header h2'))
+    const close = getComputedStyle(el.querySelector('header button'))
+    return { padding: shell.padding, border: shell.borderColor, radius: shell.borderRadius, shadow: shell.boxShadow, titleSize: title.fontSize, titleLine: title.lineHeight, titleWeight: title.fontWeight, titleColor: title.color, closeColor: close.color }
+  })
+  assert.deepEqual(guideStyles, reference, 'port guide frame follows reply dialog tokens')
+  await guide.getByRole('button', { name: '关闭填写引导' }).click()
+  await detail.getByRole('button', { name: '演示说明' }).click()
+  const panel = page.getByRole('dialog', { name: '需求说明' })
+  await panel.waitFor()
+  const reviewStyles = await panel.evaluate(el => {
+    const shell = getComputedStyle(el)
+    const title = getComputedStyle(el.querySelector('.lucky-floating-frame__header h2'))
+    const close = getComputedStyle(el.querySelector('.lucky-floating-frame__close'))
+    return { padding: shell.padding, border: shell.borderColor, radius: shell.borderRadius, shadow: shell.boxShadow, titleSize: title.fontSize, titleLine: title.lineHeight, titleWeight: title.fontWeight, titleColor: title.color, closeColor: close.color }
+  })
+  assert.deepEqual(reviewStyles, reference, 'review frame follows reply dialog tokens')
+  await panel.getByRole('button', { name: '客户多次提交补料资料', exact: true }).click()
+  const reviewGeometry = await panel.evaluate(el => { const shell = el.getBoundingClientRect(); const title = el.querySelector('.review-panel__title-back').getBoundingClientRect(); const body = el.querySelector('.review-panel__body').getBoundingClientRect(); const close = el.querySelector('.lucky-floating-frame__close').getBoundingClientRect(); return { titleTop: Math.round(title.top - shell.top), bodyTop: Math.round(body.top - shell.top), titleRight: title.right, closeLeft: close.left } })
+  assert.ok(Math.abs(reviewGeometry.titleTop - replyGeometry.titleTop) <= 2, 'title aligns with reply dialog')
+  assert.equal(reviewGeometry.bodyTop, replyGeometry.bodyTop, 'content starts at the same vertical position as reply dialog')
+  assert.ok(reviewGeometry.titleRight <= reviewGeometry.closeLeft, 'title does not overlap close action')
+  const box = await panel.boundingBox()
+  await page.mouse.move(box.x + 40, box.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(box.x - 650, box.y + 380, { steps: 10 })
+  await page.mouse.up()
+  const moved = await panel.boundingBox()
+  assert.ok(moved.x < box.x && moved.y > box.y)
+  assert.equal(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.review-panel'), { x: moved.x + 30, y: moved.y + 100 }), true)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.waitForFunction(() => { const r = document.querySelector('.review-panel')?.getBoundingClientRect(); return r && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth })
+  assert.ok(await panel.getByRole('button', { name: '关闭需求说明' }).isVisible())
+  console.log('PASS: reply, port guide and review frame styles; review stacking after drag')
+} finally { await browser.close() }

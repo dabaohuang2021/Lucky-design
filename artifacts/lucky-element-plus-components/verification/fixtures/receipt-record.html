@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<title>委托草稿隔离验证</title>
+<div id="app"></div>
+<script type="module">
+  import { createApp, h, reactive, ref } from 'vue'
+  import { ElConfigProvider } from 'element-plus'
+  import zhCn from 'element-plus/es/locale/lang/zh-cn'
+  import BillDetailWorkspace from '/src/pages/bill-detail/BillDetailWorkspace.vue'
+  import '/src/styles/element-plus-lucky.scss'
+  import '/src/styles/tokens.css'
+  import '/src/styles/element-plus-theme.css'
+  import '/src/styles/app.css'
+  const records = reactive(['A', 'B'].map(key => ({
+    key, bill: 'SAME-BILL-NUMBER', billKind: '单票', status: 'warning', statusLabel: '待处理',
+    customer: `客户${key}`, customerEmail: `${key}@example.com`, carrier: 'COSCO', handler: '操作员',
+    content: `委托${key}`, bookingNo: `BOOKING-${key}`, createdAt: '2026-12-14 09:00',
+    cutoffSecondary: '', cutoffWithin5h: false, origin: 'NINGBO, CHINA', destination: 'COCHIN, INDIA',
+    mergeType: '单票', mergeNo: '—', tag: [], note: '', feedback: '',
+  })))
+  createApp({ setup() {
+    const active = ref(-1)
+    return () => h(ElConfigProvider, { locale: zhCn }, { default: () => h('main', { class: 'lucky-theme' }, [
+      h('output', { 'aria-label': '已保存草稿', hidden: true }, JSON.stringify(records)),
+      h('nav', records.map((row, index) => h('button', { onClick: () => active.value = index }, `打开委托${row.key}`))),
+      active.value < 0 ? null : h(BillDetailWorkspace, {
+        key: records[active.value].key, record: records[active.value], billNumber: records[active.value].bill,
+        onReturnList: () => active.value = -1,
+        onRecordSaved: values => Object.assign(records[active.value], values),
+        onSupplementSaved: patch => Object.assign(records[active.value], patch),
+      }),
+    ]) })
+  } }).mount('#app')
+</script>
+</html>

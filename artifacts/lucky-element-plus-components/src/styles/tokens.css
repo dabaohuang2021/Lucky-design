@@ -211,6 +211,12 @@
   --lucky-z-modal: 1000;
   --lucky-z-toast: 1100;
 
+  /* Preview-only review tools sit above Element Plus business dialogs (2000+).
+   * These are showcase extensions, not product design layer values. */
+  --lucky-z-review: 10000;
+  --lucky-z-review-highlight: calc(var(--lucky-z-review) - 1);
+  --lucky-z-review-menu: calc(var(--lucky-z-review) + 1);
+
   /* Component */
   --lucky-layout-table-left-width-home: 670px;
   --lucky-layout-table-middle-width-home: 2630px;

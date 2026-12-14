@@ -23,11 +23,13 @@ const props = defineProps<{
   embedded?: boolean
   expanded?: boolean
   appendTo?: HTMLElement
+  matchExpandedStyle?: boolean
+  kind?: 'vc'
 }>()
-const emit = defineEmits<{ toggle: [] }>()
+const emit = defineEmits<{ toggle: []; opened: [content: HTMLElement] }>()
 
 // Local sample files are real downloadable documents, shared by the demo records.
-const attachments = [
+const instructionAttachments = [
   { name: '提单补料.pdf', file: 'shipping-instruction.pdf', type: 'PDF' },
   { name: '装箱清单.csv', file: 'packing-list.csv', type: 'CSV' },
   { name: 'VGM申报.csv', file: 'vgm-manifest.csv', type: 'CSV' },
@@ -35,14 +37,17 @@ const attachments = [
   { name: '委托说明.txt', file: 'instructions.txt', type: 'TXT' },
   { name: '提单预览件.pdf', file: 'bill-preview.pdf', type: 'PDF' },
 ]
+const attachments = computed(() => props.kind === 'vc' ? [{ name: 'VC件.pdf', file: 'bill-preview.pdf', type: 'PDF' }] : instructionAttachments)
 const mailScroll = ref<HTMLElement | null>(null)
+defineExpose({ mailScroll })
 const attachmentSection = ref<HTMLElement | null>(null)
 const previewOpen = ref(false)
 const activeIndex = ref(0)
 const previewText = ref('')
-const activeAttachment = computed(() => attachments[activeIndex.value]!)
+const activeAttachment = computed(() => attachments.value[activeIndex.value]!)
 const fileUrl = (file: string) => `/demo-mail/${file}`
-const subject = computed(() => props.row ? `${props.row.content} · ${props.row.billKind}` : '')
+const subject = computed(() => props.row ? props.kind === 'vc' ? `VC 邮件 · ${props.row.bill}` : `${props.row.content} · ${props.row.billKind}` : '')
+watch(() => props.kind, () => { activeIndex.value = 0 })
 
 watch(open, async (value) => {
   if (!value) {
@@ -80,23 +85,24 @@ const previewAttachment = (index: number) => {
 </script>
 
 <template>
-  <component :is="embedded ? 'div' : LuckyDialog" v-bind="embedded ? {} : { modelValue: open && !showAttachments, title: '邮件详情', width: 'min(1120px, calc(100vw - 48px))', top: '4vh' }" :class="embedded ? 'pattern-mail-embedded' : 'pattern-mail-dialog'" @update:model-value="open = $event">
-    <div v-if="row" ref="mailScroll" class="pattern-mail-scroll">
+  <component :is="embedded ? 'div' : LuckyDialog" v-bind="embedded ? {} : { modelValue: open && !showAttachments, title: '邮件详情', width: 'min(1120px, calc(100vw - 48px))', top: '4vh' }" :class="[embedded ? 'pattern-mail-embedded' : 'pattern-mail-dialog', { 'pattern-mail-expanded-style': !embedded && matchExpandedStyle }]" @update:model-value="open = $event" @opened="mailScroll && emit('opened', mailScroll)">
+    <div v-if="row" ref="mailScroll" class="pattern-mail-scroll" :class="{ 'pattern-mail-card': !embedded && matchExpandedStyle }">
       <header class="pattern-mail-header">
-        <PatternMailHeader :subject="subject" :time="row.createdAt" direction="received" :collapsible="embedded" :expanded="embedded ? expanded : true" :sender="row.customerEmail" recipient="operations@lucky.example" @toggle="emit('toggle')" />
+        <PatternMailHeader :subject="subject" :time="row.createdAt" direction="received" :collapsible="embedded" :expanded="embedded ? expanded : true" :sender="kind === 'vc' ? `${row.carrier.toLowerCase()}@carrier.example` : row.customerEmail" recipient="operations@lucky.example" @toggle="emit('toggle')" />
       </header>
       <article class="pattern-mail-body" aria-label="委托正文">
         <p>{{ row.bill }}<br>{{ row.bookingNo }}</p>
-        <p>{{ row.content }}<br>请按附件资料办理提单补料，核对收发货人、箱号、件毛体及船公司信息。<br>申报按无货代单，船司代申报，提单上显示实际买卖双方。</p>
+        <p v-if="kind === 'vc'">船公司已发送该提单的 VC 件，请查看附件并核对提单信息。</p>
+        <p v-else>{{ row.content }}<br>请按附件资料办理提单补料，核对收发货人、箱号、件毛体及船公司信息。<br>申报按无货代单，船司代申报，提单上显示实际买卖双方。</p>
         <div class="pattern-mail-signature">
-          <p>{{ row.customer }}<br>国际物流业务部</p>
-          <p>船公司：{{ row.carrier }}<br>{{ row.customerEmail }}</p>
+          <p>{{ kind === 'vc' ? row.carrier : row.customer }}<br>{{ kind === 'vc' ? '客户服务部' : '国际物流业务部' }}</p>
+          <p>船公司：{{ row.carrier }}<br>{{ kind === 'vc' ? `${row.carrier.toLowerCase()}@carrier.example` : row.customerEmail }}</p>
         </div>
       </article>
       <section ref="attachmentSection" class="pattern-mail-attachments" aria-label="邮件附件">
         <div class="pattern-mail-attachments-heading">
           <Paperclip :size="14" /><span>{{ attachments.length }} 个附件</span>
-          <a :href="fileUrl('attachments.zip')" download="委托邮件附件.zip">全部下载</a>
+          <a :href="fileUrl(kind === 'vc' ? 'bill-preview.pdf' : 'attachments.zip')" :download="kind === 'vc' ? 'VC件.pdf' : '委托邮件附件.zip'">全部下载</a>
         </div>
         <ul>
           <li v-for="(attachment, index) in attachments" :key="attachment.file">
