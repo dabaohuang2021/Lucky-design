@@ -80,6 +80,7 @@ import {
 } from './components'
 import type { LuckyStatus } from './components'
 import PatternMailDialog from './components/PatternMailDialog.vue'
+import PatternKeywordInput from './components/PatternKeywordInput.vue'
 import DemoProductNavigationAccount from './components/DemoProductNavigationAccount.vue'
 import type BillDetailPatternComponent from './pages/bill-detail/BillDetailPattern.vue'
 import ReceiptActionDialog from './pages/bill-receipt/ReceiptActionDialog.vue'
@@ -1183,8 +1184,10 @@ patternActiveGroupId.value = patternSavedGroups.value[0]?.id ?? ''
 const patternVisibleGroups = computed(() =>
   patternSavedGroups.value.filter((group) => group.tab === patternPrimaryTab.value),
 )
+const patternKeywordDrafting = ref(false)
+const patternKeywordInput = ref<InstanceType<typeof PatternKeywordInput> | null>(null)
 const patternDirty = computed(
-  () => JSON.stringify(createPatternQuerySnapshot()) !== JSON.stringify(patternApplied.value),
+  () => patternKeywordDrafting.value || JSON.stringify(createPatternQuerySnapshot()) !== JSON.stringify(patternApplied.value),
 )
 const patternTabRows = computed(() => {
   if (patternPrimaryTab.value === 'vgm-submit') return vgmRecords
@@ -1239,11 +1242,10 @@ const patternFilterValueMatches = (row: PatternRecord, key: PatternFilterKey, va
       row.workOrder,
       row.mergeNo,
       row.relatedOrder,
-      row.relatedVgm,
       row.content,
       row.customer,
     ].join(' ').toLowerCase()
-    return tokens.every((token) => haystack.includes(token))
+    return tokens.length === 0 || tokens.some((token) => haystack.includes(token))
   }
   return true
 }
@@ -1685,22 +1687,25 @@ const discardDraftAndSwitchPatternTab = () => {
 
 const runPatternQuery = async () => {
   if (patternQueryLoading.value) return
+  patternKeywordInput.value?.addDraft()
   patternActiveGroupId.value = ''
   const generation = ++patternQueryGeneration
-  patternApplied.value = createPatternQuerySnapshot()
+  const snapshot = createPatternQuerySnapshot()
   patternQueryLoading.value = true
   patternDemoState.value = 'normal'
   patternPage.value = 1
   await resetPatternTableScroll()
   if (patternLoadingTimer) clearTimeout(patternLoadingTimer)
   await new Promise<void>((resolve) => {
-    patternLoadingTimer = setTimeout(resolve, 420)
+    patternLoadingTimer = setTimeout(resolve, 700)
   })
   if (generation !== patternQueryGeneration) return
+  patternApplied.value = snapshot
   patternQueryLoading.value = false
 }
 
 const resetPatternFilters = () => {
+  patternKeywordInput.value?.clearAll()
   Object.assign(patternFilters, createDefaultPatternFilters())
   patternCompany.value = ['MSK', 'COSCO', 'MSC']
   patternCreatedAt.value = ['2026-04-01', '2026-04-30']
@@ -3000,14 +3005,14 @@ onBeforeUnmount(() => {
                   <template #label="{ label: optionLabel }">更新时间：{{ optionLabel }}</template>
                   <ElOption label="今天" value="today" /><ElOption label="近 7 天" value="7d" /><ElOption label="近 30 天" value="30d" />
                 </LuckySelect>
-                <LuckyInput
+                <PatternKeywordInput
                   v-if="patternVisibleFilters.search"
+                  ref="patternKeywordInput"
                   v-model="patternFilters.search"
                   placeholder="搜索委托/提单号/工单，多个使用逗号/空格/分号分隔"
-                  :prefix-icon="Search"
                   class="pattern-filter-search"
-                  aria-label="搜索委托、提单号或工单"
-                  @keyup.enter="runPatternQuery"
+                  aria-label="搜索委托、提单号或工单，支持多个关键词"
+                  @draft-change="patternKeywordDrafting = $event"
                 />
                 <div class="pattern-check-group">
                   <LuckyCheckbox v-if="patternVisibleFilters.hasVgm" v-model="patternHasVgm">有VGM</LuckyCheckbox>
@@ -3060,7 +3065,7 @@ onBeforeUnmount(() => {
                       </ElDropdownItem>
                     </template>
                   </LuckySplitButton>
-                  <LuckyButton @click="resetPatternFilters">重置</LuckyButton>
+                  <LuckyButton data-workbench-anchor="list.actions.reset" @click="resetAndQueryPatternFilters">重置</LuckyButton>
                   <LuckyButton link class="pattern-query-settings" @click="openPatternQuerySettings">
                     <SlidersHorizontal :size="16" :stroke-width="1.75" />设置查询条件
                   </LuckyButton>
