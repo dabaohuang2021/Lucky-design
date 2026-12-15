@@ -71,7 +71,7 @@
 
 同步配置示例区分已保存值与编辑草稿：保存仅在当前演示实例生效；取消、关闭按钮和 Escape 在有修改时请求确认；继续编辑保留草稿，放弃后恢复已保存值。刷新后恢复默认值，不调用服务。导航组件切换主状态会清空下级状态，重复点击已选下级可取消。
 
-相关回归：`node lucky-code-showcase-verify.mjs`、`node lucky-remaining-showcase-verify.mjs`、`node lucky-status-navigation-state-verify.mjs`。代码可编译与示例交互通过不等于业务路由、保存、通知或提交服务已经接入；详情范式的单独问题仍见 `verification/detail-audit.md`。
+展示站与页面范式的回归统一由 `npm run verify` 执行，不再以根目录历史脚本作为验收入口。代码可编译与示例交互通过不等于业务路由、保存、通知或提交服务已经接入；详情范式的单独问题仍见 `verification/detail-audit.md`。
 
 ## 本地运行
 
@@ -90,13 +90,17 @@ npm run dev
 
 ```bash
 npm run typecheck
-npm run build
-node lucky-verify.mjs
-node lucky-page-contract.mjs
-node lucky-interaction-verify.mjs
-node lucky-round2-verify.mjs
-node lucky-a11y-verify.mjs
+npm run verify
 ```
+
+`npm run verify` 是发布前统一门禁，依次执行：
+
+1. 页面契约与 Lucky 命名空间检查。
+2. 类型检查和生产构建。
+3. 自动启动本地服务的 25 项页面/交互回归，覆盖需求迭代流程、列表/详情数据联动、详情状态按钮、客户协作、基础规范、组件展示与整站布局一致性。
+4. `verify:bundle` 包预算检查：首屏脚本、样式与首屏字体不超过 420 kB gzip（其中 JavaScript 320 kB、CSS 80 kB、字体 30 kB），并确认详情范式、PDF 预览和 PDF worker 不进入首屏。
+
+当前首屏传输约为 384 kB gzip；可使用 `npm run verify:bundle` 单独查看各文件实测值。`npm run verify:integration` 继续覆盖独立接入演示。
 
 ## 检索与反馈
 
@@ -123,13 +127,14 @@ node lucky-a11y-verify.mjs
 | `LuckySwitch` | 40 × 20 轨道；圆形滑块；正文语义 |
 | `LuckyPagination` | 标准 32（默认）/ 大 40 / 紧凑 28；r4 页码；中文分页文案；尺寸下拉 Teleport 主题 |
 | `LuckyTable` / `LuckyTableColumn` | 薄封装官方 `ElTable / ElTableColumn`；固定列常驻高层级和不透明底，中间列独立横向滚动 |
-| `LuckyDialog` | r8；20/24 padding；H6 标题；遮罩透明度 `.48`；主题随 Teleport 传递 |
+| `LuckyDialog` | r8；16/24 padding；H6 16/24/600 标题；遮罩透明度 `.48`；主题随 Teleport 传递 |
+| `LuckyFloatingFrame` | r8；16/24 padding；与 Dialog 共用边框、阴影与标题规格；拖动、缩放和显示状态由调用方负责 |
 | `LuckyBadge` | 数字与文字角标 20 高，大圆角 r12、小圆角 r4；`dot` 为 8px 未读点 |
 | `LuckyEmpty` | T4 空状态说明与中性视觉 |
 | `LuckyTooltip` | Teleport 浮层继承 `.lucky-theme`；正文 T4 14/22 |
 | `LuckyPopover` | Teleport 浮层继承 `.lucky-theme`；padding 16、r8；标题 H6 16/24/500、正文 T4 |
 
-共 26 个封装：24 个薄封装（`LuckyButton`、`LuckyInput`、`LuckySelect`、`LuckyDatePicker`、`LuckyCheckbox`、`LuckyTag`、`LuckyCapsule`、`LuckyTabs`、`LuckyFilterGroup`、`LuckyStatusFilter`、`LuckyForm`、`LuckyFormItem`、`LuckyRadio`、`LuckyRadioGroup`、`LuckySwitch`、`LuckyPagination`、`LuckyTable`、`LuckyTableField`、`LuckyTableColumn`、`LuckyDialog`、`LuckyBadge`、`LuckyEmpty`、`LuckyTooltip`、`LuckyPopover`）与 2 个组合控件：基于 `ElButtonGroup` + `ElDropdown` 的 `LuckySplitButton`、基于 `ElMenu` 的 `LuckyProductNavigation`。
+共 27 个封装：24 个薄封装（`LuckyButton`、`LuckyInput`、`LuckySelect`、`LuckyDatePicker`、`LuckyCheckbox`、`LuckyTag`、`LuckyCapsule`、`LuckyTabs`、`LuckyFilterGroup`、`LuckyStatusFilter`、`LuckyForm`、`LuckyFormItem`、`LuckyRadio`、`LuckyRadioGroup`、`LuckySwitch`、`LuckyPagination`、`LuckyTable`、`LuckyTableField`、`LuckyTableColumn`、`LuckyDialog`、`LuckyBadge`、`LuckyEmpty`、`LuckyTooltip`、`LuckyPopover`）与 3 个组合控件：基于 `ElButtonGroup` + `ElDropdown` 的 `LuckySplitButton`、基于 `ElMenu` 的 `LuckyProductNavigation`、统一非模态浮窗框架的 `LuckyFloatingFrame`。
 
 未显式声明尺寸的 Input、Select、Button 均默认 32px；搜索控件同为 32px。水平按钮组默认间距 16px，页面通过布局容器控制间距，不使用 Element Plus 的相邻按钮默认外边距。
 

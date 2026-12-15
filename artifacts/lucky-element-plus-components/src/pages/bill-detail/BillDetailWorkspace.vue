@@ -373,12 +373,14 @@ function openCustomerPreview() {
     ...(['货描', '唛头'] as const).map((label, index) => ({ label, group: '货物信息', column: index + 1, value: fields[label].value, kind: 'textarea' as const, maxLength: 4000 })),
   ]
   if (fields.单据类型.value === '合单') candidates.push({ label: '合单单号', group: '提单基础信息', column: 2, value: mergedBillNumbers.value, kind: 'textarea', maxLength: 2000 })
-  customerPreviewFields.value = candidates.filter(field => customerFieldError(field))
-  customerContainerSnapshot.value = containerPreview.value?.hasErrors ? containerPreview.value.snapshot() : undefined
-  if (props.reviewVersion === 'proposal' && !customerPreviewFields.value.length && !customerContainerSnapshot.value) {
+  const previewFields = candidates.filter(field => customerFieldError(field))
+  const previewSnapshot = containerPreview.value?.hasErrors ? containerPreview.value.snapshot() : undefined
+  if (!previewFields.length && !previewSnapshot) {
     ElMessage({ message: '当前提单无需客户协作补充资料', type: 'info', customClass: 'lucky-theme', appendTo: workspace.value, grouping: true })
     return
   }
+  customerPreviewFields.value = previewFields
+  customerContainerSnapshot.value = previewSnapshot
   customerPreviewKey.value += 1
   customerPreviewOpen.value = true
 }

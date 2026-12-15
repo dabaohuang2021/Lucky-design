@@ -107,6 +107,9 @@ expect(
   'Accessibility standard must point color exceptions to EX-012',
 )
 expect(workbenchReadme.includes(`共 ${componentCount} 个封装`), 'Workbench README component count must match the export index')
+expect(workbenchReadme.includes('LuckyFloatingFrame'), 'Workbench README must document LuckyFloatingFrame')
+expect(workbenchReadme.includes('16/24 padding'), 'Workbench README must document the shared 16/24 dialog frame')
+expect(!workbenchReadme.includes('20/24 padding'), 'Workbench README must not retain the obsolete 20/24 dialog padding')
 expect(!/共 22 个封装|22 个封装/.test(workbenchReadme), 'Workbench README must not retain the stale 22-component count')
 expect(!specHtml.includes('7 个直接填色待修证据'), 'Spec must not retain closed icon-color findings as pending')
 expect(specHtml.includes('<title>Lucky design') && !oldNamespace.test(specHtml), 'Spec page must be branded Lucky design only')

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import type { Component } from 'vue'
 import FoundationGuidelines from './showcase/FoundationGuidelines.vue'
 import {
   ElCheckbox,
@@ -80,7 +81,7 @@ import {
 import type { LuckyStatus } from './components'
 import PatternMailDialog from './components/PatternMailDialog.vue'
 import DemoProductNavigationAccount from './components/DemoProductNavigationAccount.vue'
-import BillDetailPattern from './pages/bill-detail/BillDetailPattern.vue'
+import type BillDetailPatternComponent from './pages/bill-detail/BillDetailPattern.vue'
 import ReceiptActionDialog from './pages/bill-receipt/ReceiptActionDialog.vue'
 import { receiptActions, receiptVgmStatus, type ReceiptAction, type ReceiptActionValues, type ReceiptSplitGroup } from './pages/bill-receipt/receipt-actions'
 import RequirementLocationHighlight from './pattern-review/RequirementLocationHighlight.vue'
@@ -264,7 +265,15 @@ function highlightOpenedMail(content: HTMLElement) {
 const patternMailRow = ref<PatternRecord | null>(null)
 const patternMailShowAttachments = ref(false)
 const patternMailKind = ref<'vc' | undefined>()
-const billDetailPattern = ref<InstanceType<typeof BillDetailPattern> | null>(null)
+const billDetailPatternComponent = shallowRef<Component | null>(null)
+let billDetailPatternLoad: Promise<void> | undefined
+const ensureBillDetailPattern = () => {
+  billDetailPatternLoad ??= import('./pages/bill-detail/BillDetailPattern.vue').then(({ default: component }) => {
+    billDetailPatternComponent.value = component
+  })
+  return billDetailPatternLoad
+}
+const billDetailPattern = ref<InstanceType<typeof BillDetailPatternComponent> | null>(null)
 const detailRecordKey = ref('')
 const detailRecord = computed<PatternRecord | undefined>(() => [...patternRecords, ...vgmRecords].find(row => row.key === detailRecordKey.value))
 const detailBillNumber = computed(() => detailRecord.value?.bill ?? 'DEMO-MBL-001')
@@ -372,6 +381,17 @@ const mobileNavRef = ref<HTMLDetailsElement | null>(null)
 const patternFrameRef = ref<HTMLElement | null>(null)
 const patternContentRef = ref<HTMLElement | null>(null)
 const patternPreviewOpen = ref(false)
+const previewStorageKey = 'lucky-pattern-preview'
+const savePreviewState = (page: 'list' | 'detail' | null) => {
+  try {
+    if (page) sessionStorage.setItem(previewStorageKey, JSON.stringify({ page, recordKey: detailRecordKey.value }))
+    else sessionStorage.removeItem(previewStorageKey)
+  } catch { /* Preview remains usable when session storage is unavailable. */ }
+}
+const handleDetailPreviewChange = (open: boolean) => {
+  detailPreviewOpen.value = open
+  savePreviewState(open ? 'detail' : null)
+}
 const reviewOpen = ref(false)
 const reviewVersion = computed(() => reviewOpen.value ? 'proposal' : 'baseline')
 watch([reviewOpen, patternMailOpen], ([review, mail]) => {
@@ -392,6 +412,7 @@ let searchHighlightTimer: ReturnType<typeof setTimeout> | undefined
 let searchHighlightElement: HTMLElement | null = null
 let searchHighlightHadTabIndex = true
 let patternResizeObserver: ResizeObserver | undefined
+let billDetailLoadObserver: IntersectionObserver | undefined
 let patternLoadingTimer: ReturnType<typeof setTimeout> | undefined
 let patternQueryGeneration = 0
 let previewReturnFocus: HTMLElement | null = null
@@ -928,7 +949,7 @@ const patternColumnDefinitions: Record<PatternColumnProfile, PatternColumnDefini
     { key: 'destination', prop: 'destination', label: '卸货港', width: 200 },
     { key: 'createType', prop: 'createType', label: '建单类型', width: 100 },
     { key: 'workOrder', prop: 'workOrder', label: '委托工单', width: 90 },
-    { key: 'relatedVgm', prop: 'relatedVgm', label: '关联VGM单据', width: 140 },
+    { key: 'relatedVgm', prop: 'relatedVgm', label: '关联VGM单据', width: 200 },
     { key: 'createdAt', prop: 'createdAt', label: '创建时间', width: 150, sortable: true },
     { key: 'handler', prop: 'handler', label: '处理人', width: 80 },
     { key: 'updatedAt', prop: 'updatedAt', label: '更新时间', width: 150, sortable: true },
@@ -1799,6 +1820,7 @@ const navigateToBillDetail = async (row: PatternRecord) => {
   selectedRowId.value = row.key
   detailRecordKey.value = row.key
   window.location.hash = 'pattern-detail'
+  await ensureBillDetailPattern()
   await nextTick()
   restoreHashSection()
   await billDetailPattern.value?.openPreview()
@@ -2194,6 +2216,7 @@ const openPatternPreview = async (event?: MouseEvent) => {
         ? document.activeElement
         : null
   patternPreviewOpen.value = true
+  savePreviewState('list')
   document.body.classList.add('pattern-preview-open')
   setPreviewBackgroundInert(true)
   await focusPreview()
@@ -2202,6 +2225,7 @@ const openPatternPreview = async (event?: MouseEvent) => {
 const closePatternPreview = async (preserveReview = false) => {
   if (!patternPreviewOpen.value) return
   patternPreviewOpen.value = false
+  savePreviewState(null)
   if (!preserveReview) reviewOpen.value = false
   document.body.classList.remove('pattern-preview-open')
   setPreviewBackgroundInert(false)
@@ -2321,7 +2345,24 @@ onMounted(async () => {
     })
     patternResizeObserver.observe(patternContentRef.value)
   }
+  billDetailLoadObserver = new IntersectionObserver((entries) => {
+    if (entries.some(entry => entry.isIntersecting)) void ensureBillDetailPattern()
+  }, { rootMargin: '900px 0px' })
+  for (const id of ['patterns', 'pattern-detail']) {
+    const section = document.getElementById(id)
+    if (section) billDetailLoadObserver.observe(section)
+  }
   await nextTick()
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(previewStorageKey) ?? 'null')
+    if (saved?.page === 'list' && window.location.hash === '#patterns') await openPatternPreview()
+    if (saved?.page === 'detail' && window.location.hash === '#pattern-detail') {
+      detailRecordKey.value = typeof saved.recordKey === 'string' ? saved.recordKey : ''
+      await ensureBillDetailPattern()
+      await nextTick()
+      await billDetailPattern.value?.openPreview()
+    }
+  } catch { /* Ignore unavailable or invalid saved preview state. */ }
   window.requestAnimationFrame(restoreHashSection)
   window.addEventListener('scroll', queueActiveSectionSync, { passive: true })
   window.addEventListener('resize', queueActiveSectionSync)
@@ -2345,6 +2386,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', handlePreviewKeydown)
   window.removeEventListener('keydown', handleGlobalKeydown)
   patternResizeObserver?.disconnect()
+  billDetailLoadObserver?.disconnect()
   setPreviewBackgroundInert(false)
   document.body.classList.remove('pattern-preview-open')
   if (sectionSyncFrame) window.cancelAnimationFrame(sectionSyncFrame)
@@ -2825,7 +2867,7 @@ onBeforeUnmount(() => {
         <section id="overlays" class="site-section demo-section">
           <div class="section-heading">
             <div><p class="section-kicker">09 / COMPONENTS</p><h2>浮层</h2></div>
-            <p>Popover 锚定触发器、无蒙层且不阻断页面；Dialog 有蒙层并管理焦点。浮层 r8，Popover padding 16，Dialog padding 20/24。</p>
+            <p>Popover 锚定触发器、无蒙层且不阻断页面；Dialog 有蒙层并管理焦点。浮层 r8，Popover padding 16，Dialog padding 16/24。</p>
           </div>
           <div class="demo-grid">
             <div class="demo-card demo-field">
@@ -3351,7 +3393,7 @@ onBeforeUnmount(() => {
                       <template v-else-if="column.key === 'relatedBill'">
                         <LuckyTooltip v-if="receiptGroup(row.key)" :content="receiptRelatedBill(row)" :disabled="receiptRelatedBillLabel(row) === receiptRelatedBill(row)" placement="top" :show-after="200">
                           <span class="pattern-related-bill">
-                            <LuckyTag variant="outline" :status="patternBillKindStatus(row.billKind)">{{ row.billKind === '主单' ? '子单' : '主单' }}</LuckyTag>
+                            <LuckyTag size="small">{{ row.billKind === '主单' ? '子单' : '主单' }}</LuckyTag>
                             <span>{{ receiptRelatedBillLabel(row) }}</span>
                           </span>
                         </LuckyTooltip>
@@ -3417,7 +3459,7 @@ onBeforeUnmount(() => {
             <div><p class="section-kicker">11 / DETAIL PATTERN</p><h2>详情范式</h2></div>
             <p>资料与表单对照，支持查看字段来源并引用清洗值。保存与提交按阶段接入。</p>
           </div>
-          <BillDetailPattern :row-actions="detailRecord ? receiptActions(detailRecord) : []" @row-action="detailRecord && openReceiptAction($event, detailRecord)" ref="billDetailPattern" v-model:review-open="reviewOpen" :review-version="reviewVersion" v-model:review-requirement="reviewRequirement" v-model:review-detail-open="reviewDetailOpen" :bill-number="detailBillNumber" :record="detailRecord" :status-label="detailRecord?.statusLabel" :status-tone="detailRecord?.status" @return-list="returnToPatternList" @record-saved="syncDetailToList" :tag-options="patternTagOptions" @supplement-saved="syncDetailSupplement" @preview-change="detailPreviewOpen = $event" @locate-list-mail="locateListMail" />
+          <component v-if="billDetailPatternComponent" :is="billDetailPatternComponent" :row-actions="detailRecord ? receiptActions(detailRecord) : []" @row-action="detailRecord && openReceiptAction($event, detailRecord)" ref="billDetailPattern" v-model:review-open="reviewOpen" :review-version="reviewVersion" v-model:review-requirement="reviewRequirement" v-model:review-detail-open="reviewDetailOpen" :bill-number="detailBillNumber" :record="detailRecord" :status-label="detailRecord?.statusLabel" :status-tone="detailRecord?.status" @return-list="returnToPatternList" @record-saved="syncDetailToList" :tag-options="patternTagOptions" @supplement-saved="syncDetailSupplement" @preview-change="handleDetailPreviewChange" @locate-list-mail="locateListMail" />
         </section>
 
         <footer class="site-footer">

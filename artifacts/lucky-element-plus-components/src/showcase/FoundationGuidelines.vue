@@ -97,7 +97,7 @@ const stateRules = [
 </template>
 
 <style scoped>
-.foundation-guidelines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--lucky-space-16); margin-bottom: var(--lucky-space-24); }
+.foundation-guidelines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lucky-space-16); margin-bottom: var(--lucky-space-24); }
 .foundation-card { min-width: 0; scroll-margin-top: var(--lucky-layout-nav-height); }
 .foundation-card--wide { grid-column: 1 / -1; }
 h3 { margin: 0; font-size: var(--lucky-font-size-h6); line-height: var(--lucky-line-height-h6); font-weight: var(--lucky-font-weight-h6); }

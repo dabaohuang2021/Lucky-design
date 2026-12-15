@@ -5,7 +5,7 @@ try {
   const page = await browser.newPage()
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto('http://127.0.0.1:4174/#foundation', { waitUntil: 'networkidle' })
+  await page.goto(`${process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'}/#foundation`, { waitUntil: 'networkidle' })
   const foundation = page.locator('#foundation')
   for (const id of ['foundation-radius', 'foundation-spacing', 'foundation-grid', 'foundation-shadow', 'foundation-states']) {
     await foundation.locator(`#${id}`).waitFor()

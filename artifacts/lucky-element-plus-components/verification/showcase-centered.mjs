@@ -3,7 +3,7 @@ import { chromium } from 'playwright'
 const browser = await chromium.launch()
 try {
  const page = await browser.newPage()
- await page.goto('http://127.0.0.1:4174/#basic-controls', { waitUntil: 'networkidle' })
+ await page.goto(`${process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'}/#basic-controls`, { waitUntil: 'networkidle' })
  for (const width of [1280, 1920, 2560, 3440]) {
   await page.setViewportSize({ width, height: 1080 })
   const boxes = await page.evaluate(() => {

@@ -66,7 +66,7 @@ const ports = [
         <header class="narrative-section__head"><h2 id="proof-title">从规范到页面</h2><p>同一条链路：Token → 封装 → 列表与详情。</p></header>
         <div class="narrative-proof">
           <a href="/#foundation"><strong>基础规范</strong><span>字号、色板、圆角、间距、阴影的场景化说明</span><ArrowRight :size="16" /></a>
-          <a href="/#basic-controls"><strong>组件与变体</strong><span>26 个封装，按钮、选择器、表格、浮层全链路</span><ArrowRight :size="16" /></a>
+          <a href="/#basic-controls"><strong>组件与变体</strong><span>27 个封装，按钮、选择器、表格、浮层全链路</span><ArrowRight :size="16" /></a>
           <a href="/#patterns"><strong>页面范式</strong><span>提单接单列表与详情，可直接预览与交互</span><ArrowRight :size="16" /></a>
           <a href="/integration-demo.html"><strong>接入演示</strong><span>独立入口，校验、保存与离开保护全流程</span><ArrowRight :size="16" /></a>
         </div>

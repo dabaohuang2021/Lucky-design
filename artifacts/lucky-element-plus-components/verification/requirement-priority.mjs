@@ -43,6 +43,7 @@ try {
   await detailPanel.locator('[data-requirement-id="merge"] .review-requirements__title').click()
   assert.ok(await detailPanel.getByRole('button', { name: '返回需求列表' }).isVisible())
   await page.reload({ waitUntil: 'networkidle' })
+  await page.locator('.bill-detail-preview').getByRole('button', { name: '关闭预览' }).click()
   await page.goto(`${process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'}/#patterns`, { waitUntil: 'networkidle' })
   await list.getByRole('button', { name: '视口预览' }).click()
   await list.getByRole('button', { name: '演示说明' }).click()

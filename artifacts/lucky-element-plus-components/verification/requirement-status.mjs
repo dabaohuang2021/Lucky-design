@@ -69,7 +69,7 @@ try {
   assert.equal((await status('merge').innerText()).trim(), '已关闭', 'detail changes sync back to existing list panel')
   assert.equal((await status('customer').innerText()).trim(), '进行中')
   await page.reload({ waitUntil: 'networkidle' })
-  await list.getByRole('button', { name: '视口预览', exact: true }).click()
+  await list.locator('.pattern-preview-close').waitFor({ state: 'visible' })
   await list.getByRole('button', { name: '演示说明', exact: true }).click()
   assert.equal(await history.getAttribute('aria-expanded'), 'false')
   assert.deepEqual(await order(), originalOrder.filter(id => id !== 'merge'))

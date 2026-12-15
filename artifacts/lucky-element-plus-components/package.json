@@ -8,8 +8,10 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "vue-tsc --noEmit",
-    "verify": "npm run build && npm run verify:review",
+    "verify": "npm run verify:contract && npm run build && npm run verify:review && npm run verify:bundle",
+    "verify:contract": "node lucky-page-contract.mjs && npm run check:names",
     "verify:review": "node verification/run-review.mjs",
+    "verify:bundle": "node scripts/check-bundle-budget.mjs",
     "verify:integration": "node verification/integration-demo.mjs",
     "check:names": "node scripts/verify-lucky-namespace.mjs"
   },

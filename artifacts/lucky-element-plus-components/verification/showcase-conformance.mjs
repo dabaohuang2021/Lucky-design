@@ -2,11 +2,13 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 const browser = await chromium.launch()
+const baseUrl = process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'
 try {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } })
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto('http://127.0.0.1:4174/#foundation', { waitUntil: 'networkidle' })
+  await page.goto(`${baseUrl}/#pattern-detail`, { waitUntil: 'networkidle' })
+  await page.locator('#pattern-detail .bill-detail-workspace').waitFor()
   const deviations = await page.evaluate(() => {
     const failures = []
     const expectStyle = (selector, property, token) => {
@@ -46,13 +48,13 @@ try {
   }
   await page.setViewportSize({ width: 1440, height: 1080 })
   await page.locator('#pattern-detail').getByRole('button', { name: '预览详情', exact: true }).click()
-  await page.locator('.bill-detail-preview').getByRole('tab', { name: '往来邮件 3', exact: true }).click()
+  await page.locator('.bill-detail-preview').getByRole('tab', { name: /往来邮件\s+\d+/, exact: true }).click()
   const badges = page.locator('.bill-detail-preview .pattern-mail-file-type > span')
   assert.equal(await badges.count(), 6)
   assert.ok(await badges.evaluateAll(nodes => nodes.every(el => el.getBoundingClientRect().right <= el.parentElement.getBoundingClientRect().right + 1)))
   await mkdir('output/playwright', { recursive: true })
   await page.screenshot({ path: 'output/playwright/showcase-conformance-mail.png' })
-  await page.locator('.bill-detail-preview').getByRole('tab', { name: '预览件记录 3', exact: true }).click()
+  await page.locator('.bill-detail-preview').getByRole('tab', { name: /预览件记录\s+\d+/, exact: true }).click()
   await page.locator('.bill-detail-preview .bill-preview-records__actions:visible').first().getByRole('button', { name: '联系客户' }).click()
   const reply = page.getByRole('dialog', { name: '回复邮件', exact: true })
   await reply.waitFor()

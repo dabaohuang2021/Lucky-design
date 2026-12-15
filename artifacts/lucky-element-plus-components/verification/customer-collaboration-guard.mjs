@@ -22,7 +22,7 @@ try {
   await page.mouse.up()
   const copyLink = detail.getByRole('button', { name: '复制链接', exact: true })
   const preview = page.getByRole('dialog', { name: '客户填写表单预览', exact: true })
-  const notice = detail.locator('.el-message').filter({ hasText: '当前提单无需客户协作补充资料' })
+  const notice = detail.locator('.el-message').filter({ hasText: '当前提单无需客户协作补充资料' }).last()
   const closePreview = () => preview.getByRole('button', { name: '关闭预览', exact: true }).click()
 
   // Existing invalid fields still open the preview in the proposal.
@@ -83,11 +83,12 @@ try {
   await preview.waitFor({ state: 'hidden' })
   await hsCode.fill('732690')
 
-  // Closing review restores baseline, including the original empty-preview behavior.
+  // Closing review restores the original visual version, but keeps the same no-error guard.
   await panel.getByRole('button', { name: '关闭需求说明' }).click()
   await copyLink.click()
-  await preview.waitFor()
-  assert.match(await preview.innerText(), /当前没有需要客户补充或修正的信息/)
+  await notice.waitFor()
+  assert.equal(await preview.isVisible(), false, 'baseline must not open an empty customer preview')
+  assert.deepEqual(await page.evaluate(() => window.clipboardWrites), [])
   assert.deepEqual(errors, [])
-  console.log('PASS: collaboration guard, ordinary/table errors, no clipboard writes and baseline isolation')
+  console.log('PASS: collaboration guard in both versions, ordinary/table errors and no clipboard writes')
 } finally { await browser.close() }

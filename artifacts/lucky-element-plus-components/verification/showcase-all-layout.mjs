@@ -4,7 +4,7 @@ const browser = await chromium.launch()
 try {
  const page = await browser.newPage({viewport:{width:1920,height:1080}})
  const errors=[]; page.on('pageerror',e=>errors.push(e.message))
- await page.goto('http://127.0.0.1:4174/#selection',{waitUntil:'networkidle'})
+ await page.goto(`${process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'}/#selection`,{waitUntil:'networkidle'})
  for(const width of [1280,1440,1920,2560,3440]) {
   await page.setViewportSize({width,height:1080})
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), `overflow ${width}`)
