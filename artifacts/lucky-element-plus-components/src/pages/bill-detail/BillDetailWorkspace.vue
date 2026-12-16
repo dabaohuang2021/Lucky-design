@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, reactive, ref, watch, onMounted, onBeforeUnmount, onActivated, onDeactivated } from 'vue'
-import { Bell, ChevronDown, CornerUpRight, Copy, Download, FileOutput, Link, Mail, Plus, Sparkles, RotateCcw, Trash2 } from '@lucide/vue'
+import { Bell, CircleAlert, ChevronDown, CornerUpRight, Copy, Download, FileOutput, Link, Mail, Plus, Sparkles, RotateCcw, Trash2 } from '@lucide/vue'
 import { ElDropdown, ElDropdownItem, ElDropdownMenu, ElMessage, ElOption, ElTabPane } from 'element-plus'
 import { LuckyBadge, LuckyButton, LuckyCapsule, LuckyCheckbox, LuckyDialog, LuckyForm, LuckyFormItem, LuckyInput, LuckyPopover, LuckyRadio, LuckyRadioGroup, LuckySelect, LuckyTabs, LuckyTag, LuckyTooltip } from '../../components'
 import BillPartyPreview from './BillPartyPreview.vue'
@@ -243,14 +243,27 @@ const referenceTreeSelection = ref<string[]>([])
 const customerReferenceError = ref('')
 const detailFormBody = ref<HTMLElement>()
 const showBackToTop = ref(false)
-const portRules = [
-  'ENS 舱单表须在各船规定的 ENS CUT OFF 时间前提供，相关单证信息请认真填写。',
-  '请完整填写表单内容；件毛体数据最多保留两位小数。目的港代理信息默认展示，表三为目的港截单要求，请按要求提供截单资料。',
-  '如有转运等特殊要求，请在提单品名中按船司格式补充；不确定时先向相关单证人员确认。',
-  '如有分开截单要求，请在截单前申请，并另行提供分开截单保函。',
-  '请提供出运货物的六位或六位以上 HS CODE。如需展示在提单上，请补充在货描内；收货人为 TO ORDER 时，第一通知人不可为银行。',
-  '提单类型未勾选时默认出正本。请核对要求后选择；如需电放，需先完成正本流程。',
+const portRuleGroups = [
+  {
+    title: '客户备注',
+    notes: [
+      { title: '', important: false, paragraphs: ['如有转运等特殊要求，请在提单品名中按船司格式补充；不确定时先向相关单证人员确认。', '提单类型未勾选时默认出正本。请核对要求后选择；如需电放，需先完成正本流程。'] },
+    ],
+  },
+  {
+    title: '海关规则',
+    notes: [
+      { title: '截单与单证', important: true, paragraphs: ['ENS 舱单表须在各船规定的 ENS CUT OFF 时间前提供，相关单证信息请认真填写。', '如有分开截单要求，请在截单前申请，并另行提供分开截单保函。'] },
+      { title: '货物及相关方信息', important: true, paragraphs: ['请提供出运货物的六位或六位以上 HS CODE。如需展示在提单上，请补充在货描内；收货人为 TO ORDER 时，第一通知人不可为银行。'] },
+      { title: '表单填写提醒', important: false, paragraphs: ['请完整填写表单内容；件毛体数据最多保留两位小数。目的港代理信息默认展示，表三为目的港截单要求，请按要求提供截单资料。'] },
+    ],
+  },
 ]
+function closePortRulesOnEscape(event: KeyboardEvent) {
+  if (!portRulesOpen.value) return
+  event.stopPropagation()
+  portRulesOpen.value = false
+}
 function returnToFormTop() {
   detailFormBody.value?.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -641,10 +654,22 @@ const tools = [
         </div>
           <div class="bill-detail-form__floating-actions">
             <LuckyPopover v-model:visible="portRulesOpen" trigger="click" placement="left-end" :width="520" :append-to="workspace" popper-class="bill-port-guide-popper" :show-arrow="false" :popper-options="{ strategy: 'fixed' }">
-              <template #reference><LuckyButton class="bill-detail-port-rules" aria-label="港口填写规则" title="港口填写规则"><Bell :size="20" fill="currentColor" /></LuckyButton></template>
+              <template #reference><LuckyButton class="bill-detail-port-rules" aria-label="港口填写规则" title="港口填写规则" :aria-expanded="portRulesOpen" @keydown.esc="closePortRulesOnEscape"><Bell :size="20" fill="currentColor" /></LuckyButton></template>
               <LuckyFloatingFrame class="bill-port-rules" title="提单填写引导" close-label="关闭填写引导" aria-label="提单填写引导" @close="portRulesOpen = false" @keydown.esc.stop="portRulesOpen = false">
-                <h4>客户备注</h4>
-                <ol><li v-for="rule in portRules" :key="rule">{{ rule }}</li></ol>
+                <div class="bill-port-rules__body">
+                  <section v-for="group in portRuleGroups" :key="group.title" class="bill-port-rules__group">
+                    <h3>{{ group.title }}</h3>
+                    <div class="bill-port-rules__card">
+                      <div v-for="note in group.notes" :key="note.paragraphs[0]" class="bill-port-rules__note">
+                        <h4 v-if="note.title">
+                          <CircleAlert v-if="note.important" :size="16" :stroke-width="1.75" aria-hidden="true" />
+                          {{ note.title }}
+                        </h4>
+                        <p v-for="paragraph in note.paragraphs" :key="paragraph">{{ paragraph }}</p>
+                      </div>
+                    </div>
+                  </section>
+                </div>
               </LuckyFloatingFrame>
             </LuckyPopover>
             <LuckyButton v-if="showBackToTop" class="bill-detail-back-top" aria-label="回到顶部" title="回到顶部" @click="returnToFormTop"><ChevronDown :size="20" /></LuckyButton>
@@ -709,12 +734,17 @@ const tools = [
 .bill-detail-form .bill-detail-port-rules.el-button:hover { background: var(--lucky-color-neutral-white); color: var(--lucky-color-palette-warning-primary); }
 .bill-detail-back-top { width: 40px; height: 40px; padding: 0; color: var(--lucky-color-neutral-regular); }
 .bill-detail-back-top :deep(svg) { transform: rotate(180deg); }
-.bill-detail-workspace :deep(.bill-port-guide-popper) { padding: 0; border: 0; background: transparent; box-shadow: none; }
-.bill-port-rules h4 { margin: 0 0 var(--lucky-space-8); }
-.bill-port-rules { max-height: min(560px, 70vh); overflow-y: auto; }
-.bill-port-rules ol { margin: 0; padding: var(--lucky-space-16) var(--lucky-space-24) var(--lucky-space-16) var(--lucky-space-40); border: var(--lucky-border-width) solid var(--lucky-color-neutral-border-lighter); border-radius: var(--lucky-radius-small); background: var(--lucky-color-neutral-fill-light); }
-.bill-port-rules li { padding-left: var(--lucky-space-8); line-height: 1.6; }
-.bill-port-rules li + li { margin-top: var(--lucky-space-16); }
+.bill-detail-workspace :deep(.bill-port-guide-popper) { max-width: calc(100vw - var(--lucky-space-32)); padding: 0; border: 0; background: transparent; box-shadow: none; }
+.bill-port-rules { display: flex; flex-direction: column; max-height: min(560px, 70vh); text-align: start; }
+.bill-port-rules__body { min-height: 0; overflow-y: auto; }
+.bill-port-rules__group + .bill-port-rules__group { margin-top: var(--lucky-space-16); }
+.bill-port-rules__group h3 { margin: 0 0 var(--lucky-space-12); padding: var(--lucky-space-2) 0 var(--lucky-space-2) var(--lucky-space-12); border-inline-start: var(--lucky-space-4) solid var(--lucky-color-brand-primary); font-size: var(--lucky-font-size-h7); line-height: var(--lucky-line-height-h7); font-weight: var(--lucky-font-weight-h7); }
+.bill-port-rules__card { padding: var(--lucky-space-12); border: var(--lucky-border-width) solid var(--lucky-color-neutral-border-lighter); border-radius: var(--lucky-radius-small); background: var(--lucky-color-neutral-border-extralight); overflow-wrap: anywhere; }
+.bill-port-rules__note + .bill-port-rules__note { margin-top: var(--lucky-space-8); padding-top: var(--lucky-space-8); border-top: var(--lucky-border-width) solid var(--lucky-color-neutral-border-lighter); }
+.bill-port-rules__note h4 { display: flex; align-items: center; gap: var(--lucky-space-4); margin: 0 0 var(--lucky-space-4); font-size: var(--lucky-font-size-h7); line-height: var(--lucky-line-height-h7); font-weight: var(--lucky-font-weight-h7); }
+.bill-port-rules__note h4 > svg { flex: none; color: var(--lucky-color-palette-warning-primary); }
+.bill-port-rules__note p { margin: 0; }
+.bill-port-rules__note p + p { margin-top: var(--lucky-space-4); }
 .bill-detail-actions, .bill-detail-summary, .bill-detail-collaboration { display: flex; align-items: center; flex-wrap: wrap; gap: var(--lucky-space-12); padding: var(--lucky-space-8) var(--lucky-space-12); border-bottom: var(--lucky-border-width) solid var(--lucky-color-neutral-border-lighter); }
 .bill-detail-actions { justify-content: space-between; }
 .bill-detail-actions__context, .bill-detail-actions__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lucky-space-16); }

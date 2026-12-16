@@ -386,14 +386,11 @@ code {
   cursor: pointer;
 }
 
-.site-search__close:hover {
-  color: var(--lucky-color-neutral-primary);
-  background: var(--lucky-color-neutral-border-extralight);
-}
-
-.site-search__close:focus-visible {
-  outline: 2px solid var(--lucky-color-brand-primary);
-  outline-offset: 2px;
+.lucky-theme .pattern-column-settings__close.el-button {
+  width: var(--lucky-space-24);
+  height: var(--lucky-space-24);
+  padding: 0;
+  background: transparent;
 }
 
 .site-search__summary {

@@ -1060,20 +1060,49 @@
   font-weight: var(--lucky-font-weight-semibold);
 }
 
-/* Element Plus defaults the dialog close icon to --el-color-info. Treat it as
- * a neutral icon action: regular at rest, primary on hover/focus. */
-.lucky-theme .el-dialog__headerbtn .el-dialog__close {
+/* Header close actions share a 24px hover surface inside their existing hit area. */
+.lucky-theme :is(.el-dialog__headerbtn, .el-message-box__headerbtn, .lucky-floating-frame__close, .lucky-close-action) {
+  isolation: isolate;
+  cursor: pointer;
+}
+
+.lucky-theme :is(.el-dialog__headerbtn, .el-message-box__headerbtn) {
+  display: grid;
+  place-items: center;
+}
+
+.lucky-theme .lucky-close-action { position: relative; }
+
+.lucky-theme :is(.el-dialog__headerbtn, .el-message-box__headerbtn, .lucky-floating-frame__close, .lucky-close-action):is(:hover, :focus-visible)::before {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  z-index: -1;
+  inline-size: var(--lucky-space-24);
+  block-size: var(--lucky-space-24);
+  border-radius: var(--lucky-radius-small);
+  background: var(--lucky-color-neutral-border-extralight);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.lucky-theme :is(.el-dialog__close, .el-message-box__close, .lucky-floating-frame__close.el-button, .lucky-close-action) {
   color: var(--lucky-color-neutral-secondary);
-  font-size: var(--lucky-icon-size-md);
   transition: color var(--lucky-motion-duration-fast) var(--lucky-motion-ease-standard);
 }
 
-.lucky-theme .el-dialog__headerbtn:hover .el-dialog__close,
-.lucky-theme .el-dialog__headerbtn:focus-visible .el-dialog__close {
+.lucky-theme :is(.el-dialog__close, .el-message-box__close) { font-size: var(--lucky-icon-size-md); }
+
+.lucky-theme :is(.el-dialog__headerbtn, .el-message-box__headerbtn):is(:hover, :focus-visible) :is(.el-dialog__close, .el-message-box__close),
+.lucky-theme :is(.lucky-floating-frame__close.el-button, .lucky-close-action):is(:hover, :focus-visible) {
   color: var(--lucky-color-brand-primary);
 }
 
-.lucky-theme .el-dialog__headerbtn:focus-visible {
+.lucky-theme .lucky-floating-frame__close.el-button.is-text:not(.is-disabled):is(:hover, :focus-visible) {
+  background-color: transparent;
+}
+
+.lucky-theme :is(.el-dialog__headerbtn, .el-message-box__headerbtn, .lucky-floating-frame__close, .lucky-close-action):focus-visible {
   border-radius: var(--lucky-radius-small);
   outline: 2px solid var(--lucky-color-brand-lighter);
   outline-offset: -2px;

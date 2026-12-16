@@ -1,7 +1,7 @@
 export type ReviewPage = 'list' | 'detail'
 export type ReviewTarget = 'mail' | 'reference' | 'merge' | 'mail-preview' | 'collaboration'
 export type RequirementPriority = 'P0' | 'P1' | 'P2' | 'P3'
-export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management'
+export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management' | 'receipt-tab-groups'
 
 type RequirementSection = {
   title: string
@@ -21,6 +21,17 @@ export type ReviewRequirement = {
 
 // Add requirement copy and navigation targets here; the panel renders this definition.
 export const requirementItems: ReviewRequirement[] = [
+  {
+    id: 'receipt-tab-groups', number: '11', title: '提单接单状态分组调整', priority: 'P2',
+    sections: [
+      { title: '业务目标', text: '调整提单接单状态归并，使待处理事项和出单异常分别汇总。' },
+      { title: '一级分组', text: '依次为全部、待处理、系统处理中、出单异常、已提交船公司、草稿已出、VC已出、已关闭。' },
+      { title: '二级分组', text: '待处理依次包含待处理、待生成预览件、待提交船公司、预览件提交异常、预览件对比异常、提交船公司异常；系统处理中包含提交预览件中、提交船公司中；出单异常包含草稿异常、COPY件异常。' },
+      { title: '数量与未读', text: '各级数量和未读数依据当前筛选结果和新分组汇总，选择分组后仅展示该组记录。' },
+      { title: '实现边界', text: '提单接单的原始版和演示版同步使用新分组。各委托状态继续沿用现有操作。', boundary: true },
+    ],
+    version: '原始版与演示版同步使用新状态分组',
+  },
   {
     "id": "customer",
     "priority": "P1",

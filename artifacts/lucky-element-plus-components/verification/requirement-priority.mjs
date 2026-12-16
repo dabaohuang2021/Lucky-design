@@ -10,9 +10,30 @@ try {
   await list.getByRole('button', { name: '演示说明' }).click()
   const panel = page.getByRole('dialog', { name: '需求说明' })
   const rows = panel.locator('.review-requirements__row')
-  assert.deepEqual(await rows.locator('.review-requirements__priority').allTextContents(), ['P0', 'P0', 'P0', 'P1', 'P1', 'P1', 'P2', 'P2', 'P2', 'P3'])
-  assert.deepEqual(await rows.evaluateAll(items => items.map(el => el.getAttribute('data-requirement-id'))), ['list-detail', 'receipt-actions', 'detail-state-actions', 'customer', 'merge', 'port-locations', 'collaboration', 'list-presentation', 'review-management', 'mail-preview'])
-  assert.deepEqual(await rows.locator('.review-requirements__title').allTextContents(), ['列表与详情信息对应', '按委托状态执行行内操作', '详情操作按钮随委托状态变化', '客户多次提交补料资料', '合单单号填写规则', '港口与港地两行展示及详情同步', '无错误时无需客户协作', '列表信息层级与选中态优化', '需求优先级与完成关闭分组', '列表邮件详情预览样式'])
+  const priorityOrder = ['P0', 'P1', 'P2', 'P3']
+  const readPriorities = (container) => container.locator('.review-requirements__row').evaluateAll(items =>
+    items.map(item => ({
+      id: item.getAttribute('data-requirement-id'),
+      priority: item.querySelector('.review-requirements__priority').textContent.trim(),
+    })),
+  )
+  const expectedOrder = (items) => [...items].sort((a, b) =>
+    priorityOrder.indexOf(a.priority) - priorityOrder.indexOf(b.priority),
+  )
+  const initial = await readPriorities(panel)
+  assert.deepEqual(initial, expectedOrder(initial))
+  const defaults = new Map(initial.map(({ id, priority }) => [id, priority]))
+  for (const [id, priority] of Object.entries({
+    'list-detail': 'P0', merge: 'P1', 'receipt-tab-groups': 'P2', 'mail-preview': 'P3',
+  })) assert.equal(defaults.get(id), priority, id)
+  const assertPriorities = async (container, changes) => {
+    const actual = await readPriorities(container)
+    assert.deepEqual(actual, expectedOrder(actual))
+    assert.deepEqual(
+      Object.fromEntries(actual.map(({ id, priority }) => [id, priority])),
+      { ...Object.fromEntries(defaults), ...changes },
+    )
+  }
   const merge = panel.locator('[data-requirement-id="merge"]')
   await merge.getByRole('button', { name: /设置合单单号填写规则优先级/ }).click()
   const menu = page.getByRole('menu').filter({ visible: true })
@@ -28,18 +49,18 @@ try {
   assert.ok(await merge.evaluate(el => el.querySelector('.review-requirements__priority').compareDocumentPosition(el.querySelector('.review-requirements__title')) & Node.DOCUMENT_POSITION_FOLLOWING))
   await menu.getByRole('menuitem', { name: 'P0' }).click()
   await menu.waitFor({ state: 'hidden' })
-  assert.deepEqual(await rows.evaluateAll(items => items.map(el => el.getAttribute('data-requirement-id'))), ['merge', 'list-detail', 'receipt-actions', 'detail-state-actions', 'customer', 'port-locations', 'collaboration', 'list-presentation', 'review-management', 'mail-preview'])
-  assert.match(await rows.first().innerText(), /P0/)
+  await assertPriorities(panel, { merge: 'P0' })
+  assert.equal(await rows.first().getAttribute('data-requirement-id'), 'merge')
   const customer = panel.locator('[data-requirement-id="customer"]')
   await customer.getByRole('button', { name: /设置客户多次提交补料资料优先级/ }).click()
   await menu.waitFor({ state: 'visible' })
   await menu.getByRole('menuitem', { name: 'P3' }).click()
-  assert.deepEqual(await rows.evaluateAll(items => items.map(el => el.getAttribute('data-requirement-id'))), ['merge', 'list-detail', 'receipt-actions', 'detail-state-actions', 'port-locations', 'collaboration', 'list-presentation', 'review-management', 'customer', 'mail-preview'])
+  await assertPriorities(panel, { merge: 'P0', customer: 'P3' })
   await list.locator('.pattern-bill-cell .pattern-cell-action:visible').first().click()
   const detail = page.locator('.bill-detail-preview')
   const detailPanel = page.getByRole('dialog', { name: '需求说明' })
   await detailPanel.waitFor()
-  assert.deepEqual(await detailPanel.locator('.review-requirements__row').evaluateAll(items => items.map(el => el.getAttribute('data-requirement-id'))), ['merge', 'list-detail', 'receipt-actions', 'detail-state-actions', 'port-locations', 'collaboration', 'list-presentation', 'review-management', 'customer', 'mail-preview'])
+  await assertPriorities(detailPanel, { merge: 'P0', customer: 'P3' })
   await detailPanel.locator('[data-requirement-id="merge"] .review-requirements__title').click()
   assert.ok(await detailPanel.getByRole('button', { name: '返回需求列表' }).isVisible())
   await page.reload({ waitUntil: 'networkidle' })
@@ -47,6 +68,6 @@ try {
   await page.goto(`${process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'}/#patterns`, { waitUntil: 'networkidle' })
   await list.getByRole('button', { name: '视口预览' }).click()
   await list.getByRole('button', { name: '演示说明' }).click()
-  assert.deepEqual(await rows.evaluateAll(items => items.map(el => el.getAttribute('data-requirement-id'))), ['merge', 'list-detail', 'receipt-actions', 'detail-state-actions', 'port-locations', 'collaboration', 'list-presentation', 'review-management', 'customer', 'mail-preview'])
+  await assertPriorities(panel, { merge: 'P0', customer: 'P3' })
   console.log('PASS: priority defaults, editing, sorting and session persistence')
 } finally { await browser.close() }

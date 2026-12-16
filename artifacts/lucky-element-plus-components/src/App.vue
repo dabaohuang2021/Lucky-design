@@ -130,20 +130,6 @@ const navStatusDefault = ref('pending')
 const navStatusDefaultChild = ref('')
 const navStatusUnread = ref('pending')
 const navStatusUnreadChild = ref('')
-const navStatusDemoOptions = [
-  { value: 'all', label: '全部', count: 2308 },
-  { value: 'pending', label: '待处理', count: 1740, unreadCount: 105, children: [
-    { value: 'pending', label: '待处理', count: 727, unreadCount: 4 },
-    { value: 'preview', label: '待生成预览件', count: 893, unreadCount: 98 },
-    { value: 'submit', label: '待提交船公司', count: 120, unreadCount: 3 },
-  ] },
-  { value: 'exception', label: '异常', count: 160, unreadCount: 3 },
-  { value: 'processing', label: '系统处理中', count: 15 },
-  { value: 'submitted', label: '已提交船公司', count: 51 },
-  { value: 'draft', label: '草稿已出', count: 63, unreadCount: 2 },
-  { value: 'vc', label: 'VC已出', count: 59, unreadCount: 2 },
-  { value: 'closed', label: '已关闭', count: 218, unreadCount: 2 },
-]
 type PatternFilters = {
   tag: string
   customer: string
@@ -1122,9 +1108,24 @@ const patternSystemStatusChildren: readonly PatternStatusChildDefinition[] = [
 
 const patternStatusDefinitions: Record<string, PatternStatusDefinition[]> = {
   'bill-receive': [
-    { value: 'pending', label: '待处理', children: patternPendingStatusChildren },
-    { value: 'exception', label: '异常', children: patternExceptionStatusChildren },
-    { value: 'system', label: '系统处理中', children: patternSystemStatusChildren },
+    {
+      value: 'pending',
+      label: '待处理',
+      children: [
+        ...patternPendingStatusChildren.map((child) =>
+          child.value === 'carrier-pending' ? { ...child, label: '待提交船公司' } : child,
+        ),
+        ...patternExceptionStatusChildren.slice(0, 3),
+      ],
+    },
+    {
+      value: 'system',
+      label: '系统处理中',
+      children: patternSystemStatusChildren.map((child) =>
+        child.value === 'preview-processing' ? { ...child, label: '提交预览件中' } : child,
+      ),
+    },
+    { value: 'exception', label: '出单异常', children: patternExceptionStatusChildren.slice(3) },
     { value: 'carrier', label: '已提交船公司' },
     { value: 'draft', label: '草稿已出' },
     { value: 'vc', label: 'VC已出' },
@@ -1273,6 +1274,12 @@ const patternRowsMatchingDraftSnapshot = computed(() => {
 const currentPatternStatusDefinitions = computed(
   () => patternStatusDefinitions[patternPrimaryTab.value] ?? patternStatusDefinitions['bill-receive'],
 )
+const matchesPatternStatus = (row: PatternRecord, definition: PatternStatusDefinition, tab: string) => {
+  if (tab === 'bill-receive' && definition.children) {
+    return definition.children.some((child) => child.matches(row))
+  }
+  return row.statusKey === definition.value
+}
 const currentPatternStatusChildren = computed(
   () => currentPatternStatusDefinitions.value.find((definition) => definition.value === patternStatus.value)?.children ?? [],
 )
@@ -1285,29 +1292,39 @@ const patternStatusChildOptions = computed(() =>
     }))
     .filter((option) => option.count > 0),
 )
-const patternStatusOptions = computed(() => {
-  const rows = patternRowsMatchingDraftSnapshot.value
-  return [
-    { value: 'all', label: '全部', count: rows.length },
-    ...currentPatternStatusDefinitions.value.map((definition) => ({
-      ...definition,
-      count: rows.filter((row) => row.statusKey === definition.value).length,
-      unreadCount: rows.filter((row) => row.statusKey === definition.value && row.mailUpdated).length,
+const buildPatternStatusOptions = (rows: PatternRecord[], tab: string) => [
+  { value: 'all', label: '全部', count: rows.length },
+  ...(patternStatusDefinitions[tab] ?? patternStatusDefinitions['bill-receive']).map((definition) => {
+    const groupRows = rows.filter((row) => matchesPatternStatus(row, definition, tab))
+    return {
+      value: definition.value,
+      label: definition.label,
+      count: groupRows.length,
+      unreadCount: groupRows.filter((row) => row.mailUpdated).length,
       children: definition.children
-        ?.map((child) => ({
-          value: child.value,
-          label: child.label,
-          count: rows.filter(child.matches).length,
-          unreadCount: rows.filter((row) => child.matches(row) && row.mailUpdated).length,
-        }))
+        ?.map((child) => {
+          const childRows = groupRows.filter(child.matches)
+          return {
+            value: child.value,
+            label: child.label,
+            count: childRows.length,
+            unreadCount: childRows.filter((row) => row.mailUpdated).length,
+          }
+        })
         .filter((child) => child.count > 0),
-    })),
-  ]
-})
+    }
+  }),
+]
+const navStatusDemoOptions = buildPatternStatusOptions(patternRecords, 'bill-receive')
+const navExampleCode = navigationExampleCode(navStatusDemoOptions)
+const patternStatusOptions = computed(() =>
+  buildPatternStatusOptions(patternRowsMatchingDraftSnapshot.value, patternPrimaryTab.value),
+)
 const patternNonStatusRows = computed(() => patternRowsMatchingDraftSnapshot.value)
 const patternStatusFilteredRows = computed(() => {
   if (patternStatus.value === 'all') return patternNonStatusRows.value
-  const statusRows = patternNonStatusRows.value.filter((row) => row.statusKey === patternStatus.value)
+  const definition = currentPatternStatusDefinitions.value.find((item) => item.value === patternStatus.value)
+  const statusRows = definition ? patternNonStatusRows.value.filter((row) => matchesPatternStatus(row, definition, patternPrimaryTab.value)) : []
   const selectedChild = currentPatternStatusChildren.value.find(
     (definition) => definition.value === patternStatusChild.value,
   )
@@ -1482,7 +1499,7 @@ const aiPrompt = `你是 Lucky design 的前端交付工程师。请基于 Lucky
 3. 重要统计数字使用 Barlow Medium 500 与 tabular-nums；Barlow 不得用于普通 UI 文案。
 4. 图标只使用 Lucide，线宽 1.75，尺寸 14/16/20；禁止用字符符号代替图标，图标颜色继承文字色。
 5. 未显式声明尺寸时，控件使用标准 32px 高 + T4 14/22；大 40px（T3 16/24）与紧凑 28px（T5 12/20）仅在明确场景声明。Select 展开或聚焦时使用悬停边框色，不使用品牌色边框。
-6. 一级 Tab 标题到选中描边 12px；二级 Tab 与一级状态单选过滤项统一为 32px / T4 14/22、标题到选中描边 10px；状态项由文字 + 数量徽标组成，选中下划线覆盖整项，不是 Select；待处理、异常、系统处理中等含下级状态的分组，在选中后以 12px 间距展开 28px / T5 12/20 紧凑单选行，项间距 16px、内边距 4/8、r4；页面范式中筛选区与二级 Tab 之间不画上分割线，一级状态行底部使用与一级 Tab 相同的 1px 分割线，下级项在固定分割线下方展开。
+6. 一级 Tab 标题到选中描边 12px；二级 Tab 与一级状态单选过滤项统一为 32px / T4 14/22、标题到选中描边 10px；状态项由文字 + 数量徽标组成，选中下划线覆盖整项，不是 Select；待处理、系统处理中、出单异常等含下级状态的分组，在选中后以 12px 间距展开 28px / T5 12/20 紧凑单选行，项间距 16px、内边距 4/8、r4；页面范式中筛选区与二级 Tab 之间不画上分割线，一级状态行底部使用与一级 Tab 相同的 1px 分割线，下级项在固定分割线下方展开。
 7. 通过 Lucky* 封装组件消费 Element Plus；不在页面级深层覆盖 .el-*，不使用 !important。
 8. 列表页用 Element Plus Table 实现固定列与横向滚动；左侧固定业务列、中间滚动、右侧固定操作列，选中行使用品牌浅底。
 9. 覆盖 default / hover / focus / active / disabled / selected / loading / empty / error / dirty 状态；不适用项写明原因。
@@ -2851,7 +2868,7 @@ onBeforeUnmount(() => {
           </div>
           </div>
           <div id="component-status-filter" class="demo-card demo-card--spaced">
-            <span class="demo-label">状态导航 · 默认组合<span class="demo-label__meta">二级 Tab + 三级菜单</span></span>
+            <span class="demo-label">状态导航 · 默认组合<span class="demo-label__meta">一级状态分组 + 二级状态筛选</span></span>
             <LuckyStatusFilter v-model="navStatusDefault" v-model:sub-model-value="navStatusDefaultChild" :options="navStatusDemoOptions" divided aria-label="默认状态导航" />
           </div>
           <div class="demo-card demo-card--spaced">
@@ -2866,7 +2883,7 @@ onBeforeUnmount(() => {
               <ElTabPane label="客户规则" name="document-rules" />
             </LuckyTabs>
           </div>
-          <ShowcaseCode title="导航接入代码" description="需先加载 Lucky 主题与 Token；示例为本地切换。总数与未读数独立，账户插槽和真实页面跳转由业务项目提供。" :code="navigationExampleCode" code-label="导航 Vue 示例代码" />
+          <ShowcaseCode title="导航接入代码" description="需先加载 Lucky 主题与 Token；示例为本地切换。总数与未读数独立，账户插槽和真实页面跳转由业务项目提供。" :code="navExampleCode" code-label="导航 Vue 示例代码" />
         </section>
 
         <section id="overlays" class="site-section demo-section">
@@ -3162,7 +3179,7 @@ onBeforeUnmount(() => {
                           <div class="pattern-column-settings" @click.stop>
                             <header class="pattern-column-settings__header">
                               <b>表头设置</b>
-                              <LuckyButton link aria-label="关闭表头设置" @click="cancelPatternColumnSettings">
+                              <LuckyButton text class="lucky-close-action pattern-column-settings__close" aria-label="关闭表头设置" @click="cancelPatternColumnSettings">
                                 <X :size="16" :stroke-width="1.75" />
                               </LuckyButton>
                             </header>
@@ -3501,7 +3518,7 @@ onBeforeUnmount(() => {
             autocomplete="off"
             placeholder="搜索组件、Token 或页面范式"
           />
-          <button class="site-search__close" type="button" aria-label="关闭搜索" @click="closeSearch()">
+          <button class="site-search__close lucky-close-action" type="button" aria-label="关闭搜索" @click="closeSearch()">
             <X v-bind="iconDefaults" aria-hidden="true" />
           </button>
         </div>

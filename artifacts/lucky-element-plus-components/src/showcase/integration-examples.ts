@@ -1,3 +1,5 @@
+import type { StatusFilterOption } from '../components/LuckyStatusFilter.vue'
+
 // Documentation snippets use the public wrappers; no demo-page CSS is required.
 export const feedbackExampleCode = `<script setup lang="ts">
 import { LuckyBadge, LuckyEmpty, LuckyTag } from './components'
@@ -15,7 +17,7 @@ import { LuckyBadge, LuckyEmpty, LuckyTag } from './components'
   <LuckyEmpty description="暂无待处理任务" />
 </template>`
 
-export const navigationExampleCode = `<script setup lang="ts">
+export const navigationExampleCode = (options: readonly StatusFilterOption[]) => `<script setup lang="ts">
 import { ref } from 'vue'
 import { ElTabPane } from 'element-plus'
 import { LuckyProductNavigation, LuckyStatusFilter, LuckyTabs } from './components'
@@ -34,15 +36,8 @@ const items = [
     { key: 'team', label: '团队设置' },
   ] },
 ]
-// 总数和未读数是独立数据；以下为本地样例，不代表真实任务。
-const options = [
-  { value: 'all', label: '全部', count: 20 },
-  { value: 'pending', label: '待处理', count: 12, unreadCount: 3, children: [
-    { value: 'preview', label: '待生成预览件', count: 8, unreadCount: 2 },
-    { value: 'submit', label: '待提交船公司', count: 4, unreadCount: 1 },
-  ] },
-  { value: 'closed', label: '已关闭', count: 8 },
-]
+// 示例沿用提单接单分组，数量和未读数由业务数据汇总。
+const options = ${JSON.stringify(options, null, 2)}
 <` + `/script>
 
 <template>
