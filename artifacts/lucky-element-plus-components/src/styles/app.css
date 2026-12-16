@@ -1648,15 +1648,19 @@ small.pattern-countdown--overdue { background: var(--lucky-color-status-warning-
 .demo-page.layout-v2 .overview-links .overview-demo-link {
   grid-column: 1 / -1;
   display: flex;
-  justify-content: flex-end;
+  justify-self: end;
   min-height: 0;
   margin-top: calc(-1 * var(--lucky-space-8));
-  padding: 0 var(--lucky-space-8) var(--lucky-space-8);
+  padding: 0;
   background: transparent;
   border: 0;
   border-radius: initial;
   color: var(--lucky-color-brand-primary);
   white-space: normal;
+}
+.demo-page.layout-v2 .overview-links .overview-demo-link > svg {
+  align-self: center;
+  margin-top: 0;
 }
 .demo-page.layout-v2 .overview-links .overview-demo-link:hover { box-shadow: none; transform: none; }
 
