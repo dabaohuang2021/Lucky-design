@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { ArrowRightToLine, Clock, FileText, Globe, Mail, PencilLine, Scan, SlidersHorizontal, UserRoundCog } from '@lucide/vue'
 import { LuckyButton, LuckyPopover, LuckyTable, LuckyTableColumn, LuckyTooltip } from '../../components'
 import type { BillFieldSource, BillSourceKind } from './bill-field-sources'
@@ -20,6 +20,9 @@ onMounted(() => { appendTo.value = trigger.value?.closest<HTMLElement>('.bill-de
 const selectedId = ref(props.sources.find(record => record.cleaned === value.value)?.id)
 const selected = computed(() => props.sources.find(record => record.id === selectedId.value && record.cleaned === value.value)
   ?? props.sources.find(record => record.cleaned === value.value))
+const manuallyChanged = ref(false)
+watch(value, () => { manuallyChanged.value = true }, { flush: 'sync' })
+const selectedKind = computed<BillSourceKind>(() => manuallyChanged.value ? 'manual' : selected.value?.kind ?? (props.sources.length && value.value !== props.sources[0]?.cleaned ? 'manual' : props.defaultKind ?? 'file'))
 const conflict = computed(() => new Set(props.sources.map(record => record.cleaned)).size > 1)
 
 async function close() {
@@ -31,6 +34,7 @@ function reference(record: BillFieldSource) {
   if (props.referenceDisabled) return
   value.value = record.cleaned
   selectedId.value = record.id
+  manuallyChanged.value = false
   void close()
 }
 </script>
@@ -39,8 +43,8 @@ function reference(record: BillFieldSource) {
   <span ref="trigger" class="bill-field-source" @keydown.esc.stop.prevent="close">
     <LuckyPopover v-model:visible="visible" :persistent="false" trigger="click" placement="bottom-start" width="min(760px, calc(100vw - 32px))" :append-to="appendTo" :popper-options="{ modifiers: [{ name: 'preventOverflow', options: { altAxis: true, padding: 16 } }] }" popper-class="bill-source-popover" @after-enter="content?.focus({ preventScroll: true })">
       <template #reference>
-        <LuckyButton text class="bill-field-source__trigger" :class="{ 'has-conflict': conflict }" :aria-label="`查看${label}来源`" :data-source="selected?.kind ?? ''" data-verified="false" :title="selected ? `来源：${sourceTypes[selected.kind].name}；未核对` : '查看字段来源；未核对'" @click.stop.prevent>
-          <component :is="sourceTypes[selected?.kind ?? defaultKind ?? 'file'].icon" :size="14" />{{ displayLabel ?? label }}
+        <LuckyButton text class="bill-field-source__trigger" :class="{ 'has-conflict': conflict }" :aria-label="`查看${label}来源`" :data-source="selectedKind" data-verified="false" :title="`来源：${sourceTypes[selectedKind].name}；未核对`" @click.stop.prevent>
+          <component :is="sourceTypes[selectedKind].icon" :size="14" />{{ displayLabel ?? label }}
         </LuckyButton>
       </template>
       <section ref="content" role="dialog" :aria-label="`${label}来源`" tabindex="-1" class="bill-source-content" @keydown.esc.stop.prevent="close">
