@@ -73,7 +73,7 @@ Lucky design 例外    11
 | 桌面导航高度 | `56px`（`layout.nav.height`） |
 | 主侧栏宽度 | `216px`（`layout.sidebar.width`） |
 
-色板以 `color.palette.*` 为唯一事实源，共六组、每组六档：电光紫（品牌）、Danger、Warning、Success、Lakeblue（辅助）、Purple（辅助）。第 3 档固定为 Primary；六档名称依次为 Deep / Dark / Primary / Light / Lighter / Extralight。状态标签、胶囊、错误提示、消息与数字角标默认使用同组 Dark：Danger、Warning、Pending 直接引用 Dark，Success、Info 使用既有的 `status.success.deep` / `status.info.deep` Dark 别名；`text-strong`（Deep）只保留给明确要求高对比的专项场景。待确认标签的 `#F5F0FF` 是状态专用浅底，不等同于 Purple Extralight `#F1F0FF`。页面例外必须通过 `canonical` 指向色板，不得复制裸值。
+色板以 `color.palette.*` 为唯一事实源，共六组、每组六档：电光紫（品牌）、Danger、Warning、Success、Lakeblue（辅助）、Purple（辅助）。第 3 档固定为 Primary；六档名称依次为 Deep / Dark / Primary / Light / Lighter / Extralight。表单错误文案、描边与超限计数使用 Danger Primary `#FF5733`。状态标签、胶囊、消息与数字角标默认使用同组 Dark：Danger、Warning、Pending 直接引用 Dark，Success、Info 使用既有的 `status.success.deep` / `status.info.deep` Dark 别名；`text-strong`（Deep）只保留给明确要求高对比的专项场景。待确认标签的 `#F5F0FF` 是状态专用浅底，不等同于 Purple Extralight `#F1F0FF`。页面例外必须通过 `canonical` 指向色板，不得复制裸值。
 
 ## 4. 页面布局与表格
 
@@ -149,7 +149,7 @@ Vue 3 版本、包命名空间、生产主题包导出路径和共享组件包�
 | 首页 18px 差异 | `pending` | 不得为抹平差异擅自改列宽 |
 | 状态标签父容器 padding | `pending` | 30 个为 4，`0:16331` / `0:16681` 为 6；标签 24 / 父容器 32 为硬约束 |
 | 品牌内阴影 | `pending` | 保留 Effect 证据，alpha 和生产适用范围待回读 |
-| 状态标签对比度 | 已登记例外 | 标签、胶囊、错误提示、消息与数字角标默认使用状态 Dark；相关 AA 不达标组合由 `EX-012` 管理，不再用 Deep 全局压暗 |
+| 状态标签对比度 | 已登记例外 | 标签、胶囊、消息与数字角标默认使用状态 Dark；相关 AA 不达标组合由 `EX-012` 管理，不再用 Deep 全局压暗 |
 | 生产验收 | 未完成 | 响应式、全部组件实例、交互状态与实现还原度尚未验收 |
 
 历史审计过程保留在 `token-board.html` 和附录 B；历史快照不能被解释为当前未关闭项，也不能与 `tokens.json`、`design-spec.html` 的当前口径并列成为事实源。

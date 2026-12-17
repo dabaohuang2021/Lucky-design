@@ -1328,7 +1328,7 @@ small.pattern-countdown--overdue { background: var(--lucky-color-status-warning-
   line-height: var(--lucky-line-height-body);
 }
 .pattern-group-name-input.is-invalid .el-input__wrapper {
-  box-shadow: 0 0 0 var(--lucky-border-width) var(--lucky-color-status-danger-text) inset;
+  box-shadow: 0 0 0 var(--lucky-border-width) var(--el-color-error) inset;
 }
 .pattern-query-button--attention .lucky-split-button__main {
   position: relative;

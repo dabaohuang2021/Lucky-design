@@ -40,6 +40,7 @@ function highlight(...targets: (HTMLElement | null | undefined)[]) {
   window.addEventListener('scroll', scheduleUpdate, true)
   window.addEventListener('resize', scheduleUpdate)
   updateRects()
+  window.dispatchEvent(new CustomEvent('lucky-review-location', { detail: elements[0] }))
   timer = setTimeout(clear, 3000)
 }
 defineExpose({ highlight, clear })

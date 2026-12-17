@@ -4,8 +4,10 @@ const browser = await chromium.launch()
 try {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1315 } })
   page.setDefaultTimeout(6000)
-  await page.goto('http://127.0.0.1:4174/#patterns', { waitUntil: 'networkidle' })
-  const bill = page.locator('#pattern-list .pattern-bill-cell .pattern-cell-action:visible').first()
+  await page.goto(`${process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'}/#patterns`, { waitUntil: 'networkidle' })
+  const bill = page.locator('#pattern-list .el-table__body tr').filter({
+    has: page.getByText('待生成预览件', { exact: true }),
+  }).locator('.pattern-bill-cell .pattern-cell-action:visible').first()
   await bill.click()
   const detail = page.locator('.bill-detail-preview')
   const input = detail.getByRole('textbox', { name: '收货人销售税税号', exact: true })

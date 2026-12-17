@@ -1,7 +1,13 @@
 export type ReviewPage = 'list' | 'detail'
-export type ReviewTarget = 'mail' | 'reference' | 'merge' | 'mail-preview' | 'collaboration'
+const listTargets = ['mail-preview', 'tabs', 'keywords', 'row-actions', 'row', 'ports'] as const
+export type ListTarget = typeof listTargets[number]
+export function isListTarget(target: ReviewTarget): target is ListTarget {
+  return listTargets.some(value => value === target)
+}
+export type DetailTarget = 'mail' | 'reference' | 'merge' | 'collaboration' | 'summary' | 'detail-actions' | 'detail-ports' | 'long-text'
+export type ReviewTarget = ListTarget | DetailTarget | 'management'
 export type RequirementPriority = 'P0' | 'P1' | 'P2' | 'P3'
-export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management' | 'receipt-tab-groups'
+export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management' | 'receipt-tab-groups' | 'keyword-search' | 'bill-long-text' | 'modified-fields'
 
 type RequirementSection = {
   title: string
@@ -22,15 +28,46 @@ export type ReviewRequirement = {
 // Add requirement copy and navigation targets here; the panel renders this definition.
 export const requirementItems: ReviewRequirement[] = [
   {
+    id: 'modified-fields', number: '14', title: '详情表单已修改字段高亮', priority: 'P2',
+    sections: [
+      { title: '业务目标', text: '在长表单中快速找到本次尚未保存的修改，便于逐项复核。' },
+      { title: '操作路径', text: '修改文件信息中的起运地，再改回原值。选择支持保存草稿的委托可验证保存效果。', action: { target: 'detail-ports', labels: { list: '打开详情并定位到文件信息', detail: '定位到文件信息' } } },
+      { title: '交互规则', text: '以当前委托最近保存的草稿为准，没有草稿时以初始值为准。文本框、文本域、下拉选择、单选、多选和箱货表格单元格的值发生变化后，仅对应控件显示浅绿色底色。文字保持清晰，错误描边和提示继续显示。' },
+      { title: '验收要点', text: '改回原值只清除该字段的标记。保存草稿后清除本次全部修改标记，再编辑时与新保存的值比较。不同委托的修改互不影响。' },
+    ],
+  },
+  {
+    id: 'bill-long-text', number: '13', title: '提单长文本编辑与字符检查',
+    sections: [
+      { title: '业务目标', text: '在核对来源文本后，快速处理提单长文本中的违规字符和排版问题。' },
+      { title: '操作路径', text: '在详情双击相关方详细信息、超长链接、货描、唛头、箱货货物描述或任一 BL 备注。', action: { target: 'long-text', labels: { list: '打开详情并定位到发货人', detail: '定位到发货人详细信息' } } },
+      { title: '交互规则', text: '拖动标题栏可移动弹窗。编辑区左侧显示行号，右侧显示每行字符数，按实际换行计行。违规字符用浅红底红字，快捷处理后的字符用浅绿底，错误提示实时更新。所有字段固定展示以下四项工具。' },
+      { title: '一键修复', text: '删除汉字、转半角并合并行内连续空格，首行中文标签后的紧邻分隔符一并删除。检测到“显示”或“不显示”时，点击按钮弹出提示，原文不变，需先人工处理。' },
+      { title: '大小写切换', text: '点击“全部大写”转换英文字母，按钮变为“全部小写”，可反复切换。超长链接也提供此操作，请先确认路径和参数是否区分大小写。' },
+      { title: '处理连续空格', text: '同一行两段内容之间连续两个及以上半角或全角空格，可保留一个半角空格或全部删除。行首、行尾和空白行保持原样。' },
+      { title: '自动换行', text: '点击打开浮层，默认每行最多 35 个字符。可自定义字符数，点击“确定换行”后更新编辑区。' },
+      { title: '验收要点', text: '相关方详细信息在表单和弹窗使用相同的编辑区、字符标记、计数和校验规则。有错误时仍可确定采用，表单继续提示未解决的错误。取消或按 Esc 放弃修改。' },
+    ],
+  },
+  {
+    id: 'keyword-search', number: '12', title: '多关键词模糊查询与重置', priority: 'P2',
+    sections: [
+      { title: '业务目标', text: '从 Excel 批量复制委托、提单号或工单，一次查询任意关键词命中的记录。' },
+      { title: '操作路径', text: '在搜索框输入或粘贴关键词，点击查询。', action: { target: 'keywords', labels: { list: '定位到搜索框', detail: '返回列表定位到搜索框' } } },
+      { title: '交互规则', text: '按换行、制表符、空格、中英文逗号或分号拆分并去重。Enter 添加标签，输入框为空时按退格删除最后一项，也可单删或清空。条件变化时按钮显示“点击查询”。' },
+      { title: '验收要点', text: '输入两个不同提单号的片段，查询时展示加载反馈，结果包含命中任一片段的记录，忽略大小写。重置后恢复默认条件并立即查询。' },
+    ],
+  },
+  {
     id: 'receipt-tab-groups', number: '11', title: '提单接单状态分组调整', priority: 'P2',
     sections: [
       { title: '业务目标', text: '调整提单接单状态归并，使待处理事项和出单异常分别汇总。' },
+      { title: '操作路径', text: '提单接单 → 选择一级分组 → 选择二级状态。', action: { target: 'tabs', labels: { list: '定位到状态分组', detail: '返回列表定位到状态分组' } } },
       { title: '一级分组', text: '依次为全部、待处理、系统处理中、出单异常、已提交船公司、草稿已出、VC已出、已关闭。' },
       { title: '二级分组', text: '待处理依次包含待处理、待生成预览件、待提交船公司、预览件提交异常、预览件对比异常、提交船公司异常；系统处理中包含提交预览件中、提交船公司中；出单异常包含草稿异常、COPY件异常。' },
       { title: '数量与未读', text: '各级数量和未读数依据当前筛选结果和新分组汇总，选择分组后仅展示该组记录。' },
       { title: '实现边界', text: '提单接单的原始版和演示版同步使用新分组。各委托状态继续沿用现有操作。', boundary: true },
     ],
-    version: '原始版与演示版同步使用新状态分组',
   },
   {
     "id": "customer",
@@ -197,7 +234,7 @@ export const requirementItems: ReviewRequirement[] = [
     title: '列表与详情信息对应',
     sections: [
       { title: '业务目标', text: '从接单列表打开提单时，操作人员能通过关键信息确认正在查看所选记录。' },
-      { title: '操作路径', text: '列表视口预览 → 点击任一提单号 → 对照详情页信息。' },
+      { title: '操作路径', text: '列表视口预览 → 点击任一提单号 → 对照详情页信息。', action: { target: 'summary', labels: { list: '打开首票提单并定位摘要', detail: '定位到提单摘要' } } },
       { title: '交互规则', text: '详情展示所选记录的提单号、票型、委托状态、客户、船公司、处理人、标签、备注和反馈；列表与详情统一使用装货港和卸货港，详情保留单据类型和合单单号字段，列表的关联单号不与合单单号混用。截单倒计时沿用列表样式，展示在详情按钮组左侧，间距为 16px；标签、备注和反馈使用独立胶囊入口，入口之间不再添加分号；标签内部多值仍用分号分隔，备注与反馈的原文和换行不变。装货港、起运地、卸货港、目的地和单据字段在允许保存的状态下通过保存草稿同步到列表；标签、备注、反馈独立保存并立即双向回显，不依赖草稿，也不随放弃表单修改回滚。往来邮件使用所选记录的客户、船公司、委托内容和订舱号。' },
       { title: '补充信息编辑', text: '标签仅从已有标签多选，筛选也不能新建标签；空态使用 + 标签、+ 备注、+ 反馈，有值使用共享灰色胶囊入口；列表和详情的空态加号与文字间距统一为 2px。备注与反馈分别编辑、分别保存，完整保留文本及换行；截断仅影响显示。保存提示对应结果，取消、关闭、Esc 不修改已保存内容，焦点回到入口。列表点击入口不选中或跳转到其他委托，保存也保持行选中状态。' },
       { title: '补充信息边界', text: '数据属于当前委托，本次会话内有效；原型沿用可清空的行为，不新增文本长度限制。真实权限、持久化、长度上限、是否允许空文本、失败重试和并发冲突待确认。', boundary: true },
@@ -212,7 +249,7 @@ export const requirementItems: ReviewRequirement[] = [
     title: '按委托状态执行行内操作',
     sections: [
       { title: '业务目标', text: '接单列表的更多操作只展示当前具体状态允许的动作，同一动作在各状态下复用相同交互。' },
-      { title: '操作路径', text: '接单列表 → 按一级、二级状态筛选 → 点击行右侧更多操作 → 执行动作或确认弹窗 → 核对行数据与状态计数。' },
+      { title: '操作路径', text: '接单列表 → 按一级、二级状态筛选 → 点击行右侧更多操作 → 执行动作或确认弹窗 → 核对行数据与状态计数。', action: { target: 'row-actions', labels: { list: '定位到更多操作', detail: '返回列表定位到更多操作' } } },
       { title: '菜单规则', text: '按 14 个具体状态的操作矩阵展示；转为拆单与关闭归为独立分组；已关闭保留图标但不展开菜单。菜单开关和取消操作不改变筛选、排序、分页、列偏好或行选中状态。' },
       { title: '待处理操作矩阵', text: '待处理：处理、标记已提交、指定提单号、转为拆单、关闭。待生成预览件：标记已提交、指定提单号、提交 VGM、提交舱单、转为拆单、关闭。待提交船公司：标记已提交、提交 VGM、提交舱单、转为拆单、关闭。' },
       { title: '异常操作矩阵', text: '预览件提交异常：标记已提交、提交舱单、关闭。预览件对比异常：标记已提交、转为拆单、关闭。提交船公司异常：标记已提交、提交 VGM、提交舱单、关闭。草稿异常：提交 VGM、提交舱单、处理异常。COPY件异常：仅提交 VGM。' },
@@ -237,6 +274,7 @@ export const requirementItems: ReviewRequirement[] = [
       },
       {
         "title": "操作路径",
+        "action": { "target": "row", "labels": { "list": "定位到选中行", "detail": "返回列表定位到选中行" } },
         "text": "接单列表 → 点击普通单元格选中一行 → 横向滚动 → 查看状态图标、创建时间、更新时间及处理人。"
       },
       {
@@ -269,6 +307,10 @@ export const requirementItems: ReviewRequirement[] = [
       },
       {
         "title": "操作路径",
+        "steps": [
+          { "label": "列表港地", "text": "查看装货港、卸货港及下方港地。", "target": "ports" },
+          { "label": "详情港地", "text": "对照文件信息中的四个字段。", "target": "detail-ports" }
+        ],
         "text": "接单列表 → 查看装货港／卸货港列 → 打开同一委托详情 → 编辑起运地或目的地 → 在允许保存的状态下保存草稿 → 返回列表核对。"
       },
       {
@@ -302,6 +344,7 @@ export const requirementItems: ReviewRequirement[] = [
       },
       {
         "title": "操作路径",
+        "action": { "target": "detail-actions", "labels": { "list": "打开首票提单并定位顶部操作区", "detail": "定位到顶部操作区" } },
         "text": "接单列表 → 筛选不同委托状态 → 打开详情 → 查看右上角按钮及保存草稿右侧下拉 → 执行操作并返回列表核对。"
       },
       {
@@ -343,6 +386,7 @@ export const requirementItems: ReviewRequirement[] = [
       },
       {
         "title": "操作路径",
+        "action": { "target": "management", "labels": { "list": "定位到优先级与状态", "detail": "定位到优先级与状态" } },
         "text": "列表或详情全屏预览 → 演示说明 → 点击需求前的优先级或右侧状态 → 在列表底部展开已完成／已关闭需求。"
       },
       {
@@ -363,7 +407,7 @@ export const requirementItems: ReviewRequirement[] = [
       },
       {
         "title": "实现边界",
-        "text": "优先级与状态保存在当前浏览器的本地存储中，重开标签页或重启本地服务后仍保留；清除浏览器站点数据、更换浏览器或访问地址后不会共享，尚未接入服务端或跨用户同步。",
+        "text": "优先级与状态保存在当前浏览器。通过已有评审链接打开时，调整仅在当前页面生效。",
         "boundary": true
       }
     ]

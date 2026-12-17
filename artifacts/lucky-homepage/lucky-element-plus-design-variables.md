@@ -112,7 +112,8 @@ Element Plus 仍需要 `light-5` 与 `light-8` 用于 hover、focus、禁用与�
 | `--lucky-color-status-success-border` | `--el-color-success-light-8` | 全局状态 | direct | Success 描边 |
 | `--lucky-color-status-warning-text` | `--el-color-warning` | 全局状态 | direct | Warning 主色 |
 | `--lucky-color-status-warning-bg` | `--el-color-warning-light-9` | 全局状态 | direct | Warning 浅底 |
-| `--lucky-color-status-danger-text` | `--el-color-danger`、`--el-color-error` | 全局状态 | direct | Danger / Error 共用 Lucky design danger 主色 |
+| `--lucky-color-status-danger-text` | `--el-color-danger` | 全局状态 | direct | 危险状态文字使用 Danger Dark |
+| `--lucky-color-palette-danger-primary` | `--el-color-error` | 表单校验 | direct | 表单错误文案、描边与超限计数使用 Danger Primary |
 | `--lucky-color-status-danger-bg` | `--el-color-danger-light-9`、`--el-color-error-light-9` | 全局状态 | direct | Danger / Error 共用浅底 |
 | `--lucky-color-status-info-text` | `--el-color-info` | 全局状态 | direct | Info 主色 |
 | `--lucky-color-status-info-bg` | `--el-color-info-light-9` | 全局状态 | direct | Info 浅底 |
@@ -164,7 +165,7 @@ Element Plus 的 `success / warning / danger / error / info` 内置状态色阶�
 - 状态标签的 24px 高度和 8px 内边距在 Element Plus 2.14.8 中没有完整公开变量，由 `.lucky-theme .el-tag` 受控适配。
 - `--el-tag-font-size` 只承载 T5 字号；字重 400、行高 20 与高度、水平内边距一起由 `.lucky-theme .el-tag` 受控选择器锁定，不得误用 caption-semibold。
 - 多选 Select 的已选值复用中性实心 Tag：`#E8EAEE` 底、`#17181A` 字、24px 高、r4、左右 8px。快捷删除按钮为 12px 圆形，默认透明底，悬停使用 `#E1E2E6` 底与 `#74777F` 图标，不使用品牌紫或 Element Plus 默认青色。
-- 状态标签、胶囊、错误提示、消息与数字角标默认引用同组 Dark；`text-strong`（Deep）仅用于明确要求高对比的专项场景，不作为默认。相关 AA 不达标组合由 `EX-012` 管理。
+- 表单错误文案、描边与超限计数使用 Danger Primary `#FF5733`。状态标签、胶囊、消息与数字角标默认引用同组 Dark；`text-strong`（Deep）仅用于明确要求高对比的专项场景，不作为默认。相关 AA 不达标组合由 `EX-012` 管理。
 
 ### 6.3 Table
 

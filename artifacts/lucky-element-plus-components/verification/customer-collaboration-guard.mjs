@@ -61,6 +61,15 @@ try {
   await preview.waitFor({ state: 'hidden' })
   await shipper.fill(previous)
 
+  await shipper.fill('SHIPPER 中文')
+  await copyLink.click()
+  await preview.waitFor()
+  assert.equal(await preview.getByRole('textbox', { name: '发货人', exact: true }).inputValue(), 'SHIPPER 中文')
+  assert.match(await preview.locator('.el-form-item__error').first().innerText(), /有2个中文字符/)
+  await closePreview()
+  await preview.waitFor({ state: 'hidden' })
+  await shipper.fill(previous)
+
   // Conditional merge fields use the same collection rules.
   const billType = detail.getByRole('radiogroup', { name: '单据类型', exact: true })
   await billType.locator('label').filter({ hasText: '合单' }).click()

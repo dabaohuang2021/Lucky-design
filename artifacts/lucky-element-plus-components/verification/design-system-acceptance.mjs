@@ -49,7 +49,7 @@ try {
   const formError = page.locator('#component-input .el-form-item__error').first()
   const errorStyle = await formError.evaluate(el => {
     const probe = document.createElement('span')
-    probe.style.color = 'var(--lucky-color-status-danger-text)'
+    probe.style.color = 'var(--lucky-color-palette-danger-primary)'
     document.body.appendChild(probe)
     const expectedColor = getComputedStyle(probe).color
     probe.remove()
@@ -61,7 +61,7 @@ try {
       lineHeight: style.lineHeight,
     }
   })
-  assert.equal(errorStyle.color, errorStyle.expectedColor, 'validation copy uses danger text token')
+  assert.equal(errorStyle.color, errorStyle.expectedColor, 'validation copy uses the danger primary token')
   assert.equal(errorStyle.fontSize, '12px')
   assert.equal(errorStyle.lineHeight, '20px')
 

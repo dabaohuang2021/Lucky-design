@@ -97,7 +97,7 @@ Element Plus 内建状态色按 Lucky design 的 `text / bg / border` 语义映�
 - Tag 高度 24、水平 padding 8、r4、T5 `12 / 20 / 400`；Element Plus 2.14.8 无公开高度与水平 padding 变量，使用 `.lucky-theme .el-tag` 受控适配。
 - `--el-tag-font-size` 只映射 T5 字号；字重 400 与行高 20 必须由同一个受控选择器锁定，不得使用 `caption-semibold`。
 - 多选 Select 的已选值复用中性实心 Tag，并保留 Element Plus 原生快捷删除；删除按钮悬停态使用中性深底与辅助文字色，不使用品牌紫或默认青色。
-- 状态标签、胶囊、错误提示、Message / Notification / Alert 与数字角标默认引用同组 Dark；`text-strong`（Deep）仅用于明确要求高对比的专项场景。相关 AA 不达标组合由 `EX-012` 管理，不宣称整体 WCAG AA 合规。
+- 表单错误文案、描边与超限计数使用 Danger Primary `#FF5733`。状态标签、胶囊、Message / Notification / Alert 与数字角标默认引用同组 Dark；`text-strong`（Deep）仅用于明确要求高对比的专项场景。相关 AA 不达标组合由 `EX-012` 管理，不宣称整体 WCAG AA 合规。
 
 ## 6. 表格
 

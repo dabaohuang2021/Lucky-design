@@ -86,7 +86,8 @@ import type BillDetailPatternComponent from './pages/bill-detail/BillDetailPatte
 import ReceiptActionDialog from './pages/bill-receipt/ReceiptActionDialog.vue'
 import { receiptActions, receiptVgmStatus, type ReceiptAction, type ReceiptActionValues, type ReceiptSplitGroup } from './pages/bill-receipt/receipt-actions'
 import RequirementLocationHighlight from './pattern-review/RequirementLocationHighlight.vue'
-import type { RequirementId, ReviewTarget } from './pattern-review/requirements'
+import { isListTarget, type ListTarget, type RequirementId, type ReviewTarget } from './pattern-review/requirements'
+import { sharedReview, sharedRequirement } from './pattern-review/review-storage'
 import PatternRequirementReview from './components/PatternRequirementReview.vue'
 import PatternRecordEditor from './components/PatternRecordEditor.vue'
 import type { BillFormValues, BillSupplementPatch } from './pages/bill-detail/bill-detail-record'
@@ -1856,11 +1857,41 @@ const syncDetailSupplement = (patch: BillSupplementPatch) => {
 }
 
 const locateReviewFromList = async (target: ReviewTarget) => {
-  const row = patternVisibleRows.value[0]
-  if (!row) return
-  if (target === 'mail-preview') { openPatternMail(row, false, true); return }
-  await navigateToBillDetail(row)
-  await billDetailPattern.value?.locateReview(target)
+  if (patternMailOpen.value && target !== 'mail-preview') {
+    patternMailOpen.value = false
+    await nextTick()
+  }
+  if (target === 'tabs' && patternPrimaryTab.value !== 'bill-receive') {
+    if (patternDirty.value) return receiptNotify('info', '请先应用查询条件或重置，再定位提单接单状态')
+    await applyPatternTab('bill-receive')
+  }
+  if (target === 'keywords' || target === 'tabs') {
+    const selector = target === 'keywords' ? '.pattern-keyword-input' : '.demo-status-filter'
+    const element = patternFrameRef.value?.querySelector<HTMLElement>(selector)
+    if (!element) return receiptNotify('info', '请在设置查询条件中启用关键词搜索')
+    element.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    reviewMailHighlight.value?.highlight(element)
+    return
+  }
+  const first = patternVisibleRows.value[0]
+  if (!first) return receiptNotify('info', '当前列表没有记录，请调整查询条件后再定位')
+  if (target === 'mail-preview') { openPatternMail(first, false, true); return }
+  const selected = patternVisibleRows.value.find(item => item.key === selectedRowId.value) ?? first
+  if (!isListTarget(target)) {
+    reviewMailHighlight.value?.clear()
+    await navigateToBillDetail(target === 'detail-ports' ? selected : first)
+    await billDetailPattern.value?.locateReview(target)
+    return
+  }
+  selectedRowId.value = selected.key
+  await nextTick()
+  const row = patternTableShellRef.value?.querySelector<HTMLElement>('tr.current-row')
+  if (!row) return receiptNotify('info', '请先选择一条提单记录')
+  const targets = target === 'ports' ? [...row.querySelectorAll<HTMLElement>('.pattern-location-value')]
+    : target === 'row-actions' ? [row.querySelector<HTMLElement>('.pattern-operation-more')] : [row]
+  if (!targets[0]) return receiptNotify('info', '请在表头设置中显示对应列后再定位')
+  targets[0].scrollIntoView({ block: 'center', inline: target === 'ports' ? 'center' : 'nearest', behavior: 'instant' })
+  reviewMailHighlight.value?.highlight(...targets)
 }
 
 const returnToPatternList = async () => {
@@ -1871,14 +1902,9 @@ const returnToPatternList = async () => {
   await openPatternPreview()
 }
 
-const locateListMail = async () => {
-  if (await billDetailPattern.value?.closePreview(true) === false) return
-  window.location.hash = 'patterns'
-  await nextTick()
-  restoreHashSection()
-  await openPatternPreview()
-  const row = patternVisibleRows.value[0]
-  if (row) openPatternMail(row, false, true)
+const locateListTarget = async (target: ListTarget) => {
+  await returnToPatternList()
+  if (patternPreviewOpen.value) await locateReviewFromList(target)
 }
 
 const openPatternMail = (row: PatternRecord, showAttachments = false, locate = false) => {
@@ -2376,7 +2402,14 @@ onMounted(async () => {
   }
   await nextTick()
   try {
-    const saved = JSON.parse(sessionStorage.getItem(previewStorageKey) ?? 'null')
+    const saved = sharedReview
+      ? { page: location.hash === '#pattern-detail' ? 'detail' : 'list', recordKey: new URLSearchParams(location.search).get('record') }
+      : JSON.parse(sessionStorage.getItem(previewStorageKey) ?? 'null')
+    if (sharedReview) {
+      reviewRequirement.value = sharedRequirement ?? 'customer'
+      reviewDetailOpen.value = !!sharedRequirement
+      reviewOpen.value = true
+    }
     if (saved?.page === 'list' && window.location.hash === '#patterns') await openPatternPreview()
     if (saved?.page === 'detail' && window.location.hash === '#pattern-detail') {
       detailRecordKey.value = typeof saved.recordKey === 'string' ? saved.recordKey : ''
@@ -2766,7 +2799,7 @@ onBeforeUnmount(() => {
         <section id="forms" class="site-section demo-section">
           <div class="section-heading">
             <div><p class="section-kicker">06 / COMPONENTS</p><h2>表单</h2></div>
-            <p>标签与正文统一 T4 14/22；错误提示 T5 12/20 并使用 danger 语义色。展示错误不自动禁用操作，是否阻断由业务校验决定。</p>
+            <p>标签与正文统一 T4 14/22。表单错误提示使用 T5 12/20 和危险主色 #FF5733。是否阻断操作由业务校验决定。</p>
           </div>
           <div id="component-form" class="demo-card demo-form-card">
             <LuckyForm :model="formDemo" label-width="84px" @submit.prevent="validateFormDemo">
@@ -3481,7 +3514,7 @@ onBeforeUnmount(() => {
             <div><p class="section-kicker">11 / DETAIL PATTERN</p><h2>详情范式</h2></div>
             <p>资料与表单对照，支持查看字段来源并引用清洗值。保存与提交按阶段接入。</p>
           </div>
-          <component v-if="billDetailPatternComponent" :is="billDetailPatternComponent" :row-actions="detailRecord ? receiptActions(detailRecord) : []" @row-action="detailRecord && openReceiptAction($event, detailRecord)" ref="billDetailPattern" v-model:review-open="reviewOpen" :review-version="reviewVersion" v-model:review-requirement="reviewRequirement" v-model:review-detail-open="reviewDetailOpen" :bill-number="detailBillNumber" :record="detailRecord" :status-label="detailRecord?.statusLabel" :status-tone="detailRecord?.status" @return-list="returnToPatternList" @record-saved="syncDetailToList" :tag-options="patternTagOptions" @supplement-saved="syncDetailSupplement" @preview-change="handleDetailPreviewChange" @locate-list-mail="locateListMail" />
+          <component v-if="billDetailPatternComponent" :is="billDetailPatternComponent" :row-actions="detailRecord ? receiptActions(detailRecord) : []" @row-action="detailRecord && openReceiptAction($event, detailRecord)" ref="billDetailPattern" v-model:review-open="reviewOpen" :review-version="reviewVersion" v-model:review-requirement="reviewRequirement" v-model:review-detail-open="reviewDetailOpen" :bill-number="detailBillNumber" :record="detailRecord" :status-label="detailRecord?.statusLabel" :status-tone="detailRecord?.status" @return-list="returnToPatternList" @record-saved="syncDetailToList" :tag-options="patternTagOptions" @supplement-saved="syncDetailSupplement" @preview-change="handleDetailPreviewChange" @locate-list="locateListTarget" />
         </section>
 
         <footer class="site-footer">

@@ -35,7 +35,7 @@
   --el-color-danger: var(--lucky-color-status-danger-text);
   --el-color-danger-light-9: var(--lucky-color-status-danger-bg);
   --el-color-danger-light-8: var(--lucky-color-palette-danger-lighter);
-  --el-color-error: var(--lucky-color-status-danger-text);
+  --el-color-error: var(--lucky-color-palette-danger-primary);
   --el-color-error-light-9: var(--lucky-color-status-danger-bg);
   --el-color-error-light-8: var(--lucky-color-palette-danger-lighter);
 
@@ -103,6 +103,16 @@
   --el-tag-border-radius: var(--lucky-radius-small);
   --el-tag-font-size: var(--lucky-font-size-caption);
   --el-tag-text-color: var(--lucky-color-status-in-progress-text);
+}
+
+.lucky-theme .el-form-item.is-error {
+  --el-color-danger: var(--el-color-error);
+}
+
+.lucky-theme .el-form-item__error,
+.lucky-theme .el-input.is-exceed .el-input__count,
+.lucky-theme .el-textarea.is-exceed .el-input__count {
+  color: var(--el-color-error);
 }
 
 /*

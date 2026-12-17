@@ -16,6 +16,10 @@ try {
     await page.getByText('请输入任务名称', { exact: true }).waitFor()
     await page.getByText('请选择业务区域', { exact: true }).last().waitFor()
     assert.equal(await page.locator('.el-form-item.is-error').count(), 2)
+    assert.deepEqual(
+      await page.locator('.el-form-item__error').evaluateAll(elements => elements.map(element => getComputedStyle(element).color)),
+      ['rgb(255, 87, 51)', 'rgb(255, 87, 51)'],
+    )
     assert.equal(await page.getByRole('dialog').count(), 0)
     await name.fill('接入验证任务')
     await page.locator('.el-select__wrapper').click()

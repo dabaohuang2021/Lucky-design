@@ -549,7 +549,7 @@
 
 .lucky-theme .el-input.is-exceed .el-input__count,
 .lucky-theme .el-textarea.is-exceed .el-input__count {
-  color: var(--lucky-color-status-danger-text);
+  color: var(--el-color-error);
 }
 
 .lucky-theme .el-input__icon,
@@ -917,7 +917,7 @@
   flex: 0 0 100%;
   box-sizing: border-box;
   padding-top: var(--lucky-space-4);
-  color: var(--lucky-color-status-danger-text);
+  color: var(--el-color-error);
   font-size: var(--lucky-font-size-caption);
   line-height: var(--lucky-line-height-caption);
 }
@@ -1472,7 +1472,6 @@
 .lucky-theme .bill-detail-display-options .el-checkbox { margin-right: 0; }
 .lucky-theme .bill-source-table .el-table__cell { padding-block: var(--lucky-space-8); }
 .lucky-theme .bill-source-table .el-table__body tr.el-table__row > td.el-table__cell { height: auto; }
-.lucky-theme .bill-party-preview .el-textarea__inner { padding: var(--lucky-space-4) var(--lucky-space-32) var(--lucky-space-24) var(--lucky-space-28); font-size: var(--lucky-font-size-t4); line-height: var(--lucky-line-height-t4); white-space: pre; overflow-wrap: normal; overflow-x: auto; }
 .lucky-theme .bill-text-preview__input .el-textarea__inner { padding: var(--lucky-space-4) var(--lucky-space-32) var(--lucky-space-24) var(--lucky-space-28); font-size: var(--lucky-font-size-t4); line-height: var(--lucky-line-height-t4); white-space: pre; overflow-wrap: normal; overflow-x: auto; }
 @container (max-width: 520px) {
   .lucky-theme .bill-detail-fields .el-form-item { flex-direction: column; align-items: stretch; }
@@ -1529,6 +1528,16 @@
 .lucky-theme .bill-container-preview.is-display-only .lucky-table-field .el-select__wrapper { min-height: 32px; padding: 0 8px; border: 0; box-shadow: none; background: transparent; pointer-events: none; }
 .lucky-theme .bill-container-preview.is-display-only .lucky-table-field .el-select__caret { display: none; }
 .lucky-theme .bill-container-preview.is-display-only .lucky-table-field .el-input__inner { color: var(--lucky-color-neutral-primary); }
+
+.lucky-theme .bill-detail-form .is-modified
+  :is(.el-input__wrapper, .el-select__wrapper, .el-textarea__inner:not(.bill-long-text-editor > .el-textarea__inner), .bill-long-text-editor),
+.lucky-theme .bill-detail-form :is(.is-modified .el-radio.is-checked, .el-checkbox.is-modified) {
+  background-color: var(--lucky-color-status-success-bg);
+}
+
+.lucky-theme .bill-detail-form :is(.is-modified .el-radio.is-checked, .el-checkbox.is-modified, .is-modified .bill-long-text-editor) {
+  border-radius: var(--lucky-radius-small);
+}
 .lucky-theme .lucky-table--editable .el-table__body tr.el-table__row > td.el-table__cell {
   height: var(--lucky-control-height-standard);
 }

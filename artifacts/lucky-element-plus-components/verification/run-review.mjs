@@ -9,6 +9,9 @@ try {
   const baseUrl = `http://127.0.0.1:${server.httpServer.address().port}`
   for (const test of [
     'requirement-review-flow',
+    'requirement-locations',
+    'bill-long-text-editor',
+    'pattern-keyword-input',
     'requirement-review-layer',
     'requirement-priority',
     'requirement-status',

@@ -5,6 +5,8 @@ import { ElDropdown, ElDropdownItem, ElDropdownMenu, ElMessage, ElOption, ElTabP
 import { LuckyBadge, LuckyButton, LuckyCapsule, LuckyCheckbox, LuckyDialog, LuckyForm, LuckyFormItem, LuckyInput, LuckyPopover, LuckyRadio, LuckyRadioGroup, LuckySelect, LuckyTabs, LuckyTag, LuckyTooltip } from '../../components'
 import BillPartyPreview from './BillPartyPreview.vue'
 import BillTextPreview from './BillTextPreview.vue'
+import BillTextEditor from './BillTextEditor.vue'
+import { billLongTextError, billPartyTextRules, billTextFieldError, type BillTextEdit } from './bill-text-edit'
 import BillContainerPreview from './BillContainerPreview.vue'
 import BillCustomerFormPreview, { customerFieldError, type CustomerPreviewField } from './BillCustomerFormPreview.vue'
 import BillPreviewRecords from './BillPreviewRecords.vue'
@@ -15,6 +17,7 @@ import PatternMailDialog from '../../components/PatternMailDialog.vue'
 import PatternMailHeader from '../../components/PatternMailHeader.vue'
 import LuckyFloatingFrame from '../../components/LuckyFloatingFrame.vue'
 import RequirementLocationHighlight from '../../pattern-review/RequirementLocationHighlight.vue'
+import type { DetailTarget } from '../../pattern-review/requirements'
 import { createBillPartyExtensionFields, createBillSourceFields } from './bill-field-sources'
 import type { BillDetailRecord, BillFormValues, BillSupplementPatch } from './bill-detail-record'
 import { receiptDetailButtonMatrix, type ReceiptAction } from '../bill-receipt/receipt-actions'
@@ -99,7 +102,7 @@ function addParty(type: AdditionalPartyType) {
 function removeParty(type: AdditionalPartyType) {
   additionalParties.value = additionalParties.value.filter(party => party.type !== type)
 }
-const fields = reactive(createBillSourceFields())
+const fields = reactive(createBillSourceFields(!props.record))
 function syncPortsFromList(record: BillDetailRecord) {
   for (const [label, raw] of [['起运地', record.placeOfReceipt], ['装货港', record.origin], ['卸货港', record.destination], ['目的地', record.placeOfDelivery]] as const) {
     if (raw === undefined) continue
@@ -141,13 +144,17 @@ const notifyValue = ref(fields.收货人.value)
 const containerPreview = ref<InstanceType<typeof BillContainerPreview>>()
 const savedDraft = ref('')
 const draftSaved = ref(false)
-const snapshot = () => JSON.stringify({
+const draftValues = () => ({
   values: Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.value])),
   notifySynced: notifySynced.value, notifyValue: notifyValue.value, partyExtensions,
   submissionChannel: submissionChannel.value, submissionAccount: submissionAccount.value,
   mergedBillNumbers: mergedBillNumbers.value, additionalParties: additionalParties.value,
   containers: containerPreview.value?.snapshot(),
 })
+const snapshot = () => JSON.stringify(draftValues())
+const savedValues = computed(() => savedDraft.value ? JSON.parse(savedDraft.value) as ReturnType<typeof draftValues> : undefined)
+const fieldChanged = (name: keyof typeof fields) => !!savedValues.value && fields[name].value !== savedValues.value.values[name]
+const savedNotify = computed(() => savedValues.value?.notifySynced ? savedValues.value.values.收货人 : savedValues.value?.notifyValue)
 const dirty = computed(() => !!savedDraft.value && snapshot() !== savedDraft.value)
 watch(() => props.record && [props.record.origin, props.record.destination, props.record.placeOfReceipt, props.record.placeOfDelivery, props.record.mergeType, props.record.mergeNo], () => {
   const record = props.record
@@ -181,7 +188,19 @@ function discardDraft() {
 const reviewHighlight = ref<InstanceType<typeof RequirementLocationHighlight>>()
 function clearReviewLocation() { reviewHighlight.value?.clear() }
 function highlightReviewLocation(...elements: (HTMLElement | null | undefined)[]) { reviewHighlight.value?.highlight(...elements) }
-async function locateReview(target: 'mail' | 'reference' | 'merge' | 'collaboration') {
+async function locateReview(target: DetailTarget) {
+  if (target === 'summary' || target === 'detail-actions' || target === 'detail-ports' || target === 'long-text') {
+    const selectors = {
+      summary: '.bill-detail-summary__items',
+      'detail-actions': '.bill-detail-actions',
+      'detail-ports': '.bill-detail-file-column',
+      'long-text': 'textarea[aria-label="发货人"]',
+    }
+    const element = workspace.value?.querySelector<HTMLElement>(selectors[target])
+    element?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    highlightReviewLocation(element)
+    return
+  }
   if (target === 'collaboration') {
     const trigger = summary.value?.querySelector<HTMLElement>('[aria-label="复制链接"]')
     trigger?.scrollIntoView({ block: 'nearest', behavior: 'auto' })
@@ -411,6 +430,20 @@ async function runTool(label: string) {
   toolOpen.value = true
 }
 const workspace = ref<HTMLElement>()
+const textEdit = ref<BillTextEdit>()
+const longLinkRules = { label: '超长链接', url: true, maxLength: 4000 } as const
+function openTextEditor(edit: BillTextEdit) {
+  textEdit.value = edit
+}
+function editLongField(label: '超长链接' | '提单备注-BL显示' | '提单备注-BL不显示') {
+  const field = fields[label]
+  const rules = label === '超长链接' ? longLinkRules : { label }
+  openTextEditor({ ...rules, value: field.value, apply: value => { field.value = value } })
+}
+function applyTextEdit(value: string) {
+  const edit = textEdit.value
+  if (edit && edit.value !== value) edit.apply(value)
+}
 const summary = ref<HTMLElement>()
 const compactTools = ref(false)
 let summaryObserver: ResizeObserver | undefined
@@ -480,11 +513,15 @@ onBeforeUnmount(() => { referenceTreeOpen.value = false; clearReviewLocation(); 
 watch(() => props.billNumber, () => updateSummaryTools(), { flush: 'post' })
 const mailIssues = computed(() => [
   ...qualityIssues.value,
-  ...(['发货人', '收货人'] as const).flatMap(label => {
-    const error = customerFieldError({ label, group: '相关方', kind: 'textarea', value: fields[label].value, maxLines: 5, maxLength: 300 })
+  ...[
+    { label: '发货人', value: fields.发货人.value },
+    { label: '收货人', value: fields.收货人.value },
+    { label: '通知方', value: notify.value },
+    ...additionalParties.value.map(party => ({ label: party.type, value: party.value })),
+  ].flatMap(({ label, value }) => {
+    const error = billLongTextError(value, { ...billPartyTextRules, label })
     return error ? [`${label}：${error}`] : []
   }),
-  ...(notify.value.split('\n').length > 5 ? ['通知方：详细信息最多5行'] : []),
   ...(containerPreview.value?.hasErrors ? ['箱号列表：箱货资料存在缺失或错误，请核对箱型、HS CODE及木质包装声明等标红字段'] : []),
 ])
 const issueSource = computed(() => fields.出单方式.sources.find(source => source.cleaned === fields.出单方式.value))
@@ -568,7 +605,7 @@ const tools = [
             </ElDropdown></div><small v-if="detailButtons.includes('保存草稿') && draftSaved && !dirty" class="bill-detail-summary__muted">本次会话已保存</small></div>
           </div>
           <div ref="summary" class="bill-detail-summary" :class="{ 'bill-detail-summary--compact': compactTools }">
-            <div class="bill-detail-summary__items"><LuckyTag variant="outline" :class="{ 'pattern-bill-kind--single': (props.record?.billKind ?? '单票') === '单票' }" :status="props.record?.billKind === '主单' || props.record?.billKind === '子单' ? 'warning' : props.record?.billKind === '合票' ? 'success' : 'progress'">{{ props.record?.billKind ?? '单票' }}</LuckyTag><span>{{ props.billNumber ?? 'DEMO-MBL-001' }}</span><LuckyButton text class="bill-detail-icon-action" aria-label="复制提单号" @click="copyBillNumber"><Copy :size="14" /></LuckyButton><span class="bill-detail-summary__muted">客户：<b>{{ props.record?.customer ?? '样例客户' }}</b></span><span class="bill-detail-summary__muted">船公司：<LuckySelect v-model="submissionChannel" class="bill-detail-channel-select" aria-label="补料提交渠道" @change="changeSubmissionChannel"><ElOption v-for="channel in submissionChannels" :key="channel.value" :value="channel.value" :label="channel.label" /></LuckySelect></span><span class="bill-detail-summary__muted">账号：<LuckySelect v-model="submissionAccount" class="bill-detail-account-select" aria-label="补料提交账号"><ElOption v-for="account in submissionAccounts" :key="account" :value="account" :label="account" /></LuckySelect></span></div>
+            <div class="bill-detail-summary__items"><LuckyTag variant="outline" :class="{ 'pattern-bill-kind--single': (props.record?.billKind ?? '单票') === '单票' }" :status="props.record?.billKind === '主单' || props.record?.billKind === '子单' ? 'warning' : props.record?.billKind === '合票' ? 'success' : 'progress'">{{ props.record?.billKind ?? '单票' }}</LuckyTag><span>{{ props.billNumber ?? 'DEMO-MBL-001' }}</span><LuckyButton text class="bill-detail-icon-action" aria-label="复制提单号" @click="copyBillNumber"><Copy :size="14" /></LuckyButton><span class="bill-detail-summary__muted">客户：<b>{{ props.record?.customer ?? '样例客户' }}</b></span><span class="bill-detail-summary__muted">船公司：<LuckySelect v-model="submissionChannel" :class="{ 'is-modified': savedValues && submissionChannel !== savedValues.submissionChannel }" class="bill-detail-channel-select" aria-label="补料提交渠道" @change="changeSubmissionChannel"><ElOption v-for="channel in submissionChannels" :key="channel.value" :value="channel.value" :label="channel.label" /></LuckySelect></span><span class="bill-detail-summary__muted">账号：<LuckySelect v-model="submissionAccount" :class="{ 'is-modified': savedValues && submissionAccount !== savedValues.submissionAccount }" class="bill-detail-account-select" aria-label="补料提交账号"><ElOption v-for="account in submissionAccounts" :key="account" :value="account" :label="account" /></LuckySelect></span></div>
             <div class="bill-detail-summary__tools"><LuckyButton v-for="tool in tools" :key="tool.label" type="primary" text :aria-label="tool.label" :title="tool.label" @click="runTool(tool.label)"><component :is="tool.icon" :size="14" /><span class="bill-detail-tool__label">{{ tool.label }}</span></LuckyButton><BillSourceHelp /></div>
           </div>
           <div class="bill-detail-collaboration"><LuckyTag class="bill-detail-handler">处理人：{{ props.record?.handler ?? 'Demo' }}</LuckyTag>
@@ -587,25 +624,25 @@ const tools = [
             <div class="bill-detail-basics-row">
             <div class="bill-detail-basics-left">
             <LuckyFormItem class="bill-detail-contract"><template #label><BillFieldSource v-model:value="contractNumber" label="合约号" :sources="[]" default-kind="system" /></template><span>{{ contractNumber }}</span></LuckyFormItem>
-            <LuckyFormItem class="bill-detail-type" required>
+            <LuckyFormItem class="bill-detail-type" :class="{ 'is-modified': fieldChanged('单据类型') }" required>
               <template #label><BillFieldSource v-model:value="fields.单据类型.value" label="单据类型" :sources="fields.单据类型.sources" /></template>
               <LuckyRadioGroup v-model="fields.单据类型.value" aria-label="单据类型"><LuckyRadio value="单票">单票</LuckyRadio><LuckyRadio value="合单">合单</LuckyRadio><LuckyRadio value="拆单">拆单</LuckyRadio></LuckyRadioGroup>
             </LuckyFormItem>
             </div>
             <LuckyFormItem v-if="fields.单据类型.value === '合单'" label-position="top" required :error="mergedBillError" class="bill-detail-merged-bills">
               <template #label><BillFieldSource v-model:value="mergedBillNumbers" label="合单单号" :sources="[]" default-kind="manual" /></template>
-              <LuckyInput v-model="mergedBillNumbers" type="textarea" :rows="3" maxlength="2000" show-word-limit placeholder="请输入合单单号，一行一个" aria-label="合单单号" @blur="mergedBillTouched = true" />
+              <LuckyInput v-model="mergedBillNumbers" :class="{ 'is-modified': savedValues && mergedBillNumbers !== savedValues.mergedBillNumbers }" type="textarea" :rows="3" maxlength="2000" show-word-limit placeholder="请输入合单单号，一行一个" aria-label="合单单号" @blur="mergedBillTouched = true" />
             </LuckyFormItem>
             </div>
           </div>
           <div class="bill-detail-group">
             <h3>相关方</h3>
             <div class="bill-detail-party-grid">
-              <BillPartyPreview v-model:value="fields.发货人.value" v-model:extensions="partyExtensions.发货人" label="发货人" :sources="fields.发货人.sources" />
-              <BillPartyPreview v-model:value="fields.收货人.value" v-model:extensions="partyExtensions.收货人" label="收货人" :sources="fields.收货人.sources" />
-              <BillPartyPreview v-model:value="notify" v-model:extensions="partyExtensions.通知方" label="通知方" :sources="fields.收货人.sources" :synced="notifySynced"><template #sync><LuckyCheckbox v-model="notifySynced">同收货人</LuckyCheckbox></template></BillPartyPreview>
-              <div class="bill-detail-long-link"><label><span><BillFieldSource v-model:value="fields.超长链接.value" label="超长链接" :sources="fields.超长链接.sources" /></span><LuckyInput v-model="fields.超长链接.value" type="textarea" :rows="7" placeholder="请输入" aria-label="超长链接" resize="none" /></label><small>{{ [...fields.超长链接.value].length }}/4000</small></div>
-              <BillPartyPreview v-for="party in additionalParties" :key="party.type" v-model:value="party.value" v-model:extensions="party.extensions" :label="party.type" :sources="[]">
+              <BillPartyPreview v-model:value="fields.发货人.value" v-model:extensions="partyExtensions.发货人" :saved-value="savedValues?.values.发货人" :saved-extensions="savedValues?.partyExtensions.发货人" label="发货人" :sources="fields.发货人.sources" @edit-text="openTextEditor" />
+              <BillPartyPreview v-model:value="fields.收货人.value" v-model:extensions="partyExtensions.收货人" :saved-value="savedValues?.values.收货人" :saved-extensions="savedValues?.partyExtensions.收货人" label="收货人" :sources="fields.收货人.sources" @edit-text="openTextEditor" />
+              <BillPartyPreview v-model:value="notify" v-model:extensions="partyExtensions.通知方" :saved-value="savedNotify" :saved-extensions="savedValues?.partyExtensions.通知方" label="通知方" :sources="fields.收货人.sources" :synced="notifySynced" @edit-text="openTextEditor"><template #sync><LuckyCheckbox v-model="notifySynced" :class="{ 'is-modified': savedValues && notifySynced !== savedValues.notifySynced }">同收货人</LuckyCheckbox></template></BillPartyPreview>
+              <LuckyFormItem class="bill-detail-long-link-field" :class="{ 'is-modified': fieldChanged('超长链接') }" :label-width="0" :error="billTextFieldError(fields.超长链接.value, longLinkRules)"><div class="bill-detail-long-link"><label><span><BillFieldSource v-model:value="fields.超长链接.value" label="超长链接" :sources="fields.超长链接.sources" /></span><LuckyInput v-model="fields.超长链接.value" type="textarea" :rows="7" placeholder="请输入" aria-label="超长链接" resize="none" title="双击打开文本编辑器" @dblclick="editLongField('超长链接')" /></label><small>{{ [...fields.超长链接.value].length }}/4000</small></div></LuckyFormItem>
+              <BillPartyPreview v-for="party in additionalParties" :key="party.type" v-model:value="party.value" v-model:extensions="party.extensions" :saved-value="savedValues?.additionalParties?.find(saved => saved.type === party.type)?.value ?? ''" :saved-extensions="savedValues?.additionalParties?.find(saved => saved.type === party.type)?.extensions" :label="party.type" :sources="[]" @edit-text="openTextEditor">
                 <template #actions><LuckyButton text class="bill-detail-party-delete bill-detail-icon-action" :aria-label="`删除${party.type}`" @click="removeParty(party.type)"><Trash2 :size="16" /></LuckyButton></template>
               </BillPartyPreview>
               <div v-if="availablePartyTypes.length" class="bill-detail-add-party"><span>添加更多相关方</span><div class="bill-detail-add-party__buttons"><LuckyButton v-for="type in availablePartyTypes" :key="type" @click="addParty(type)"><Plus :size="16" />添加{{ type }}</LuckyButton></div></div>
@@ -615,42 +652,42 @@ const tools = [
             <h3>文件信息<LuckyButton class="bill-detail-text-action" type="primary" text @click="exportPorts"><FileOutput :size="14" /><span>导出港地</span></LuckyButton></h3>
             <div class="bill-detail-file-layout">
               <div class="bill-detail-file-column">
-                <LuckyFormItem v-for="field in portFields" :key="field" :label="field" required :error="fields[field].value ? '' : `${field}不能为空`"><template #label><BillFieldSource v-model:value="fields[field].value" :label="field" :sources="fields[field].sources" /></template><LuckySelect :append-to="workspace" v-model="fields[field].value" placeholder="请选择" filterable allow-create :aria-label="field"><ElOption v-for="value in [...new Set([fields[field].value, ...fields[field].sources.map(source => source.cleaned)])].filter(Boolean)" :key="value" :label="value" :value="value" /></LuckySelect></LuckyFormItem>
+                <LuckyFormItem v-for="field in portFields" :key="field" :class="{ 'is-modified': fieldChanged(field) }" :label="field" required :error="fields[field].value ? '' : `${field}不能为空`"><template #label><BillFieldSource v-model:value="fields[field].value" :label="field" :sources="fields[field].sources" /></template><LuckySelect :append-to="workspace" v-model="fields[field].value" placeholder="请选择" filterable allow-create :aria-label="field"><ElOption v-for="value in [...new Set([fields[field].value, ...fields[field].sources.map(source => source.cleaned)])].filter(Boolean)" :key="value" :label="value" :value="value" /></LuckySelect></LuckyFormItem>
               </div>
               <div class="bill-detail-file-column">
-                <LuckyFormItem label="出单方式" required><template #label><BillFieldSource v-model:value="fields.出单方式.value" label="出单方式" :sources="fields.出单方式.sources" /></template><div class="bill-detail-field-control"><LuckySelect :append-to="workspace" v-model="fields.出单方式.value" aria-label="出单方式"><ElOption v-for="record in fields.出单方式.sources" :key="record.id" :label="record.cleaned" :value="record.cleaned" /></LuckySelect><LuckyTooltip v-if="issueSource?.lowConfidence" placement="top-start" :show-after="200" :append-to="workspace" :content="issueSource.lowConfidenceReason || '识别服务未返回具体原因，请核对原始资料。'"><LuckyButton text class="bill-detail-confidence" aria-label="出单方式识别置信度低"><span /></LuckyButton></LuckyTooltip></div></LuckyFormItem>
-                <LuckyFormItem label="提单展示信息"><template #label><BillFieldSource v-model:value="fields.提单展示信息.value" label="提单展示信息" :sources="fields.提单展示信息.sources" /></template><div class="bill-detail-display-options"><LuckyCheckbox v-for="option in ['单箱重量', '目的港代理']" :key="option" :model-value="displayOptions.includes(option)" @update:model-value="(checked: boolean | string | number) => toggleDisplayOption(option, checked)">{{ option }}</LuckyCheckbox></div></LuckyFormItem>
-                <LuckyFormItem v-for="field in (['提单备注-BL显示', '提单备注-BL不显示'] as const)" :key="field" :label="field" label-position="top"><template #label><BillFieldSource v-model:value="fields[field].value" :label="field" :sources="fields[field].sources" /></template><LuckyInput v-model="fields[field].value" type="textarea" :rows="3" placeholder="请输入" :aria-label="field" resize="none" /></LuckyFormItem>
+                <LuckyFormItem label="出单方式" :class="{ 'is-modified': fieldChanged('出单方式') }" required><template #label><BillFieldSource v-model:value="fields.出单方式.value" label="出单方式" :sources="fields.出单方式.sources" /></template><div class="bill-detail-field-control"><LuckySelect :append-to="workspace" v-model="fields.出单方式.value" aria-label="出单方式"><ElOption v-for="record in fields.出单方式.sources" :key="record.id" :label="record.cleaned" :value="record.cleaned" /></LuckySelect><LuckyTooltip v-if="issueSource?.lowConfidence" placement="top-start" :show-after="200" :append-to="workspace" :content="issueSource.lowConfidenceReason || '识别服务未返回具体原因，请核对原始资料。'"><LuckyButton text class="bill-detail-confidence" aria-label="出单方式识别置信度低"><span /></LuckyButton></LuckyTooltip></div></LuckyFormItem>
+                <LuckyFormItem label="提单展示信息"><template #label><BillFieldSource v-model:value="fields.提单展示信息.value" label="提单展示信息" :sources="fields.提单展示信息.sources" /></template><div class="bill-detail-display-options"><LuckyCheckbox v-for="option in ['单箱重量', '目的港代理']" :key="option" :model-value="displayOptions.includes(option)" :class="{ 'is-modified': savedValues && displayOptions.includes(option) !== savedValues.values.提单展示信息?.split('、').includes(option) }" @update:model-value="(checked: boolean | string | number) => toggleDisplayOption(option, checked)">{{ option }}</LuckyCheckbox></div></LuckyFormItem>
+                <LuckyFormItem v-for="field in (['提单备注-BL显示', '提单备注-BL不显示'] as const)" :key="field" :class="{ 'is-modified': fieldChanged(field) }" :label="field" label-position="top"><template #label><BillFieldSource v-model:value="fields[field].value" :label="field" :sources="fields[field].sources" /></template><LuckyInput v-model="fields[field].value" type="textarea" :rows="3" placeholder="请输入" :aria-label="field" resize="none" title="双击打开文本编辑器" @dblclick="editLongField(field)" /></LuckyFormItem>
               </div>
             </div>
           </div>
           <div class="bill-detail-group">
             <h3>付款信息</h3>
             <div class="bill-detail-payment-grid">
-              <LuckyFormItem label="付款方式" required><template #label><BillFieldSource v-model:value="fields.付款方式.value" label="付款方式" :sources="fields.付款方式.sources" /></template><LuckyRadioGroup v-model="fields.付款方式.value" aria-label="付款方式"><LuckyRadio value="预付">预付</LuckyRadio><LuckyRadio value="到付">到付</LuckyRadio></LuckyRadioGroup></LuckyFormItem>
-              <LuckyFormItem label="显示费用" required :error="fields.显示费用.value ? '' : '显示费用不能为空'"><template #label><BillFieldSource v-model:value="fields.显示费用.value" label="显示费用" :sources="fields.显示费用.sources" /></template><LuckyRadioGroup v-model="fields.显示费用.value" aria-label="显示费用"><LuckyRadio value="是">是</LuckyRadio><LuckyRadio value="否">否</LuckyRadio></LuckyRadioGroup></LuckyFormItem>
+              <LuckyFormItem label="付款方式" :class="{ 'is-modified': fieldChanged('付款方式') }" required><template #label><BillFieldSource v-model:value="fields.付款方式.value" label="付款方式" :sources="fields.付款方式.sources" /></template><LuckyRadioGroup v-model="fields.付款方式.value" aria-label="付款方式"><LuckyRadio value="预付">预付</LuckyRadio><LuckyRadio value="到付">到付</LuckyRadio></LuckyRadioGroup></LuckyFormItem>
+              <LuckyFormItem label="显示费用" :class="{ 'is-modified': fieldChanged('显示费用') }" required :error="fields.显示费用.value ? '' : '显示费用不能为空'"><template #label><BillFieldSource v-model:value="fields.显示费用.value" label="显示费用" :sources="fields.显示费用.sources" /></template><LuckyRadioGroup v-model="fields.显示费用.value" aria-label="显示费用"><LuckyRadio value="是">是</LuckyRadio><LuckyRadio value="否">否</LuckyRadio></LuckyRadioGroup></LuckyFormItem>
             </div>
           </div>
           <div class="bill-detail-group">
             <h3>土耳其报关信息</h3>
             <div class="bill-detail-turkey-fields">
-              <LuckyFormItem label="货物申报类型" required :error="fields.货物申报类型.value ? '' : '货物申报类型不能为空'"><template #label><BillFieldSource v-model:value="fields.货物申报类型.value" label="货物申报类型" :sources="fields.货物申报类型.sources" /></template><LuckyRadioGroup v-model="fields.货物申报类型.value" aria-label="货物申报类型"><LuckyRadio value="直单">直单</LuckyRadio><LuckyRadio value="货代单">货代单</LuckyRadio></LuckyRadioGroup></LuckyFormItem>
-              <LuckyFormItem label="税号类型" required :error="fields.税号类型.value ? '' : '税号类型不能为空'"><template #label><BillFieldSource v-model:value="fields.税号类型.value" label="税号类型" :sources="fields.税号类型.sources" /></template><LuckySelect :append-to="workspace" v-model="fields.税号类型.value" placeholder="请选择" filterable allow-create aria-label="税号类型"><ElOption v-for="value in ['VAT', 'EORI']" :key="value" :label="value" :value="value" /></LuckySelect></LuckyFormItem>
+              <LuckyFormItem label="货物申报类型" :class="{ 'is-modified': fieldChanged('货物申报类型') }" required :error="fields.货物申报类型.value ? '' : '货物申报类型不能为空'"><template #label><BillFieldSource v-model:value="fields.货物申报类型.value" label="货物申报类型" :sources="fields.货物申报类型.sources" /></template><LuckyRadioGroup v-model="fields.货物申报类型.value" aria-label="货物申报类型"><LuckyRadio value="直单">直单</LuckyRadio><LuckyRadio value="货代单">货代单</LuckyRadio></LuckyRadioGroup></LuckyFormItem>
+              <LuckyFormItem label="税号类型" :class="{ 'is-modified': fieldChanged('税号类型') }" required :error="fields.税号类型.value ? '' : '税号类型不能为空'"><template #label><BillFieldSource v-model:value="fields.税号类型.value" label="税号类型" :sources="fields.税号类型.sources" /></template><LuckySelect :append-to="workspace" v-model="fields.税号类型.value" placeholder="请选择" filterable allow-create aria-label="税号类型"><ElOption v-for="value in ['VAT', 'EORI']" :key="value" :label="value" :value="value" /></LuckySelect></LuckyFormItem>
             </div>
           </div>
           <div class="bill-detail-group">
             <h3>通知信息</h3>
-            <BillTextPreview v-model:value="fields.回执接收邮箱.value" label="回执接收邮箱" :sources="fields.回执接收邮箱.sources" :limit="500" />
+            <BillTextPreview v-model:value="fields.回执接收邮箱.value" :class="{ 'is-modified': fieldChanged('回执接收邮箱') }" label="回执接收邮箱" :sources="fields.回执接收邮箱.sources" :limit="500" />
           </div>
           <div class="bill-detail-group">
             <h3>货物信息</h3>
             <div class="bill-detail-party-grid">
-              <BillTextPreview v-model:value="fields.货描.value" label="货描" :sources="fields.货描.sources" :limit="4000" required />
-              <BillTextPreview v-model:value="fields.唛头.value" label="唛头" :sources="fields.唛头.sources" :limit="4000" required />
+              <BillTextPreview v-model:value="fields.货描.value" :class="{ 'is-modified': fieldChanged('货描') }" label="货描" :sources="fields.货描.sources" :limit="4000" required assisted-edit @edit-text="openTextEditor" />
+              <BillTextPreview v-model:value="fields.唛头.value" :class="{ 'is-modified': fieldChanged('唛头') }" label="唛头" :sources="fields.唛头.sources" :limit="4000" required assisted-edit @edit-text="openTextEditor" />
             </div>
           </div>
           </LuckyForm>
-          <BillContainerPreview ref="containerPreview" />
+          <BillContainerPreview ref="containerPreview" :saved-snapshot="savedValues?.containers" @edit-text="openTextEditor" />
         </div>
           <div class="bill-detail-form__floating-actions">
             <LuckyPopover v-model:visible="portRulesOpen" trigger="click" placement="left-end" :width="520" :append-to="workspace" popper-class="bill-port-guide-popper" :show-arrow="false" :popper-options="{ strategy: 'fixed' }">
@@ -676,6 +713,7 @@ const tools = [
           </div>
       </div>
     </div>
+    <BillTextEditor v-if="textEdit" :edit="textEdit" :append-to="workspace" @close="textEdit = undefined" @apply="applyTextEdit" />
     <LuckyDialog v-model="overwriteCustomerOpen" title="确认覆盖已修改的内容" width="480px" :append-to="workspace" @keydown.esc.stop="overwriteCustomerOpen = false">
       <p>{{ customerReferenceError }}</p>
       <template #footer><LuckyButton @click="overwriteCustomerOpen = false">取消</LuckyButton><LuckyButton type="primary" @click="referenceCustomerSubmission(true); overwriteCustomerOpen = false">采用客户值</LuckyButton></template>
@@ -800,7 +838,8 @@ const tools = [
 
 .bill-detail-required { color: var(--lucky-color-status-danger-text); }
 .bill-detail-party-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lucky-space-8) var(--lucky-space-24); }
-.bill-detail-long-link { position: relative; align-self: start; }
+.bill-detail-long-link-field { align-self: start; }
+.bill-detail-long-link { position: relative; width: 100%; min-width: 0; }
 .bill-detail-long-link label { display: grid; }
 .bill-detail-long-link label > span { display: flex; align-items: center; gap: var(--lucky-space-8); min-height: var(--lucky-space-28); color: var(--lucky-color-neutral-regular); }
 .bill-detail-long-link small { position: absolute; right: var(--lucky-space-8); bottom: var(--lucky-space-4); color: var(--lucky-color-neutral-secondary); font-size: var(--lucky-font-size-t5); }

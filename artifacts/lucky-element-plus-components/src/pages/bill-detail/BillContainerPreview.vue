@@ -4,8 +4,10 @@ import { AlertCircle, Info, ChevronDown, ChevronRight, CirclePlus, Copy, ListPlu
 import { LuckyTooltip, LuckyPopover, LuckyCheckbox, LuckyRadio, LuckyRadioGroup, LuckyButton, LuckyTag, LuckyForm, LuckyInput, LuckySelect, LuckyTable, LuckyTableField, LuckyTableColumn } from '../../components'
 
 import { ElCheckboxGroup, ElInputNumber, ElOption } from 'element-plus'
+import { billTextFieldError, type BillTextEdit } from './bill-text-edit'
 
-const props = defineProps<{ initialSnapshot?: string; customerPreview?: boolean; readonly?: boolean }>()
+const props = defineProps<{ initialSnapshot?: string; savedSnapshot?: string; customerPreview?: boolean; readonly?: boolean }>()
+const emit = defineEmits<{ 'edit-text': [edit: BillTextEdit] }>()
 
 type ContainerRow = { id: number; number: string; seal: string; pieces: number; weight: number }
 const containerRoot = ref<HTMLElement>()
@@ -17,6 +19,11 @@ const initialContainers: ContainerRow[] = [
 ]
 type Cargo = { id: number; hsCode: string; description: string; pieces: number | string; weight: number | string; volume: number | string; package: string; wood: string; nature: string }
 type Box = { id: number; number: string; seal: string; boxType: string; vgmWeight: string; cargo: Cargo[] }
+const descriptionRules = { label: '箱货货物描述', validationLabel: '货物描述', required: true } as const
+function editCargoDescription(row: Cargo) {
+  if (props.customerPreview || props.readonly) return
+  emit('edit-text', { ...descriptionRules, value: row.description ?? '', apply: value => { row.description = value } })
+}
 let nextId = 100
 const emptyCargo = (): Cargo => ({ id: nextId++, hsCode: '', description: '', pieces: '', weight: '', volume: '', package: '', wood: '', nature: '' })
 const emptyBox = (): Box => ({ id: nextId++, number: '', seal: '', boxType: '', vgmWeight: '', cargo: [emptyCargo()] })
@@ -25,6 +32,14 @@ function normalize(value: string): Box[] {
 }
 const defaultContainers: Box[] = initialContainers.map(row => ({ id: row.id, number: row.number, seal: row.seal, boxType: row.id === 3 ? '40HQ' : '', vgmWeight: '', cargo: [{ id: row.id, hsCode: row.id === 3 ? '732690' : '', description: 'FMBEDED PALTE', pieces: row.pieces, weight: row.weight, volume: 70, package: 'Package', wood: row.id === 3 ? '无木质包装' : '', nature: 'General' }] }))
 const containers = reactive<Box[]>(props.initialSnapshot ? normalize(props.initialSnapshot) : defaultContainers)
+const savedBoxes = computed(() => new Map((props.savedSnapshot ? normalize(props.savedSnapshot) : []).map(box => [box.id, box])))
+const savedCargo = computed(() => new Map([...savedBoxes.value.values()].flatMap(box => box.cargo.map(cargo => [cargo.id, cargo] as const))))
+function boxChanged(row: Box, key: Exclude<keyof Box, 'id' | 'cargo'>) {
+  return row.id !== undefined && props.savedSnapshot !== undefined && row[key] !== (savedBoxes.value.get(row.id)?.[key] ?? '')
+}
+function cargoChanged(row: Cargo, key: Exclude<keyof Cargo, 'id'>) {
+  return row.id !== undefined && props.savedSnapshot !== undefined && row[key] !== (savedCargo.value.get(row.id)?.[key] ?? '')
+}
 const showVgm = ref(!!props.customerPreview && containers.some(row => row.vgmWeight !== ''))
 const expandedKeys = ref(props.customerPreview ? containers.map(row => row.id) : [1, 2])
 const visitedKeys = reactive(new Set(expandedKeys.value))
@@ -154,24 +169,24 @@ function rowErrors(row: Box) {
           <template #default="{ row: box }">
             <div v-if="box && visitedKeys.has(box.id)" class="bill-cargo-table-scroll">
               <LuckyTable :data="box.cargo" row-key="id" class="bill-cargo-table" variant="editable">
-                <LuckyTableColumn width="104"><template #header>HS CODE <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.hsCode ? '' : 'HS CODE不能为空'"><LuckyInput :readonly="readonly" v-model="row.hsCode" placeholder="请输入" aria-label="HS CODE" /></LuckyTableField></template></LuckyTableColumn>
-                <LuckyTableColumn min-width="200"><template #header>货物描述 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.description?.trim() ? '' : '货物描述不能为空'"><LuckyInput :readonly="readonly" v-model="row.description" aria-label="货物描述" /></LuckyTableField></template></LuckyTableColumn>
-                <LuckyTableColumn prop="pieces" width="64"><template #header>件数 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="numericError(row.pieces, '件数')"><LuckyInput :readonly="readonly" v-model.number="row.pieces" type="number" :min="0" aria-label="件数" /></LuckyTableField></template></LuckyTableColumn>
-                <LuckyTableColumn prop="weight" width="88"><template #header>毛重 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="numericError(row.weight, '毛重')"><LuckyInput :readonly="readonly" v-model.number="row.weight" type="number" :min="0" aria-label="毛重" /></LuckyTableField></template></LuckyTableColumn>
-                <LuckyTableColumn width="64"><template #header>体积 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="numericError(row.volume, '体积')"><LuckyInput :readonly="readonly" v-model.number="row.volume" type="number" :min="0" aria-label="体积" /></LuckyTableField></template></LuckyTableColumn>
-                <LuckyTableColumn width="104"><template #header>包装单位 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.package ? '' : '包装单位不能为空'"><LuckySelect :disabled="readonly" :append-to="containerRoot" v-model="row.package" aria-label="包装单位"><ElOption v-for="value in ['Package', 'Carton', 'Pallet']" :key="value" :label="value" :value="value" /></LuckySelect></LuckyTableField></template></LuckyTableColumn>
-                <LuckyTableColumn width="120"><template #header>木质包装声明 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.wood ? '' : '木质包装声明不能为空'"><LuckySelect :disabled="readonly" :append-to="containerRoot" v-model="row.wood" placeholder="请选择" aria-label="木质包装声明"><ElOption v-for="value in ['无木质包装', '已熏蒸', '免熏蒸']" :key="value" :label="value" :value="value" /></LuckySelect></LuckyTableField></template></LuckyTableColumn>
-                <LuckyTableColumn width="136"><template #header>货物性质 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.nature ? '' : '货物性质不能为空'"><LuckySelect :disabled="readonly" :append-to="containerRoot" v-model="row.nature" aria-label="货物性质"><ElOption v-for="value in ['General', 'Dangerous', 'Refrigerated']" :key="value" :label="value" :value="value" /></LuckySelect></LuckyTableField></template></LuckyTableColumn>
+                <LuckyTableColumn width="104"><template #header>HS CODE <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.hsCode ? '' : 'HS CODE不能为空'"><LuckyInput :readonly="readonly" v-model="row.hsCode" :class="{ 'is-modified': cargoChanged(row, 'hsCode') }" placeholder="请输入" aria-label="HS CODE" /></LuckyTableField></template></LuckyTableColumn>
+                <LuckyTableColumn min-width="200"><template #header>货物描述 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="billTextFieldError(row.description ?? '', descriptionRules)"><LuckyInput v-model="row.description" :class="{ 'is-modified': cargoChanged(row, 'description') }" :readonly="readonly" type="textarea" :rows="1" resize="none" class="bill-cargo-description" aria-label="货物描述" :title="customerPreview || readonly ? undefined : '双击打开文本编辑器'" @dblclick="editCargoDescription(row)" /></LuckyTableField></template></LuckyTableColumn>
+                <LuckyTableColumn prop="pieces" width="64"><template #header>件数 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="numericError(row.pieces, '件数')"><LuckyInput :readonly="readonly" v-model.number="row.pieces" :class="{ 'is-modified': cargoChanged(row, 'pieces') }" type="number" :min="0" aria-label="件数" /></LuckyTableField></template></LuckyTableColumn>
+                <LuckyTableColumn prop="weight" width="88"><template #header>毛重 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="numericError(row.weight, '毛重')"><LuckyInput :readonly="readonly" v-model.number="row.weight" :class="{ 'is-modified': cargoChanged(row, 'weight') }" type="number" :min="0" aria-label="毛重" /></LuckyTableField></template></LuckyTableColumn>
+                <LuckyTableColumn width="64"><template #header>体积 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="numericError(row.volume, '体积')"><LuckyInput :readonly="readonly" v-model.number="row.volume" :class="{ 'is-modified': cargoChanged(row, 'volume') }" type="number" :min="0" aria-label="体积" /></LuckyTableField></template></LuckyTableColumn>
+                <LuckyTableColumn width="104"><template #header>包装单位 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.package ? '' : '包装单位不能为空'"><LuckySelect :disabled="readonly" :append-to="containerRoot" v-model="row.package" :class="{ 'is-modified': cargoChanged(row, 'package') }" aria-label="包装单位"><ElOption v-for="value in ['Package', 'Carton', 'Pallet']" :key="value" :label="value" :value="value" /></LuckySelect></LuckyTableField></template></LuckyTableColumn>
+                <LuckyTableColumn width="120"><template #header>木质包装声明 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.wood ? '' : '木质包装声明不能为空'"><LuckySelect :disabled="readonly" :append-to="containerRoot" v-model="row.wood" :class="{ 'is-modified': cargoChanged(row, 'wood') }" placeholder="请选择" aria-label="木质包装声明"><ElOption v-for="value in ['无木质包装', '已熏蒸', '免熏蒸']" :key="value" :label="value" :value="value" /></LuckySelect></LuckyTableField></template></LuckyTableColumn>
+                <LuckyTableColumn width="136"><template #header>货物性质 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.nature ? '' : '货物性质不能为空'"><LuckySelect :disabled="readonly" :append-to="containerRoot" v-model="row.nature" :class="{ 'is-modified': cargoChanged(row, 'nature') }" aria-label="货物性质"><ElOption v-for="value in ['General', 'Dangerous', 'Refrigerated']" :key="value" :label="value" :value="value" /></LuckySelect></LuckyTableField></template></LuckyTableColumn>
                 <LuckyTableColumn v-if="!customerPreview" label="操作" width="140" align="center" fixed="right"><template #default="{ row }"><div class="bill-container-preview__row-actions"><LuckyButton text class="bill-container-row-action" title="快速添加空货物" aria-label="添加货物" @click="insertRows(box, row)"><CirclePlus :size="16" /></LuckyButton><LuckyButton text class="bill-container-row-action" title="批量新增或复制货物" aria-label="批量货物" @click="startOperation('batch', box, row, $event)"><ListPlus :size="16" /></LuckyButton><LuckyButton text class="bill-container-row-action" title="向下引用货物字段" aria-label="引用货物" :disabled="!canReference(box, row)" @click="startOperation('reference', box, row, $event)"><Copy :size="16" /></LuckyButton><LuckyButton text class="bill-container-row-action" title="删除货物" aria-label="删除货物" :disabled="box.cargo.length === 1" @click="removeRow(box, row)"><Trash2 :size="16" /></LuckyButton></div></template></LuckyTableColumn>
 </LuckyTable>
             </div>
           </template>
         </LuckyTableColumn>
         <LuckyTableColumn label="序号" width="64" :resizable="false" align="center"><template #default="{ row, $index }"><span class="bill-container-preview__sequence">{{ $index + 1 }}<LuckyTooltip v-if="boxError(row)" :append-to="containerRoot" placement="top" :show-after="200"><template #content><div class="bill-box-errors"><div v-for="error in rowErrors(row)" :key="error">{{ error }}</div></div></template><span class="bill-container-preview__error" tabindex="0" :aria-label="`第${$index + 1}箱信息有误`"><AlertCircle :size="16" /></span></LuckyTooltip></span></template></LuckyTableColumn>
-        <LuckyTableColumn prop="number" label="集装箱号" min-width="220"><template #header>集装箱号 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.number ? '' : '集装箱号不能为空'"><LuckyInput :readonly="readonly" v-model="row.number" aria-label="集装箱号" /></LuckyTableField></template></LuckyTableColumn>
-        <LuckyTableColumn label="箱型" width="128"><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.boxType ? '' : '箱型不能为空'"><LuckySelect :disabled="readonly" :append-to="containerRoot" v-model="row.boxType" placeholder="请选择" aria-label="箱型"><ElOption v-for="value in ['20GP', '40GP', '40HQ']" :key="value" :label="value" :value="value" /></LuckySelect></LuckyTableField></template></LuckyTableColumn>
-        <LuckyTableColumn prop="seal" label="铅封号" min-width="180"><template #header>铅封号 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.seal ? '' : '铅封号不能为空'"><LuckyInput :readonly="readonly" v-model="row.seal" aria-label="铅封号" /></LuckyTableField></template></LuckyTableColumn>
-        <LuckyTableColumn v-if="showVgm" label="VGM 重量（kg）" min-width="180"><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.vgmWeight === '' ? '' : numericError(row.vgmWeight, 'VGM 重量')"><LuckyInput :readonly="readonly" v-model="row.vgmWeight" type="number" :min="0" placeholder="请输入" aria-label="VGM 重量（kg）" /></LuckyTableField></template></LuckyTableColumn>
+        <LuckyTableColumn prop="number" label="集装箱号" min-width="220"><template #header>集装箱号 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.number ? '' : '集装箱号不能为空'"><LuckyInput :readonly="readonly" v-model="row.number" :class="{ 'is-modified': boxChanged(row, 'number') }" aria-label="集装箱号" /></LuckyTableField></template></LuckyTableColumn>
+        <LuckyTableColumn label="箱型" width="128"><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.boxType ? '' : '箱型不能为空'"><LuckySelect :disabled="readonly" :append-to="containerRoot" v-model="row.boxType" :class="{ 'is-modified': boxChanged(row, 'boxType') }" placeholder="请选择" aria-label="箱型"><ElOption v-for="value in ['20GP', '40GP', '40HQ']" :key="value" :label="value" :value="value" /></LuckySelect></LuckyTableField></template></LuckyTableColumn>
+        <LuckyTableColumn prop="seal" label="铅封号" min-width="180"><template #header>铅封号 <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.seal ? '' : '铅封号不能为空'"><LuckyInput :readonly="readonly" v-model="row.seal" :class="{ 'is-modified': boxChanged(row, 'seal') }" aria-label="铅封号" /></LuckyTableField></template></LuckyTableColumn>
+        <LuckyTableColumn v-if="showVgm" label="VGM 重量（kg）" min-width="180"><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.vgmWeight === '' ? '' : numericError(row.vgmWeight, 'VGM 重量')"><LuckyInput :readonly="readonly" v-model="row.vgmWeight" :class="{ 'is-modified': boxChanged(row, 'vgmWeight') }" type="number" :min="0" placeholder="请输入" aria-label="VGM 重量（kg）" /></LuckyTableField></template></LuckyTableColumn>
         <LuckyTableColumn v-if="!customerPreview" label="操作" width="140" align="center" fixed="right"><template #default="{ row }"><div class="bill-container-preview__row-actions"><LuckyButton text class="bill-container-row-action" title="快速添加空集装箱" aria-label="添加集装箱" @click="insertRows(row)"><CirclePlus :size="16" /></LuckyButton><LuckyButton text class="bill-container-row-action" title="批量新增或复制集装箱" aria-label="批量集装箱" @click="startOperation('batch', row, undefined, $event)"><ListPlus :size="16" /></LuckyButton><LuckyButton text class="bill-container-row-action" title="向下引用集装箱字段" aria-label="引用集装箱" :disabled="!canReference(row)" @click="startOperation('reference', row, undefined, $event)"><Copy :size="16" /></LuckyButton><LuckyButton text class="bill-container-row-action" title="删除集装箱" aria-label="删除集装箱" :disabled="containers.length === 1" @click="removeRow(row)"><Trash2 :size="16" /></LuckyButton></div></template></LuckyTableColumn>
       </LuckyTable>
     </LuckyForm>
@@ -198,6 +213,13 @@ function rowErrors(row: Box) {
 </template>
 
 <style scoped>
+.bill-cargo-description :deep(.el-textarea__inner) {
+  height: calc(var(--lucky-control-height-standard) - var(--lucky-border-width));
+  min-height: 0 !important;
+  padding: var(--lucky-space-4) var(--lucky-space-8);
+  box-shadow: none;
+  background: transparent;
+}
 .bill-container-preview { min-width: 0; }
 /* Menu density is local; border, radius and shadow still inherit Lucky. */
 :global(.bill-container-operation.el-popover) { padding: var(--lucky-space-8) !important; }

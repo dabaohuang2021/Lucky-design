@@ -8,18 +8,20 @@ Lucky design 是面向桌面中后台的设计规范、Vue 3 + Element Plus 品�
 
 建议使用 Node.js 22.19 或更新的兼容版本。
 
+日常开发和本地预览统一使用主工作区。启动前用 `git rev-parse --show-toplevel` 确认目录。若端口已被占用，先核对已有服务的工作目录。
+
 ```bash
 cd artifacts/lucky-element-plus-components
 npm ci
-npm run dev -- --host 127.0.0.1 --port 4174
+npm run dev -- --host 127.0.0.1 --port 4175 --strictPort
 ```
 
 启动后打开：
 
-- [设计系统展示站](http://127.0.0.1:4174/)：基础规范、组件示例、接入代码及 AI Coding 提示词。
-- [列表范式](http://127.0.0.1:4174/#patterns)：筛选、状态导航、表格固定列和视口预览。
-- [详情范式](http://127.0.0.1:4174/#pattern-detail)：资料与提单表单对照、字段来源、箱货、邮件及客户协作样例。
-- [独立接入演示](http://127.0.0.1:4174/integration-demo.html)：使用 Lucky 主题和组件完成任务的新建、校验、编辑与本地保存流程。
+- [设计系统展示站](http://127.0.0.1:4175/)：基础规范、组件示例、接入代码及 AI Coding 提示词。
+- [列表范式](http://127.0.0.1:4175/#patterns)：筛选、状态导航、表格固定列和视口预览。
+- [详情范式](http://127.0.0.1:4175/#pattern-detail)：资料与提单表单对照、字段来源、箱货、邮件及客户协作样例。
+- [独立接入演示](http://127.0.0.1:4175/integration-demo.html)：使用 Lucky 主题和组件完成任务的新建、校验、编辑与本地保存流程。
 
 展示站面向 1280px 及以上桌面视口，并覆盖 1920px 以上宽屏。列表和详情可通过页面内的预览入口按浏览器视口查看。
 

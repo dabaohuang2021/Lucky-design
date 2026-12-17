@@ -4,7 +4,7 @@ import { chromium } from 'playwright'
 const browser = await chromium.launch({ headless: true })
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } })
-  await page.goto(`${process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4174'}/#patterns`, { waitUntil: 'networkidle' })
+  await page.goto(`${process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'}/#patterns`, { waitUntil: 'networkidle' })
   const field = page.locator('.pattern-keyword-input')
   const input = field.locator('input')
   const tokens = field.locator('.pattern-keyword-input__token')

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { FileText, ArrowLeft, ChevronDown } from '@lucide/vue'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElDropdown, ElDropdownItem, ElDropdownMenu } from 'element-plus'
 import { LuckyButton, LuckyTag } from './index'
 import type { LuckyStatus } from './types'
 import LuckyFloatingFrame from './LuckyFloatingFrame.vue'
 import { requirementItems, type RequirementId, type RequirementPriority, type ReviewPage, type ReviewTarget } from '../pattern-review/requirements'
 import { readReviewStorage, writeReviewStorage } from '../pattern-review/review-storage'
+import RequirementLocationHighlight from '../pattern-review/RequirementLocationHighlight.vue'
 import { requirementStatuses, requirementStatusOptions, requirementStatusMeta, setRequirementStatus } from '../pattern-review/requirement-status'
 
 const props = defineProps<{ open: boolean; page: ReviewPage; requirement: RequirementId; detailOpen: boolean }>()
@@ -42,6 +43,30 @@ watch(() => props.open, open => {
   }
 })
 const panel = ref<InstanceType<typeof LuckyFloatingFrame>>()
+const managementHighlight = ref<InstanceType<typeof RequirementLocationHighlight>>()
+async function locate(target: ReviewTarget) {
+  if (target !== 'management') return emit('locate', target)
+  closedExpanded.value = requirementStatuses.value[props.requirement] !== 'in-progress'
+  emit('update:detailOpen', false)
+  await nextTick()
+  const row = panel.value?.$el.querySelector('[data-requirement-id="review-management"]')
+  row?.scrollIntoView({ block: 'center', behavior: 'instant' })
+  managementHighlight.value?.highlight(row?.querySelector('.review-requirements__priority'), row?.querySelector('.review-requirements__status'))
+}
+async function avoidTarget(event: Event) {
+  const element = (event as CustomEvent<HTMLElement>).detail
+  await nextTick()
+  const frame = panel.value?.$el as HTMLElement | undefined
+  if (!frame || frame.contains(element)) return
+  const box = frame.getBoundingClientRect()
+  const target = element.getBoundingClientRect()
+  if (box.bottom < target.top || box.top > target.bottom || box.left > target.right || box.right < target.left) return
+  const gap = 16
+  if (target.left >= box.width + 2 * gap) offset.value.x += gap - box.left
+  else if (innerWidth - target.right >= box.width + 2 * gap) offset.value.x += innerWidth - gap - box.right
+  else if (innerHeight - target.bottom >= box.height + 2 * gap) offset.value.y += target.bottom + gap - box.top
+  else if (target.top >= box.height + 2 * gap) offset.value.y += target.top - gap - box.bottom
+}
 const toolbar = ref<HTMLElement>()
 function constrainPanel() {
   const rect = (panel.value?.$el as HTMLElement | undefined)?.getBoundingClientRect()
@@ -65,6 +90,7 @@ const previewHost = ref<HTMLElement>()
 onMounted(() => {
   previewHost.value = toolbar.value?.closest<HTMLElement>('.pattern-frame--preview') ?? undefined
   window.addEventListener('resize', constrainPanel)
+  window.addEventListener('lucky-review-location', avoidTarget)
 })
 let drag: { x: number; y: number; left: number; top: number; width: number; height: number; originX: number; originY: number; pointerId: number; header: HTMLElement; moved: boolean } | undefined
 let draggedTitle = false
@@ -105,6 +131,7 @@ onBeforeUnmount(() => {
   endDrag()
   panelObserver?.disconnect()
   window.removeEventListener('resize', constrainPanel)
+  window.removeEventListener('lucky-review-location', avoidTarget)
 })
 function selectRequirement(value: RequirementId) {
   emit('update:requirement', value)
@@ -123,7 +150,7 @@ function togglePanel() {
   <Teleport v-if="open && previewHost" to="body">
   <LuckyFloatingFrame ref="panel" class="review-panel" title="需求列表" close-label="关闭需求说明" aria-label="需求说明" :style="{ transform: `translate(${offset.x}px, ${offset.y}px)` }" @header-pointerdown="startDrag" @close="emit('update:open', false)" @keydown.esc.stop.prevent="emit('update:open', false)">
     <template v-if="detailOpen" #title><button type="button" class="review-panel__title-back" aria-label="返回需求列表" @click="returnToList"><ArrowLeft :size="16" />{{ activeRequirement.title }}</button></template>
-    <div class="review-panel__body">
+    <div :key="detailOpen ? requirement : 'list'" class="review-panel__body">
       <nav v-if="!detailOpen" class="review-requirements" aria-label="需求列表">
         <template v-for="group in requirementGroups" :key="String(group.closed)">
           <div v-if="group.items.length" class="review-requirements__group" :class="{ 'review-requirements__group--closed': group.closed }">
@@ -145,15 +172,16 @@ function togglePanel() {
         </template>
       </nav>
       <template v-if="detailOpen">
+        <section class="review-panel__version">{{ activeRequirement.version ?? (requirement === 'review-management' ? '适用范围 · 全屏演示说明' : '适用范围 · 原始版与演示版') }}</section>
         <section v-for="section in activeRequirement.sections" :key="section.title" :class="{ 'review-panel__boundary': section.boundary }">
           <h3>{{ section.title }}</h3>
           <p v-if="section.text">{{ section.text }}</p>
-          <LuckyButton v-if="section.action" type="primary" text @click="emit('locate', section.action.target)">{{ section.action.labels[page] }} →</LuckyButton>
+          <LuckyButton v-if="section.action" type="primary" text @click="locate(section.action.target)">{{ section.action.labels[page] }} →</LuckyButton>
           <ol v-if="section.steps"><li v-for="step in section.steps" :key="step.label"><button type="button" @click="emit('locate', step.target)">{{ step.label }}</button><span>{{ step.text }}</span></li></ol>
         </section>
-        <p v-if="activeRequirement.version" class="review-panel__version">{{ activeRequirement.version }}</p>
       </template>
     </div>
+    <RequirementLocationHighlight ref="managementHighlight" />
   </LuckyFloatingFrame>
   </Teleport>
 </template>

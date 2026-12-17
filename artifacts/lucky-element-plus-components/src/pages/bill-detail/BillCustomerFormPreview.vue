@@ -1,4 +1,6 @@
 <script lang="ts">
+import { billLongTextError, billPartyTextRules } from './bill-text-edit'
+
 export type CustomerPreviewField = {
   label: string
   group: string
@@ -10,6 +12,9 @@ export type CustomerPreviewField = {
   maxLength?: number
 }
 export function customerFieldError(field: CustomerPreviewField) {
+  if (field.group === '相关方' && field.kind === 'textarea' && field.maxLines) {
+    return billLongTextError(field.value, { ...billPartyTextRules, label: field.label, maxLines: field.maxLines, maxLength: field.maxLength })
+  }
   if (!field.value.trim()) return `${field.label}不能为空`
   if (field.maxLines && field.value.split('\n').length > field.maxLines) return `详细信息最多${field.maxLines}行`
   if (field.maxLength && [...field.value].length > field.maxLength) return `${field.label}最多${field.maxLength}个字符`

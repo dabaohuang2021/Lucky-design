@@ -3,14 +3,14 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Maximize2, X } from '@lucide/vue'
 import { LuckyButton, LuckyDialog } from '../../components'
 import BillDetailWorkspace from './BillDetailWorkspace.vue'
-import type { RequirementId, ReviewTarget } from '../../pattern-review/requirements'
+import { isListTarget, type ListTarget, type RequirementId, type ReviewTarget } from '../../pattern-review/requirements'
 import PatternRequirementReview from '../../components/PatternRequirementReview.vue'
 import type { BillDetailRecord, BillFormValues, BillSupplementPatch } from './bill-detail-record'
 import type { ReceiptAction } from '../bill-receipt/receipt-actions'
 import type { LuckyStatus } from '../../components/types'
 
 const props = defineProps<{ rowActions?: ReceiptAction[]; tagOptions?: string[]; billNumber?: string; record?: BillDetailRecord; statusLabel?: string; statusTone?: LuckyStatus; reviewOpen: boolean; reviewVersion: 'baseline' | 'proposal'; reviewRequirement: RequirementId; reviewDetailOpen: boolean }>()
-const emit = defineEmits<{ 'return-list': []; 'row-action': [action: ReceiptAction]; 'record-saved': [values: BillFormValues]; 'supplement-saved': [patch: BillSupplementPatch]; 'preview-change': [open: boolean]; 'update:reviewOpen': [value: boolean]; 'update:reviewRequirement': [value: RequirementId]; 'locate-list-mail': []; 'update:reviewDetailOpen': [value: boolean] }>()
+const emit = defineEmits<{ 'return-list': []; 'row-action': [action: ReceiptAction]; 'record-saved': [values: BillFormValues]; 'supplement-saved': [patch: BillSupplementPatch]; 'preview-change': [open: boolean]; 'update:reviewOpen': [value: boolean]; 'update:reviewRequirement': [value: RequirementId]; 'locate-list': [target: ListTarget]; 'update:reviewDetailOpen': [value: boolean] }>()
 const previewOpen = ref(false)
 const frame = ref<HTMLElement | null>(null)
 const frameWidth = ref(0)
@@ -106,7 +106,8 @@ const handlePreviewKeydown = (event: KeyboardEvent) => {
 }
 
 const locateReview = (target: ReviewTarget) => {
-  if (target === 'mail-preview') { emit('locate-list-mail'); return }
+  if (target === 'management') return
+  if (isListTarget(target)) { emit('locate-list', target); return }
   return detailWorkspace.value?.locateReview(target)
 }
 defineExpose({ openPreview, closePreview, locateReview })

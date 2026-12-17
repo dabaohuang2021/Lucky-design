@@ -147,7 +147,7 @@
 <tr><td><b>Purple</b></td><td>辅助色</td><td>#3F118A</td><td>#8D5AE0</td><td><b>#9D64FA</b></td><td>#B385FF</td><td>#CFB3FF</td><td>#F1F0FF</td></tr>
 </tbody>
 </table></div>
-<h3>Status · 业务状态</h3><p class="lead">状态组件按“同组色阶”引用：Primary / Dark 负责品牌强调，标签文字默认使用同组 Dark，空心保留描边，实心通过浅底获得更高视觉权重。Dark 组合为已登记的视觉优先对比度例外，不直接复用 Primary 作为文字。</p><div class="rule"><b>档位规则：</b>六档是完整色阶而非六种语义。标签、胶囊、错误提示、数字气泡默认引用对应 Dark；<code>text-strong</code> 保留给明确要求高对比的专项场景，不作为全局默认。任何新增映射须在 Registry 登记，不得在页面内派生。</div><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
+<h3>Status · 业务状态</h3><p class="lead">状态组件按“同组色阶”引用：Primary / Dark 负责品牌强调，标签文字默认使用同组 Dark，空心保留描边，实心通过浅底获得更高视觉权重。Dark 组合为已登记的视觉优先对比度例外，不直接复用 Primary 作为文字。</p><div class="rule"><b>档位规则：</b>六档是完整色阶而非六种语义。标签、胶囊、数字气泡默认引用对应 Dark。表单错误文案、描边与超限计数使用 Danger Primary <code>#FF5733</code>；<code>text-strong</code> 保留给明确要求高对比的专项场景，不作为全局默认。任何新增映射须在 Registry 登记，不得在页面内派生。</div><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
 <thead><tr><th>语义</th><th>色板组</th><th>默认标签 Dark / 专项 Deep</th><th>浅底</th><th>描边</th><th>适用范围</th></tr></thead>
 <tbody>
 <tr><td><b>success</b></td><td>Success</td><td>Dark #00AB8F / <span class="sw"><i class="chip" style="background:#004538"></i>Deep #004538</span></td><td><span class="sw"><i class="chip" style="background:#e3fcf8"></i>#E3FCF8</span></td><td><span class="sw"><i class="chip" style="background:#73e6d2"></i>#73E6D2</span></td><td>完成、通过、全量成功</td></tr>
@@ -159,7 +159,7 @@
 <tr><td><b>neutral</b></td><td>Neutral</td><td><span class="sw"><i class="chip" style="background:#17181a"></i>#17181A</span></td><td><span class="sw"><i class="chip" style="background:#e8eaee"></i>#E8EAEE</span></td><td><span class="sw"><i class="chip" style="background:#e1e2e6"></i>#E1E2E6</span></td><td>已关闭、禁用、无状态</td></tr>
 </tbody>
 </table></div><div class="duo">
-<div class="do"><b>允许</b>状态标签、胶囊和错误提示用「Extralight 底 + Dark 文字」；Primary 用于大面积强调或非文字色；链接、选中底用 Brand 六档色板；控件边框统一 <code>0:3</code>。</div>
+<div class="do"><b>允许</b>状态标签、胶囊用「Extralight 底 + Dark 文字」，表单校验用 Danger Primary；链接、选中底用 Brand 六档色板；控件边框统一 <code>0:3</code>。</div>
 <div class="dont"><b>禁止</b>新增与现有色值重复的样式；用 <code>color.neutral.secondary</code> 写正文；把状态色当装饰色铺大面积；在 Icon 内直接填色而不绑样式。</div>
 </div></section><section aria-labelledby="s03" class="chapter"><h2 id="s03"><i>03</i>文字</h2><p class="lead">设计稿、HTML 与 Element Plus 统一使用同一产品字体栈：<code>"Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", Arial, sans-serif</code>，变量为 <code>--lucky-font-family-sans</code>；微软雅黑是 Windows 回退项，不再是独立的设计稿例外。<b>重要统计数字</b>使用 <code>font.family.numeric</code>：Barlow + Medium 500 + <code>tabular-nums</code>，仅限指标值、箱量、计数、版本号与数字编号；中文和普通元信息继续使用产品字体栈。<b>H</b> 表示标题，<b>T</b> 表示正文与辅助文字；正文默认 T4 <code>14 / 22 / 400</code>，辅助默认 T5 <code>12 / 20 / 400</code>；规格按“字号 / 行高 / 字重”标注，单位 px。</p><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table>
 <thead><tr><th>层级</th><th>样式与 styleId</th><th>字号 / 行高 / 字重</th><th>用途</th><th>Registry 状态</th></tr></thead>
@@ -380,7 +380,7 @@
 </tbody>
 </table></div><h3>使用约束</h3><ul>
 <li><code>color.neutral.secondary</code> 不得承载说明性正文或可读占位，只能用于禁用、非文本和装饰。</li>
-<li>状态标签、胶囊、错误提示与数字气泡默认引用对应 Dark；<code>text-strong</code> 仅用于明确要求高对比的专项场景，不作为默认。</li>
+<li>状态标签、胶囊与数字气泡默认引用对应 Dark。表单错误文案、描边与超限计数使用 Danger Primary <code>#FF5733</code>；<code>text-strong</code> 仅用于明确要求高对比的专项场景，不作为默认。</li>
 <li>本页仅以 axe-core 验证非颜色规则；颜色对比度按用户确认的视觉基线由 <code>EX-012</code> 管理，不宣称整体 AA 合规，也不替代业务页面验收。</li>
 </ul></section><section aria-labelledby="s13" class="chapter"><h2 id="s13"><i>14</i>页面骨架与交互契约</h2><p class="lead">交互行为以 <code>interaction-framework.md</code> 为事实源；本节给出生成设计稿和 HTML 时必须遵守的摘要。</p>
 <h3>四类页面骨架</h3><div aria-label="规范表格，可横向滚动" class="table-scroll" tabindex="0"><table><thead><tr><th>类型</th><th>最小结构</th><th>关键约束</th></tr></thead><tbody>
@@ -408,7 +408,7 @@
 <li>唯一主题入口加载 <code>tokens.css</code>，作用域为 <code>.lucky-theme</code>；传送浮层必须继承同一作用域与 CSS 变量。</li>
 <li>Element Plus 2.14.8 提供组件结构、props、slots 与公开 CSS 变量；Lucky design 提供品牌值、几何和业务例外。只通过公开扩展点适配，禁止页面级 <code>.el-*</code> 深层覆盖、第二套主题或直接改组件内部结构。</li>
 <li>品牌六档直接映射：Primary→<code>--el-color-primary</code>、Dark→<code>dark-2</code>、Light→<code>light-3</code>、Lighter→<code>light-7</code>、Extralight→<code>light-9</code>；Deep 只作为设计色阶保留，不强行塞入 Element Plus 的 `dark-2`。<code>light-5 / light-8</code> 为 adapter-derived，不新增为品牌 Token。</li>
-<li>内建状态色按 <code>text / bg / border</code> 映射：Success、Info 的描边使用已登记 border；Warning、Danger、Error 的 <code>light-8</code> 由 adapter 派生。Error 复用 Danger，不新增第二套错误红。</li>
+<li>内建状态色按 <code>text / bg / border</code> 映射：Success、Info 的描边使用已登记 border；Warning、Danger、Error 的 <code>light-8</code> 由 adapter 派生。Error 引用 Danger Primary <code>#FF5733</code>。</li>
 <li><code>.lucky-theme</code> 内只做受控适配：Tag 24 / padding-x 8 / T5 12-20-400、Table 表头 32 / 数据行 auto / 1px 行线；固定列使用 <code>--el-table-fixed-left-column</code> 与 <code>--el-table-fixed-right-column</code>。不得伪造 <code>--el-table-row-height</code>、<code>--el-table-header-height</code>、<code>--el-tag-height</code>、<code>--el-tag-padding</code> 或 <code>--el-table-fixed-box-shadow</code>。</li>
 <li>表单项默认纵向间距为 8px；错误文案进入正常流撑开当前项，横向 Label 按控件高度居中。使用 grid gap 时不重复叠加 FormItem 外距。</li>
 <li>资料页头使用 <code>LuckyTabs variant="document"</code>，高度 49px；不改变 <code>secondary</code> 的 32px 基线。编辑表格使用 <code>LuckyTable variant="editable"</code>，主子表统一线框与融合控件；<code>LuckyTableField</code> 只以红框表示字段错误，悬停展示原因。默认列表仍使用原有表格规则。</li>

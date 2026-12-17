@@ -7,22 +7,22 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 const errors = []
 page.on('pageerror', error => errors.push(error.message))
 try {
-  await page.goto('http://127.0.0.1:4174/#pattern-detail', { waitUntil: 'networkidle' })
+  await page.goto(`${process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'}/#pattern-detail`, { waitUntil: 'networkidle' })
   const detail = page.locator('#pattern-detail')
   await detail.getByRole('heading', { name: '详情范式', exact: true }).waitFor()
   assert.match(await page.locator('.site-nav a[href="#patterns"]').innerText(), /列表范式$/)
   await page.waitForFunction(() => document.querySelector('.site-nav a[href="#pattern-detail"]')?.getAttribute('aria-current') === 'location')
-  assert.equal(await detail.locator('.bill-party-preview textarea:not([readonly])').count(), 3)
+  assert.equal(await detail.locator('.bill-party-details textarea:not([readonly])').count(), 3)
   assert.equal(await detail.locator('.bill-detail-workspace > .lucky-product-navigation').count(), 0)
   const structure = await detail.evaluate(el => {
     const pane = el.querySelector('.bill-detail-form').getBoundingClientRect()
     const actions = el.querySelector('.bill-detail-actions').getBoundingClientRect()
-    const fields = [...el.querySelectorAll('.bill-party-preview')].map(field => field.getBoundingClientRect())
+    const fields = [...el.querySelectorAll('.bill-party-details')].map(field => field.getBoundingClientRect())
     return { headerAligned: Math.abs(pane.top - actions.top) < 2, paired: Math.abs(fields[0].top - fields[1].top) < 2 }
   })
   assert.deepEqual(structure, { headerAligned: true, paired: true })
-  assert.ok(await detail.locator('.bill-party-preview__line-number').count() > 0)
-  assert.ok(await detail.locator('.bill-party-preview__line-count').count() > 0)
+  assert.ok(await detail.locator('.bill-party-details .bill-long-text-line-number').count() > 0)
+  assert.ok(await detail.locator('.bill-party-details .bill-long-text-line-length').count() > 0)
   await page.waitForFunction(() => {
     const canvas = document.querySelector('#pattern-detail canvas')
     return canvas && canvas.width > 0 && !canvas.classList.contains('is-loading')
@@ -47,7 +47,7 @@ try {
     assert.equal(await page.locator('.site-header[inert]').count(), 1)
     await preview.getByRole('button', { name: '关闭预览', exact: true }).waitFor()
     assert.equal(Math.round(await preview.evaluate(el => el.getBoundingClientRect().width)), width)
-    assert.equal(await preview.locator('.bill-party-preview textarea:not([readonly])').count(), 3)
+    assert.equal(await preview.locator('.bill-party-details textarea:not([readonly])').count(), 3)
     const panes = await preview.locator('.bill-detail-workspace__panes').evaluate(el => {
       const left = el.children[0].getBoundingClientRect().width
       return { ratio: left / el.getBoundingClientRect().width, overflow: el.scrollWidth > el.clientWidth }
