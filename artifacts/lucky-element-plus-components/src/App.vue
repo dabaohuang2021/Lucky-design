@@ -94,6 +94,7 @@ import type { BillFormValues, BillSupplementPatch } from './pages/bill-detail/bi
 import SelectShowcase from './components/SelectShowcase.vue'
 import ShowcaseCode from './components/ShowcaseCode.vue'
 import { editableGridExampleCode, feedbackExampleCode, navigationExampleCode, overlayExampleCode } from './showcase/integration-examples'
+import FieldSourceExample from './showcase/FieldSourceExample.vue'
 import {
   colorPalettes,
   elementPlusVersion,
@@ -1412,6 +1413,7 @@ const componentSearchEntries: SearchEntry[] = [
   { title: 'LuckyStatusFilter', meta: '组件 · 状态过滤', target: 'component-status-filter', keywords: 'status filter 状态 过滤', group: '组件' },
   { title: 'LuckyForm', meta: '组件 · 表单', target: 'component-form', keywords: 'form 表单 布局', group: '组件' },
   { title: 'LuckyFormItem', meta: '组件 · 表单项', target: 'component-form', keywords: 'form item 表单 校验 错误', group: '组件' },
+  { title: '字段来源与修改状态', meta: '组件 · 表单', target: 'component-field-source', keywords: '来源 引用 手动修改 草稿 高亮', group: '组件' },
   { title: 'LuckyCheckbox', meta: '组件 · 复选框', target: 'selection', keywords: 'checkbox 复选 多选', group: '组件' },
   { title: 'LuckyRadio', meta: '组件 · 单选框', target: 'selection', keywords: 'radio 单选', group: '组件' },
   { title: 'LuckyRadioGroup', meta: '组件 · 单选组', target: 'selection', keywords: 'radio group 单选组', group: '组件' },
@@ -2821,6 +2823,7 @@ onBeforeUnmount(() => {
             </LuckyForm>
           </div>
           <ShowcaseCode title="表单接入代码" description="需先加载 Lucky 主题与 Token；包含必填与邮箱校验、错误恢复和重置，仅做本地演示，不连接保存接口。" :code="formExampleCode" code-label="表单 Vue 示例代码" />
+          <FieldSourceExample id="component-field-source" />
           <div id="component-editable-table" class="demo-card">
             <span class="demo-label">编辑网格<span class="demo-label__meta">默认边框 · 聚焦品牌色 · 错误危险色优先</span></span>
             <LuckyTable :data="editableDemoRows" variant="editable">

@@ -1529,13 +1529,13 @@
 .lucky-theme .bill-container-preview.is-display-only .lucky-table-field .el-select__caret { display: none; }
 .lucky-theme .bill-container-preview.is-display-only .lucky-table-field .el-input__inner { color: var(--lucky-color-neutral-primary); }
 
-.lucky-theme .bill-detail-form .is-modified
+.lucky-theme :is(.bill-detail-form, .lucky-modified-fields) .is-modified
   :is(.el-input__wrapper, .el-select__wrapper, .el-textarea__inner:not(.bill-long-text-editor > .el-textarea__inner), .bill-long-text-editor),
-.lucky-theme .bill-detail-form :is(.is-modified .el-radio.is-checked, .el-checkbox.is-modified) {
+.lucky-theme :is(.bill-detail-form, .lucky-modified-fields) :is(.is-modified .el-radio.is-checked, .el-checkbox.is-modified) {
   background-color: var(--lucky-color-status-success-bg);
 }
 
-.lucky-theme .bill-detail-form :is(.is-modified .el-radio.is-checked, .el-checkbox.is-modified, .is-modified .bill-long-text-editor) {
+.lucky-theme :is(.bill-detail-form, .lucky-modified-fields) :is(.is-modified .el-radio.is-checked, .el-checkbox.is-modified, .is-modified .bill-long-text-editor) {
   border-radius: var(--lucky-radius-small);
 }
 .lucky-theme .lucky-table--editable .el-table__body tr.el-table__row > td.el-table__cell {
