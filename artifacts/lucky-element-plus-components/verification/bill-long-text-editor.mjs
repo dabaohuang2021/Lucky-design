@@ -103,6 +103,10 @@ try {
   assert.equal(await dialog.locator('textarea').count(), 1)
   assert.equal(await dialog.getByLabel('每行最多字符数').count(), 0)
   assert.equal(await dialog.getByText('查看原始内容', { exact: true }).count(), 0)
+  await dialog.evaluate(async element => {
+    const overlay = element.closest('.el-overlay')
+    await Promise.allSettled((overlay?.getAnimations({ subtree: true }) ?? []).map(animation => animation.finished))
+  })
   const header = dialog.locator('.el-dialog__header')
   const start = await header.boundingBox()
   const beforeDrag = await dialog.boundingBox()

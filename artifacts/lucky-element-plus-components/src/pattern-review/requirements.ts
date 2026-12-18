@@ -4,10 +4,10 @@ export type ListTarget = typeof listTargets[number]
 export function isListTarget(target: ReviewTarget): target is ListTarget {
   return listTargets.some(value => value === target)
 }
-export type DetailTarget = 'mail' | 'reference' | 'merge' | 'collaboration' | 'summary' | 'detail-actions' | 'detail-ports' | 'long-text' | 'mail-extraction'
+export type DetailTarget = 'mail' | 'reference' | 'merge' | 'collaboration' | 'summary' | 'detail-actions' | 'detail-ports' | 'long-text' | 'mail-extraction' | 'party-overflow'
 export type ReviewTarget = ListTarget | DetailTarget | 'management' | 'share'
 export type RequirementPriority = 'P0' | 'P1' | 'P2' | 'P3'
-export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management' | 'receipt-tab-groups' | 'keyword-search' | 'bill-long-text' | 'modified-fields' | 'mail-extraction' | 'review-share'
+export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management' | 'receipt-tab-groups' | 'keyword-search' | 'bill-long-text' | 'modified-fields' | 'mail-extraction' | 'review-share' | 'party-overflow'
 
 type RequirementSection = {
   title: string
@@ -27,6 +27,15 @@ export type ReviewRequirement = {
 
 // Add requirement copy and navigation targets here; the panel renders this definition.
 export const requirementItems: ReviewRequirement[] = [
+  {
+    id: 'party-overflow', number: '17', title: '相关方超限内容自动汇入超长链接', priority: 'P2',
+    sections: [
+      { title: '业务目标', text: '快速识别发货人、收货人和通知方超出长度限制的内容及其归属。' },
+      { title: '操作路径', text: '在相关方详细信息中输入超过 300 个字符的内容，查看超长链接。', action: { target: 'party-overflow', labels: { list: '打开详情定位超长链接', detail: '定位到超长链接' } } },
+      { title: '交互规则', text: '相关方详细信息最多显示 300 个字符。上限落在单词内时回退到前一个空格或换行，跨界单词和后续内容完整汇入超长链接。单个词超过 300 字符时整词转入。发货人以 * 开头，收货人以 ** 开头，通知方以 *** 开头。各段分行，保留超长链接中的手填内容。有溢出时双击相关方详细信息可编辑完整原文。通知方同收货人时按同步后的值计算。' },
+      { title: '验收要点', text: '原始版与演示版同步。恰好 300 个字符时无溢出段，修改源文实时更新，恢复到上限内自动移除。双击超长链接可编辑手填内容，保存草稿后再次进入仍可看到对应结果。' },
+    ],
+  },
   {
     id: 'review-share', number: '16', title: '分享演示时保留需求与委托', priority: 'P2',
     version: '适用范围 · 列表和详情的全屏演示说明',

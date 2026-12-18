@@ -20,6 +20,19 @@ export function normalizeBillText(value: string) {
   return value.replace(/\r\n?/g, '\n')
 }
 
+export function splitBillPartyText(value: string) {
+  const characters = [...normalizeBillText(value)]
+  const limit = billPartyTextRules.maxLength
+  let boundary = limit
+  if (characters.length > limit && !/\s/u.test(characters[limit]!)) {
+    while (boundary > 0 && !/\s/u.test(characters[boundary - 1]!)) boundary--
+  }
+  return {
+    visible: characters.slice(0, boundary).join(''),
+    excess: characters.slice(boundary).join(''),
+  }
+}
+
 export function billLongTextError(value: string, rules: BillTextRules) {
   const text = normalizeBillText(value)
   return [billTextFieldError(text, rules), ...billCharacterErrors(text)].filter(Boolean).join('，')

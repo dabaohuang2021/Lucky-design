@@ -9,6 +9,7 @@ const props = withDefaults(defineProps<{
   rows?: number
   title?: string
   updated?: boolean[]
+  readonly?: boolean
 }>(), { rows: 9 })
 const value = defineModel<string>({ required: true })
 const emit = defineEmits<{ expand: [] }>()
@@ -75,7 +76,7 @@ function finishComposition(event: CompositionEvent) {
         </div>
       </div>
       <textarea
-        ref="input" class="el-textarea__inner" :value="text" :aria-label="label" :title="title"
+        ref="input" class="el-textarea__inner" :value="text" :aria-label="label" :title="title" :readonly="props.readonly"
         :aria-invalid="!!fieldError" :aria-describedby="fieldError ? errorId : undefined" spellcheck="false"
         @dblclick="emit('expand')" @input="onInput" @scroll="syncScroll"
         @compositionstart="composing = true" @compositionend="finishComposition"

@@ -6,7 +6,7 @@ import { LuckyBadge, LuckyButton, LuckyCapsule, LuckyCheckbox, LuckyDialog, Luck
 import BillPartyPreview from './BillPartyPreview.vue'
 import BillTextPreview from './BillTextPreview.vue'
 import BillTextEditor from './BillTextEditor.vue'
-import { billLongTextError, billPartyTextRules, billTextFieldError, type BillTextEdit } from './bill-text-edit'
+import { billLongTextError, billPartyTextRules, billTextFieldError, splitBillPartyText, type BillTextEdit } from './bill-text-edit'
 import BillContainerPreview from './BillContainerPreview.vue'
 import BillCustomerFormPreview, { customerFieldError, type CustomerPreviewField } from './BillCustomerFormPreview.vue'
 import BillPreviewRecords from './BillPreviewRecords.vue'
@@ -224,6 +224,12 @@ async function locateReview(target: DetailTarget) {
     const trigger = summary.value?.querySelector<HTMLElement>('[aria-label="复制链接"]')
     trigger?.scrollIntoView({ block: 'nearest', behavior: 'auto' })
     highlightReviewLocation(trigger)
+    return
+  }
+  if (target === 'party-overflow') {
+    const field = workspace.value?.querySelector<HTMLElement>('.bill-detail-long-link-field')
+    field?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    highlightReviewLocation(field)
     return
   }
   if (target === 'merge') {
@@ -459,6 +465,24 @@ async function runTool(label: string) {
 const workspace = ref<HTMLElement>()
 const textEdit = ref<BillTextEdit>()
 const longLinkRules = { label: '超长链接', url: true, maxLength: 4000 } as const
+function partyOverflow(shipper: string, consignee: string, notifyParty: string) {
+  return [shipper, consignee, notifyParty].flatMap((value, index) => {
+    const excess = splitBillPartyText(value).excess
+    return excess ? ['*'.repeat(index + 1) + excess] : []
+  }).join('\n')
+}
+const overflowText = computed(() => partyOverflow(fields.发货人.value, fields.收货人.value, notify.value))
+const longLinkValue = computed(() => [fields.超长链接.value, overflowText.value].filter(Boolean).join('\n'))
+const longLinkError = computed(() =>
+  billTextFieldError(longLinkValue.value, { label: longLinkRules.label, maxLength: longLinkRules.maxLength }) ||
+  billTextFieldError(fields.超长链接.value, longLinkRules))
+const longLinkModified = computed(() => {
+  const saved = savedValues.value
+  if (!saved) return false
+  return fieldChanged('超长链接') || overflowText.value !== partyOverflow(
+    saved.values.发货人 ?? '', saved.values.收货人 ?? '', savedNotify.value ?? '',
+  )
+})
 function openTextEditor(edit: BillTextEdit) {
   textEdit.value = edit
 }
@@ -665,10 +689,19 @@ const tools = [
           <div class="bill-detail-group">
             <h3>相关方</h3>
             <div class="bill-detail-party-grid">
-              <BillPartyPreview v-model:value="fields.发货人.value" v-model:extensions="partyExtensions.发货人" :saved-value="savedValues?.values.发货人" :saved-extensions="savedValues?.partyExtensions.发货人" label="发货人" :sources="fields.发货人.sources" @edit-text="openTextEditor" />
-              <BillPartyPreview v-model:value="fields.收货人.value" v-model:extensions="partyExtensions.收货人" :saved-value="savedValues?.values.收货人" :saved-extensions="savedValues?.partyExtensions.收货人" label="收货人" :sources="fields.收货人.sources" @edit-text="openTextEditor" />
-              <BillPartyPreview v-model:value="notify" v-model:extensions="partyExtensions.通知方" :saved-value="savedNotify" :saved-extensions="savedValues?.partyExtensions.通知方" label="通知方" :sources="fields.收货人.sources" :synced="notifySynced" @edit-text="openTextEditor"><template #sync><LuckyCheckbox v-model="notifySynced" :class="{ 'is-modified': savedValues && notifySynced !== savedValues.notifySynced }">同收货人</LuckyCheckbox></template></BillPartyPreview>
-              <LuckyFormItem class="bill-detail-long-link-field" :class="{ 'is-modified': fieldChanged('超长链接') }" :label-width="0" :error="billTextFieldError(fields.超长链接.value, longLinkRules)"><div class="bill-detail-long-link"><label><span><BillFieldSource v-model:value="fields.超长链接.value" label="超长链接" :sources="fields.超长链接.sources" /></span><LuckyInput v-model="fields.超长链接.value" type="textarea" :rows="7" placeholder="请输入" aria-label="超长链接" resize="none" title="双击打开文本编辑器" @dblclick="editLongField('超长链接')" /></label><small>{{ [...fields.超长链接.value].length }}/4000</small></div></LuckyFormItem>
+              <BillPartyPreview v-model:value="fields.发货人.value" v-model:extensions="partyExtensions.发货人" :saved-value="savedValues?.values.发货人" :saved-extensions="savedValues?.partyExtensions.发货人" label="发货人" split-overflow :sources="fields.发货人.sources" @edit-text="openTextEditor" />
+              <BillPartyPreview v-model:value="fields.收货人.value" v-model:extensions="partyExtensions.收货人" :saved-value="savedValues?.values.收货人" :saved-extensions="savedValues?.partyExtensions.收货人" label="收货人" split-overflow :sources="fields.收货人.sources" @edit-text="openTextEditor" />
+              <BillPartyPreview v-model:value="notify" v-model:extensions="partyExtensions.通知方" :saved-value="savedNotify" :saved-extensions="savedValues?.partyExtensions.通知方" label="通知方" split-overflow :sources="fields.收货人.sources" :synced="notifySynced" @edit-text="openTextEditor"><template #sync><LuckyCheckbox v-model="notifySynced" :class="{ 'is-modified': savedValues && notifySynced !== savedValues.notifySynced }">同收货人</LuckyCheckbox></template></BillPartyPreview>
+              <LuckyFormItem class="bill-detail-long-link-field" :class="{ 'is-modified': longLinkModified }" :label-width="0" :error="longLinkError">
+                <div class="bill-detail-long-link">
+                  <label>
+                    <span><BillFieldSource v-model:value="fields.超长链接.value" label="超长链接" :sources="fields.超长链接.sources" /></span>
+                    <LuckyInput :model-value="longLinkValue" :readonly="!!overflowText" type="textarea" :rows="7" placeholder="请输入" aria-label="超长链接" resize="none" title="双击打开文本编辑器" @update:model-value="fields.超长链接.value = $event" @dblclick="editLongField('超长链接')" />
+                  </label>
+                  <small>{{ [...longLinkValue].length }}/{{ longLinkRules.maxLength }}</small>
+                </div>
+                <div v-if="overflowText" class="bill-detail-long-link__hint">超限内容随相关方更新。双击可编辑手填内容。</div>
+              </LuckyFormItem>
               <BillPartyPreview v-for="party in additionalParties" :key="party.type" v-model:value="party.value" v-model:extensions="party.extensions" :saved-value="savedValues?.additionalParties?.find(saved => saved.type === party.type)?.value ?? ''" :saved-extensions="savedValues?.additionalParties?.find(saved => saved.type === party.type)?.extensions" :label="party.type" :sources="[]" @edit-text="openTextEditor">
                 <template #actions><LuckyButton text class="bill-detail-party-delete bill-detail-icon-action" :aria-label="`删除${party.type}`" @click="removeParty(party.type)"><Trash2 :size="16" /></LuckyButton></template>
               </BillPartyPreview>
@@ -870,6 +903,7 @@ const tools = [
 .bill-detail-required { color: var(--lucky-color-status-danger-text); }
 .bill-detail-party-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lucky-space-8) var(--lucky-space-24); }
 .bill-detail-long-link-field { align-self: start; }
+.bill-detail-long-link__hint { padding-top: var(--lucky-space-4); color: var(--lucky-color-neutral-secondary); font-size: var(--lucky-font-size-t5); }
 .bill-detail-long-link { position: relative; width: 100%; min-width: 0; }
 .bill-detail-long-link label { display: grid; }
 .bill-detail-long-link label > span { display: flex; align-items: center; gap: var(--lucky-space-8); min-height: var(--lucky-space-28); color: var(--lucky-color-neutral-regular); }

@@ -21,7 +21,11 @@ const selectedId = ref(props.sources.find(record => record.cleaned === value.val
 const selected = computed(() => props.sources.find(record => record.id === selectedId.value && record.cleaned === value.value)
   ?? props.sources.find(record => record.cleaned === value.value))
 const manuallyChanged = ref(false)
-watch(value, () => { manuallyChanged.value = true }, { flush: 'sync' })
+let pendingReference: BillFieldSource | undefined
+watch(value, newValue => {
+  manuallyChanged.value = newValue !== pendingReference?.cleaned
+  pendingReference = undefined
+}, { flush: 'sync' })
 const selectedKind = computed<BillSourceKind>(() => manuallyChanged.value ? 'manual' : selected.value?.kind ?? (props.sources.length && value.value !== props.sources[0]?.cleaned ? 'manual' : props.defaultKind ?? 'file'))
 const conflict = computed(() => new Set(props.sources.map(record => record.cleaned)).size > 1)
 
@@ -32,9 +36,16 @@ async function close() {
 }
 function reference(record: BillFieldSource) {
   if (props.referenceDisabled) return
-  value.value = record.cleaned
   selectedId.value = record.id
   manuallyChanged.value = false
+  if (value.value !== record.cleaned) {
+    // The parent returns the v-model value on its next render.
+    pendingReference = record
+    value.value = record.cleaned
+    void nextTick(() => {
+      if (pendingReference === record) pendingReference = undefined
+    })
+  }
   void close()
 }
 </script>

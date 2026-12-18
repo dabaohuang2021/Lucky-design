@@ -11,6 +11,8 @@ try {
     'requirement-review-flow',
     'requirement-locations',
     'bill-long-text-editor',
+    'detail-field-source',
+    'party-overflow',
     'mail-extraction',
     'pattern-keyword-input',
     'requirement-review-layer',
