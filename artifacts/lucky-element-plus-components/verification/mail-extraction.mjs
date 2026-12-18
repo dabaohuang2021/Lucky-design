@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+const browser = await chromium.launch()
+try {
+  for (const version of ['demo', 'baseline']) {
+    const page = await browser.newPage({ viewport: { width: 1739, height: 1315 } })
+    await page.goto((process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175') + '/?review=list#pattern-detail')
+    const detail = page.locator('.bill-detail-preview')
+    const panel = page.locator('.review-panel')
+    await panel.locator('[data-requirement-id="mail-extraction"] .review-requirements__title').click()
+    await panel.getByRole('button', { name: /定位.*智能识别/ }).click()
+    await detail.locator('[aria-label="智能识别"].review-location-highlight').waitFor()
+    if (version === 'baseline') {
+      await panel.getByRole('button', { name: '关闭需求说明', exact: true }).click()
+      await detail.locator('.bill-detail-mail__message').last().locator('.pattern-mail-heading__toggle').click()
+    }
+    const body = detail.locator('[aria-label="委托正文"]')
+    const initialHeight = await body.evaluate(element => element.getBoundingClientRect().height)
+    await detail.getByRole('button', { name: '智能识别', exact: true }).click()
+    const extraction = page.getByRole('region', { name: '邮件智能识别' })
+    const handle = extraction.locator('.bill-mail-extraction__heading')
+    const before = await handle.boundingBox()
+    assert.ok(before)
+    await page.mouse.move(before.x + 100, before.y + 12)
+    await page.mouse.down()
+    await page.mouse.move(before.x + 180, before.y + 72, { steps: 8 })
+    await page.mouse.up()
+    const after = await handle.boundingBox()
+    assert.ok(after && after.y > before.y + 30, 'Extraction popover must be draggable')
+    assert.equal(await body.evaluate(element => element.getBoundingClientRect().height), initialHeight, 'Floating results must not change mail layout')
+    await extraction.getByRole('textbox', { name: '识别值-收货人', exact: true }).fill('EDITED CONSIGNEE')
+    for (const label of ['装货港', '卸货港', '付款方式', '货描']) await extraction.locator('.bill-mail-extraction__row').filter({ has: page.getByRole('textbox', { name: '识别值-' + label, exact: true }) }).locator('label.el-checkbox').click()
+    const consignee = detail.getByRole('textbox', { name: '收货人', exact: true })
+    const original = await consignee.inputValue()
+    await extraction.getByRole('button', { name: '确定采用', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: '确认覆盖已有内容', exact: true })
+    await dialog.getByRole('button', { name: '取消', exact: true }).click()
+    assert.equal(await consignee.inputValue(), original)
+    await extraction.getByRole('button', { name: '确定采用', exact: true }).click()
+    await dialog.getByRole('button', { name: '确定采用', exact: true }).click()
+    assert.equal(await consignee.inputValue(), 'EDITED CONSIGNEE')
+    assert.equal(await detail.getByRole('radio', { name: '预付', exact: true }).isChecked(), true, 'Unchecked field must remain unchanged')
+    await page.close()
+    console.log('PASS: requirement-to-mail flow, drag, stable body, partial selection and overwrite: ' + version)
+  }
+} finally { await browser.close() }

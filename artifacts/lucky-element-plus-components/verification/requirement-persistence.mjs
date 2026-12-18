@@ -21,6 +21,8 @@ try {
     return target.getByRole('dialog', { name: '需求说明' })
   }
   let panel = await open(page)
+  assert.match(await panel.locator('[data-requirement-id="mail-extraction"] .review-requirements__status').innerText(), /进行中/, 'New requirements must not replace existing saved statuses')
+  assert.match(await panel.locator('[data-requirement-id="mail-extraction"] .review-requirements__priority').innerText(), /P2/)
   const history = panel.getByRole('button', { name: '查看已完成 / 已关闭需求（2）', exact: true })
   await history.click()
   assert.match(await panel.locator('[data-requirement-id="customer"] .review-requirements__status').innerText(), /已完成/)

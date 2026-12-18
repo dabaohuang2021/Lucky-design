@@ -3,7 +3,7 @@ import { chromium } from 'playwright'
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage({ viewport: { width: 1592, height: 1315 } })
-  await page.goto('http://127.0.0.1:4174/#forms', { waitUntil: 'networkidle' })
+  await page.goto('http://127.0.0.1:4175/#forms', { waitUntil: 'networkidle' })
   const input = page.locator('#component-editable-table td input').first()
   await input.focus()
   const field = page.locator('#component-editable-table td .lucky-table-field').first()

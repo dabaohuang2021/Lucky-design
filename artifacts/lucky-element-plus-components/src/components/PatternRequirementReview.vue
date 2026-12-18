@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { FileText, ArrowLeft, ChevronDown } from '@lucide/vue'
+import { FileText, ArrowLeft, ChevronDown, Share2 } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ElDropdown, ElDropdownItem, ElDropdownMenu } from 'element-plus'
+import { ElMessage, ElDropdown, ElDropdownItem, ElDropdownMenu } from 'element-plus'
 import { LuckyButton, LuckyTag } from './index'
 import type { LuckyStatus } from './types'
 import LuckyFloatingFrame from './LuckyFloatingFrame.vue'
@@ -10,7 +10,7 @@ import { readReviewStorage, writeReviewStorage } from '../pattern-review/review-
 import RequirementLocationHighlight from '../pattern-review/RequirementLocationHighlight.vue'
 import { requirementStatuses, requirementStatusOptions, requirementStatusMeta, setRequirementStatus } from '../pattern-review/requirement-status'
 
-const props = defineProps<{ open: boolean; page: ReviewPage; requirement: RequirementId; detailOpen: boolean }>()
+const props = defineProps<{ open: boolean; page: ReviewPage; recordKey?: string; requirement: RequirementId; detailOpen: boolean }>()
 const emit = defineEmits<{ 'update:open': [value: boolean]; 'update:requirement': [value: RequirementId]; 'update:detailOpen': [value: boolean]; locate: [target: ReviewTarget] }>()
 type Priority = RequirementPriority
 const priorityOptions: Priority[] = ['P0', 'P1', 'P2', 'P3']
@@ -45,6 +45,10 @@ watch(() => props.open, open => {
 const panel = ref<InstanceType<typeof LuckyFloatingFrame>>()
 const managementHighlight = ref<InstanceType<typeof RequirementLocationHighlight>>()
 async function locate(target: ReviewTarget) {
+  if (target === 'share') {
+    managementHighlight.value?.highlight(toolbar.value?.querySelector<HTMLElement>('.review-share'))
+    return
+  }
   if (target !== 'management') return emit('locate', target)
   closedExpanded.value = requirementStatuses.value[props.requirement] !== 'in-progress'
   emit('update:detailOpen', false)
@@ -137,6 +141,20 @@ function selectRequirement(value: RequirementId) {
   emit('update:requirement', value)
   emit('update:detailOpen', true)
 }
+async function shareReview() {
+  const link = new URL(location.pathname, location.origin)
+  link.hash = props.page === 'detail' ? 'pattern-detail' : 'patterns'
+  link.searchParams.set('review', props.detailOpen ? props.requirement : 'list')
+  if (props.recordKey) link.searchParams.set('record', props.recordKey)
+  const settings = requirementItems.map(({ id }) => [id, priorities.value[id], requirementStatuses.value[id]].join(':'))
+  link.searchParams.set('settings', settings.join(','))
+  try {
+    await navigator.clipboard.writeText(link.href)
+    ElMessage({ type: 'success', message: '演示链接已复制', customClass: 'lucky-theme', appendTo: previewHost.value })
+  } catch {
+    window.prompt('请手动复制演示链接', link.href)
+  }
+}
 function togglePanel() {
   if (!props.open) emit('update:detailOpen', false)
   emit('update:open', !props.open)
@@ -146,6 +164,7 @@ function togglePanel() {
 <template>
   <div ref="toolbar" class="review-toolbar">
     <LuckyButton size="small" :type="open ? 'primary' : undefined" :aria-expanded="open" @click="togglePanel"><FileText :size="14" />演示说明</LuckyButton>
+    <LuckyButton v-if="open" size="small" class="review-share" @click="shareReview"><Share2 :size="14" />分享演示</LuckyButton>
   </div>
   <Teleport v-if="open && previewHost" to="body">
   <LuckyFloatingFrame ref="panel" class="review-panel" title="需求列表" close-label="关闭需求说明" aria-label="需求说明" :style="{ transform: `translate(${offset.x}px, ${offset.y}px)` }" @header-pointerdown="startDrag" @close="emit('update:open', false)" @keydown.esc.stop.prevent="emit('update:open', false)">

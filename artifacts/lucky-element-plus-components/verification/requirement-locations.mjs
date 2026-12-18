@@ -8,7 +8,10 @@ try {
   await page.goto(`${process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'}/#patterns`, { waitUntil: 'networkidle' })
   await page.evaluate(() => {
     localStorage.setItem('lucky-review-priorities', JSON.stringify({ 'keyword-search': 'P0' }))
-    localStorage.setItem('lucky-review-statuses', JSON.stringify({ customer: 'completed' }))
+    localStorage.setItem('lucky-review-statuses', JSON.stringify({ customer: 'completed', merge: 'closed' }))
+  })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.copiedReview = text } } })
   })
   await page.reload({ waitUntil: 'networkidle' })
   await page.locator('#pattern-list').getByText('视口预览', { exact: true }).click()
@@ -16,8 +19,30 @@ try {
   const panel = page.locator('.review-panel')
   await panel.waitFor()
   assert.equal(await panel.getByRole('button', { name: '复制评审链接' }).count(), 0)
+  async function share() {
+    await page.evaluate(() => { window.copiedReview = '' })
+    await page.getByRole('button', { name: '分享演示', exact: true }).click()
+    return new URL(await page.evaluate(() => window.copiedReview))
+  }
+  const listLink = await share()
+  assert.equal(listLink.hash, '#patterns')
+  assert.equal(listLink.searchParams.get('review'), 'list')
+  const reviewer = await browser.newPage()
+  reviewer.setDefaultTimeout(6000)
+  await reviewer.goto(listLink.href)
+  const sharedPanel = reviewer.locator('.review-panel')
+  await sharedPanel.getByText('查看已完成 / 已关闭需求（2）').click()
+  const status = id => sharedPanel.locator('[data-requirement-id="' + id + '"] .review-requirements__status')
+  assert.equal(await status('customer').innerText(), '已完成')
+  assert.equal(await status('merge').innerText(), '已关闭')
+  await status('merge').click()
+  await reviewer.locator('.review-status-menu:visible').getByRole('menuitem', { name: '进行中' }).click()
+  assert.equal(await status('merge').innerText(), '进行中')
+  assert.equal(await reviewer.evaluate(() => localStorage.getItem('lucky-review-statuses')), null)
+  await reviewer.close()
   const back = panel.getByRole('button', { name: '返回需求列表' })
   for (const [id, label, selector] of [
+    ['review-share', '定位到分享演示', '.review-share'],
     ['keyword-search', '定位到搜索框', '.pattern-keyword-input'],
     ['receipt-tab-groups', '定位到状态分组', '.demo-status-filter'],
     ['receipt-actions', '定位到更多操作', '.pattern-operation-more'],
@@ -46,16 +71,20 @@ try {
     if (id === 'review-management') break
     if (id === 'list-detail') {
       assert.equal(await panel.getByRole('button', { name: '复制评审链接' }).count(), 0)
-      const link = new URL(page.url())
-      link.searchParams.set('review', 'list-detail')
-      link.searchParams.set('settings', 'keyword-search:P0:in-progress,customer:P2:completed')
+      const link = await share()
+      assert.equal(link.searchParams.get('review'), id)
+      assert.ok(link.searchParams.get('record'))
+      const bill = await page.locator('.bill-detail-preview .bill-detail-summary__items > span:nth-child(2)').innerText()
       const guest = await browser.newPage()
       guest.setDefaultTimeout(6000)
       await guest.goto(link.href)
       await guest.locator('.bill-detail-preview').waitFor()
+      assert.equal(await guest.locator('.bill-detail-preview .bill-detail-summary__items > span:nth-child(2)').innerText(), bill)
+      await guest.getByRole('button', { name: '定位到提单摘要' }).click()
+      await guest.locator('.bill-detail-summary__items.review-location-highlight').waitFor()
       await guest.locator('.review-panel__title-back').filter({ hasText: '列表与详情信息对应' }).click()
       assert.equal(await guest.locator('[data-requirement-id="keyword-search"] .review-requirements__priority').innerText(), 'P0')
-      await guest.getByText('查看已完成 / 已关闭需求（1）').waitFor()
+      await guest.getByText('查看已完成 / 已关闭需求（2）').waitFor()
       assert.equal(await guest.evaluate(() => localStorage.getItem('lucky-review-statuses')), null)
       await guest.close()
     }

@@ -106,7 +106,7 @@ const handlePreviewKeydown = (event: KeyboardEvent) => {
 }
 
 const locateReview = (target: ReviewTarget) => {
-  if (target === 'management') return
+  if (target === 'management' || target === 'share') return
   if (isListTarget(target)) { emit('locate-list', target); return }
   return detailWorkspace.value?.locateReview(target)
 }
@@ -141,7 +141,7 @@ onBeforeUnmount(() => {
     <div class="pattern-frame__rail">
       <span id="pattern-detail-preview-title">{{ previewOpen ? '详情页 · 视口预览' : '提单接单详情 · 第一阶段 · 脱敏交互样例' }}</span>
       <div class="pattern-frame__rail-actions">
-        <PatternRequirementReview v-if="previewOpen" :open="reviewOpen" :requirement="reviewRequirement" :detail-open="reviewDetailOpen" page="detail" @update:open="emit('update:reviewOpen', $event)" @update:requirement="emit('update:reviewRequirement', $event)" @update:detail-open="emit('update:reviewDetailOpen', $event)" @locate="locateReview" />
+        <PatternRequirementReview v-if="previewOpen" :open="reviewOpen" :requirement="reviewRequirement" :detail-open="reviewDetailOpen" page="detail" :record-key="record?.key" @update:open="emit('update:reviewOpen', $event)" @update:requirement="emit('update:reviewRequirement', $event)" @update:detail-open="emit('update:reviewDetailOpen', $event)" @locate="locateReview" />
         <span v-if="!previewOpen" class="pattern-frame__width"><span class="type-numeric">{{ frameWidth }}px</span></span>
         <LuckyButton v-show="!previewOpen" size="small" @click="openPreview"><Maximize2 :size="14" />预览详情</LuckyButton>
         <LuckyButton v-show="previewOpen" size="small" class="pattern-preview-close" @click="closePreview()"><X :size="14" :stroke-width="1.75" />关闭预览</LuckyButton>

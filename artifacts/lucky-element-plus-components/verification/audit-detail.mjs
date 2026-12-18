@@ -5,7 +5,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } })
   page.setDefaultTimeout(8000)
   const result = {}
-  await page.goto('http://127.0.0.1:4174/#patterns', { waitUntil: 'networkidle' })
+  await page.goto('http://127.0.0.1:4175/#patterns', { waitUntil: 'networkidle' })
   const bills = page.locator('#pattern-list .pattern-bill-cell .pattern-cell-action:visible')
   result.firstBill = (await bills.first().innerText()).trim()
   await bills.first().click()

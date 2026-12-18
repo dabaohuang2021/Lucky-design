@@ -13,6 +13,7 @@ import BillPreviewRecords from './BillPreviewRecords.vue'
 import BillFieldSource from './BillFieldSource.vue'
 import BillSourceHelp from './BillSourceHelp.vue'
 import PatternRecordEditor from '../../components/PatternRecordEditor.vue'
+import BillMailExtraction from './BillMailExtraction.vue'
 import PatternMailDialog from '../../components/PatternMailDialog.vue'
 import PatternMailHeader from '../../components/PatternMailHeader.vue'
 import LuckyFloatingFrame from '../../components/LuckyFloatingFrame.vue'
@@ -87,6 +88,23 @@ const detailMail = computed(() => ({
   customer: props.record?.customer ?? '样例客户', customerEmail: props.record?.customerEmail ?? 'customer@lucky.example', carrier: carrierName.value,
   billKind: 'MBL', bookingNo: props.record?.bookingNo ?? 'DEMO-BOOKING-001', createdAt: props.record?.createdAt ?? '2026-12-03 15:13:36',
 }))
+// Local mail sample; extraction reads the same text displayed in the message.
+const extractionText = '收货人：SAMPLE TRADING COMPANY, SINGAPORE\n装货港：NINGBO, CHINA\n卸货港：CHENNAI, INDIA\n付款方式：到付\n货描：EMBEDDED STEEL PLATE'
+const pendingMailFields = ref<{ label: string; value: string }[]>([])
+const mailOverwriteOpen = ref(false)
+function adoptMailFields(values: { label: string; value: string }[], confirmed = false) {
+  if (!confirmed && values.some(item => currentCustomerValue(item.label) && currentCustomerValue(item.label) !== item.value)) {
+    pendingMailFields.value = values.map(item => ({ ...item }))
+    mailOverwriteOpen.value = true
+    return
+  }
+  for (const item of values) {
+    if (item.label === '通知方') notify.value = item.value
+    else if (item.label in fields) fields[item.label as keyof typeof fields].value = item.value
+  }
+  mailOverwriteOpen.value = false
+  ElMessage({ message: '已采用选中字段，请核对并保存草稿', type: 'success', customClass: 'lucky-theme', appendTo: workspace.value })
+}
 const mailHistory = [
   { id: 'accepted', subject: '【工单受理】提单补料资料', time: '2026-12-03 15:24:47', body: 'Dear Customer，该提单已成功受理，处理人：操作组。' },
   { id: 'received', subject: '【工单已接收】提单补料资料', time: '2026-12-03 15:18:34', body: 'Dear Customer，该提单已成功接收。' },
@@ -217,6 +235,14 @@ async function locateReview(target: DetailTarget) {
     return
   }
   evidenceTab.value = 'mail'
+  if (target === 'mail-extraction') {
+    expandedMail.value = 'original'
+    await nextTick()
+    const trigger = workspace.value?.querySelector<HTMLElement>('[aria-label="智能识别"]')
+    trigger?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    highlightReviewLocation(trigger)
+    return
+  }
   const submission = visibleCustomerSubmissions.value[0]
   if (!submission) return
   expandedMail.value = submission.id
@@ -592,7 +618,7 @@ const tools = [
           </section>
           <section class="bill-detail-mail__message" :class="{ 'is-expanded': expandedMail === 'original' }">
             <PatternMailHeader v-if="expandedMail !== 'original'" :subject="`${detailMail.content} · ${detailMail.billKind}`" :time="detailMail.createdAt" :excerpt="`${detailMail.bill}，请按附件资料办理提单补料，核对收发货人、箱号、件毛体及船公司信息。`" direction="received" collapsible @toggle="expandedMail = 'original'" />
-            <PatternMailDialog v-else :row="detailMail" :append-to="workspace" embedded expanded @toggle="expandedMail = ''" />
+            <PatternMailDialog v-else :row="detailMail" :extraction-text="extractionText" :append-to="workspace" embedded expanded @toggle="expandedMail = ''"><template #body-actions><BillMailExtraction :append-to="workspace" :text="extractionText" @adopt="adoptMailFields($event)" /></template></PatternMailDialog>
           </section>
         </div>
       </aside>
@@ -715,6 +741,10 @@ const tools = [
       </div>
     </div>
     <BillTextEditor v-if="textEdit" :edit="textEdit" :append-to="workspace" @close="textEdit = undefined" @apply="applyTextEdit" />
+    <LuckyDialog v-model="mailOverwriteOpen" title="确认覆盖已有内容" width="480px" :append-to="workspace">
+      <p>以下字段已有不同内容：{{ pendingMailFields.filter(item => currentCustomerValue(item.label) && currentCustomerValue(item.label) !== item.value).map(item => item.label).join('、') }}。确定采用将覆盖这些字段。</p>
+      <template #footer><LuckyButton @click="mailOverwriteOpen = false">取消</LuckyButton><LuckyButton type="primary" @click="adoptMailFields(pendingMailFields, true)">确定采用</LuckyButton></template>
+    </LuckyDialog>
     <LuckyDialog v-model="overwriteCustomerOpen" title="确认覆盖已修改的内容" width="480px" :append-to="workspace" @keydown.esc.stop="overwriteCustomerOpen = false">
       <p>{{ customerReferenceError }}</p>
       <template #footer><LuckyButton @click="overwriteCustomerOpen = false">取消</LuckyButton><LuckyButton type="primary" @click="referenceCustomerSubmission(true); overwriteCustomerOpen = false">采用客户值</LuckyButton></template>

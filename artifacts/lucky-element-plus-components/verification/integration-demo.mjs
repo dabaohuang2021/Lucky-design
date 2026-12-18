@@ -8,7 +8,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 1080 } })
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
-    await page.goto(`${process.env.LUCKY_BASE_URL || 'http://127.0.0.1:4174'}/integration-demo.html`, { waitUntil: 'networkidle' })
+    await page.goto(`${process.env.LUCKY_BASE_URL || 'http://127.0.0.1:4175'}/integration-demo.html`, { waitUntil: 'networkidle' })
     const button = name => page.getByRole('button', { name, exact: true })
     const name = page.getByRole('textbox', { name: '任务名称', exact: true })
     await button('新建任务').click()

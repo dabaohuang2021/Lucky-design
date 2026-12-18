@@ -4,7 +4,7 @@ const browser = await chromium.launch()
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } })
   page.setDefaultTimeout(8000)
-  await page.goto('http://127.0.0.1:4174/#patterns', { waitUntil: 'networkidle' })
+  await page.goto('http://127.0.0.1:4175/#patterns', { waitUntil: 'networkidle' })
   const initialInert = await page.locator('[inert]').count()
   const bills = page.locator('#pattern-list .pattern-bill-cell .pattern-cell-action:visible')
   await bills.first().click()

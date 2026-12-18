@@ -3,7 +3,7 @@ import { chromium } from 'playwright'
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage({ viewport: { width: 1917, height: 1315 } })
-  await page.goto('http://127.0.0.1:4174/#pattern-detail', { waitUntil: 'networkidle' })
+  await page.goto('http://127.0.0.1:4175/#pattern-detail', { waitUntil: 'networkidle' })
   const detail = page.locator('#pattern-detail')
   const mailTab = detail.getByRole('tab', { name: /往来邮件/ })
   assert.equal(await mailTab.locator('.is-dot').count(), 1)

@@ -6,7 +6,7 @@ try {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async value => { window.copiedBill = value } } })
   })
-  await page.goto('http://127.0.0.1:4174/#patterns', { waitUntil: 'networkidle' })
+  await page.goto('http://127.0.0.1:4175/#patterns', { waitUntil: 'networkidle' })
   const link = page.locator('#pattern-list .pattern-bill-cell .pattern-cell-action:visible').first()
   const bill = (await link.innerText()).trim()
   await link.click()

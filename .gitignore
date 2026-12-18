@@ -12,6 +12,9 @@
 !/artifacts/lucky-element-plus-components/public/
 !/artifacts/lucky-element-plus-components/scripts/
 !/artifacts/lucky-element-plus-components/verification/
+!/artifacts/lucky-element-plus-components/docs/
+/artifacts/lucky-element-plus-components/docs/*
+!/artifacts/lucky-element-plus-components/docs/pm-iteration.md
 !/artifacts/lucky-element-plus-components/*.mjs
 !/artifacts/lucky-element-plus-components/package.json
 !/artifacts/lucky-element-plus-components/package-lock.json

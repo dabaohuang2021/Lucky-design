@@ -4,10 +4,10 @@ export type ListTarget = typeof listTargets[number]
 export function isListTarget(target: ReviewTarget): target is ListTarget {
   return listTargets.some(value => value === target)
 }
-export type DetailTarget = 'mail' | 'reference' | 'merge' | 'collaboration' | 'summary' | 'detail-actions' | 'detail-ports' | 'long-text'
-export type ReviewTarget = ListTarget | DetailTarget | 'management'
+export type DetailTarget = 'mail' | 'reference' | 'merge' | 'collaboration' | 'summary' | 'detail-actions' | 'detail-ports' | 'long-text' | 'mail-extraction'
+export type ReviewTarget = ListTarget | DetailTarget | 'management' | 'share'
 export type RequirementPriority = 'P0' | 'P1' | 'P2' | 'P3'
-export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management' | 'receipt-tab-groups' | 'keyword-search' | 'bill-long-text' | 'modified-fields'
+export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management' | 'receipt-tab-groups' | 'keyword-search' | 'bill-long-text' | 'modified-fields' | 'mail-extraction' | 'review-share'
 
 type RequirementSection = {
   title: string
@@ -27,6 +27,27 @@ export type ReviewRequirement = {
 
 // Add requirement copy and navigation targets here; the panel renders this definition.
 export const requirementItems: ReviewRequirement[] = [
+  {
+    id: 'review-share', number: '16', title: '分享演示时保留需求与委托', priority: 'P2',
+    version: '适用范围 · 列表和详情的全屏演示说明',
+    sections: [
+      { title: '业务目标', text: '让评审者打开同一条需求、同一份委托，按分享时的优先级与进度核对原型。' },
+      { title: '操作路径', text: '打开演示说明，在需求列表或需求详情点击预览顶栏的“分享演示”。', action: { target: 'share', labels: { list: '定位到分享演示', detail: '定位到分享演示' } } },
+      { title: '交互规则', text: '复制当前页面的链接。接收方打开后可继续定位，查看已完成和已关闭的历史分组。需要更新评审内容时重新分享。' },
+      { title: '验收要点', text: '用另一浏览器打开链接，核对需求、委托、优先级和历史分组。接收方临时调整后回到普通预览，仍显示自己的设置。' },
+      { title: '实现边界', text: '链接记录样例委托 ID 和需求设置。列表筛选、表单草稿和邮件编辑内容仅在本机使用。跨设备访问需使用可达的服务地址。', boundary: true },
+    ],
+  },
+  {
+    id: 'mail-extraction', number: '15', title: '邮件智能识别与选择回填', priority: 'P2',
+    sections: [
+      { title: '业务目标', text: '从往来邮件中提取字段，核对并编辑后选择回填，减少人工复制。' },
+      { title: '操作路径', text: '往来邮件 → 展开原始委托邮件 → 正文右上角悬浮智能识别入口。', action: { target: 'mail-extraction', labels: { list: '打开详情定位智能识别', detail: '定位到智能识别' } } },
+      { title: '交互规则', text: '按钮附近打开非模态浮层，不占用正文布局。入口使用浅色渐变、星芒图标和气泡尖角；浮层顶部仅保留字段数量、拖动提示和关闭，可拖动避开正文；每项包含多选框、字段名称、可编辑字段值，默认全选。底部确定采用仅写入勾选项；已有不同内容时先确认覆盖，取消保留表单。回填后需保存草稿。' },
+      { title: '验收要点', text: '修改识别值、取消部分勾选、采用并确认覆盖，核对只更新选中字段及修改高亮。原始版和演示版同步生效。' },
+      { title: '实现边界', text: '当前以正文展示的本地字段行验证提取和回填，尚未接入 AI 或附件识别服务。', boundary: true },
+    ],
+  },
   {
     id: 'modified-fields', number: '14', title: '详情表单已修改字段高亮', priority: 'P2',
     sections: [
@@ -407,7 +428,7 @@ export const requirementItems: ReviewRequirement[] = [
       },
       {
         "title": "实现边界",
-        "text": "优先级与状态保存在当前浏览器。通过已有评审链接打开时，调整仅在当前页面生效。",
+        "text": "优先级与状态保存在当前浏览器。打开含设置快照的分享链接时，调整仅在当前页面生效。",
         "boundary": true
       }
     ]

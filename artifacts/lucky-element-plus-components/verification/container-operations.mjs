@@ -7,7 +7,7 @@ try {
   page.setDefaultTimeout(7000)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto('http://127.0.0.1:4174/#patterns', { waitUntil: 'networkidle' })
+  await page.goto('http://127.0.0.1:4175/#patterns', { waitUntil: 'networkidle' })
   await page.locator('#pattern-list .pattern-bill-cell .pattern-cell-action:visible').first().click()
   const detail = page.locator('.bill-detail-preview')
   const table = detail.locator('.bill-container-preview')

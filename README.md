@@ -25,6 +25,10 @@ npm run dev -- --host 127.0.0.1 --port 4175 --strictPort
 
 展示站面向 1280px 及以上桌面视口，并覆盖 1920px 以上宽屏。列表和详情可通过页面内的预览入口按浏览器视口查看。
 
+## Lucky Design 1.0 产品经理试用验收
+
+使用 AI coding 演进现有列表、详情范式，按[产品经理迭代指南](artifacts/lucky-element-plus-components/docs/pm-iteration.md)完成需求发起、版本范围判断、原型定位、验收和交付。第 15 项“邮件智能识别与选择回填”提供操作样本。第 16 项“分享演示时保留需求与委托”用于[独立验收](artifacts/lucky-element-plus-components/verification/pm-iteration-check.md)。
+
 ## 当前能力与边界
 
 - **基础规范**：字体、色彩、尺寸、间距、圆角、栅格、阴影及常见交互状态。数值以 [`tokens.json`](artifacts/lucky-homepage/tokens.json) 为事实源。
@@ -41,26 +45,13 @@ npm run dev -- --host 127.0.0.1 --port 4175 --strictPort
 
 ## 验证
 
-```bash
-cd artifacts/lucky-element-plus-components
-npm run typecheck
-npm run build
-npm run check:names
-node lucky-page-contract.mjs
-```
+在 artifacts/lucky-element-plus-components 目录执行：
 
-浏览器验证需要先启动本地服务，并安装 Playwright Chromium：
+    npm run verify
 
-```bash
-npx playwright install chromium
-node verification/integration-demo.mjs
-node verification/customer-submission-loop.mjs
-node verification/customer-form-preview.mjs
-node verification/detail-material-pdf.mjs
-node verification/detail-draft-verify.mjs
-```
+统一门禁自动创建独立测试服务，执行规范检查、构建、浏览器回归及包预算，不依赖当前预览端口。首次安装如缺浏览器，执行 npx playwright install chromium。
 
-检查范围与已知限制见[详情范式审查记录](artifacts/lucky-element-plus-components/verification/detail-audit.md)和[状态验证说明](artifacts/lucky-element-plus-components/verification/README.md)。当前仍有无障碍语义及文字对比度待完善，不宣称整体 WCAG AA 合规。
+自动回归不代替业务和视觉验收；操作步骤及边界见[产品经理迭代指南](artifacts/lucky-element-plus-components/docs/pm-iteration.md)及[详情审查记录](artifacts/lucky-element-plus-components/verification/detail-audit.md)。
 
 ## 目录
 

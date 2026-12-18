@@ -25,6 +25,7 @@ const props = defineProps<{
   appendTo?: HTMLElement
   matchExpandedStyle?: boolean
   kind?: 'vc'
+  extractionText?: string
 }>()
 const emit = defineEmits<{ toggle: []; opened: [content: HTMLElement] }>()
 
@@ -90,10 +91,12 @@ const previewAttachment = (index: number) => {
       <header class="pattern-mail-header">
         <PatternMailHeader :subject="subject" :time="row.createdAt" direction="received" :collapsible="embedded" :expanded="embedded ? expanded : true" :sender="kind === 'vc' ? `${row.carrier.toLowerCase()}@carrier.example` : row.customerEmail" recipient="operations@lucky.example" @toggle="emit('toggle')" />
       </header>
-      <article class="pattern-mail-body" aria-label="委托正文">
+      <article class="pattern-mail-body" style="position: relative" aria-label="委托正文">
+        <slot name="body-actions" />
         <p>{{ row.bill }}<br>{{ row.bookingNo }}</p>
         <p v-if="kind === 'vc'">船公司已发送该提单的 VC 件，请查看附件并核对提单信息。</p>
         <p v-else>{{ row.content }}<br>请按附件资料办理提单补料，核对收发货人、箱号、件毛体及船公司信息。<br>申报按无货代单，船司代申报，提单上显示实际买卖双方。</p>
+        <p v-if="extractionText" style="white-space: pre-wrap">{{ extractionText }}</p>
         <div class="pattern-mail-signature">
           <p>{{ kind === 'vc' ? row.carrier : row.customer }}<br>{{ kind === 'vc' ? '客户服务部' : '国际物流业务部' }}</p>
           <p>船公司：{{ row.carrier }}<br>{{ kind === 'vc' ? `${row.carrier.toLowerCase()}@carrier.example` : row.customerEmail }}</p>
