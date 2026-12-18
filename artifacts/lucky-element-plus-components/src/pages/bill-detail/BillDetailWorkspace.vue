@@ -102,7 +102,7 @@ function addParty(type: AdditionalPartyType) {
 function removeParty(type: AdditionalPartyType) {
   additionalParties.value = additionalParties.value.filter(party => party.type !== type)
 }
-const fields = reactive(createBillSourceFields(!props.record))
+const fields = reactive(createBillSourceFields(true))
 function syncPortsFromList(record: BillDetailRecord) {
   for (const [label, raw] of [['起运地', record.placeOfReceipt], ['装货港', record.origin], ['卸货港', record.destination], ['目的地', record.placeOfDelivery]] as const) {
     if (raw === undefined) continue
@@ -409,7 +409,7 @@ function openCustomerPreview() {
   const previewFields = candidates.filter(field => customerFieldError(field))
   const previewSnapshot = containerPreview.value?.hasErrors ? containerPreview.value.snapshot() : undefined
   if (!previewFields.length && !previewSnapshot) {
-    ElMessage({ message: '当前提单无需客户协作补充资料', type: 'info', customClass: 'lucky-theme', appendTo: workspace.value, grouping: true })
+    ElMessage({ message: '当前提单无需客户协作补充资料', type: 'info', customClass: 'lucky-theme bill-collaboration-notice', appendTo: workspace.value, grouping: true })
     return
   }
   customerPreviewFields.value = previewFields

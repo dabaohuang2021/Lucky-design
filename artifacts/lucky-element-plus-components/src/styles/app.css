@@ -1746,3 +1746,10 @@ small.pattern-countdown--overdue { background: var(--lucky-color-status-warning-
   .demo-page.layout-v2 .hero-section { padding: var(--lucky-space-40) 0 var(--lucky-space-24); }
   .demo-page.layout-v2 .site-section.demo-section { padding: var(--lucky-space-24) 0; }
 }
+
+.el-message.bill-collaboration-notice {
+  --el-message-bg-color: var(--lucky-color-neutral-border-extralight);
+  --el-message-border-color: var(--lucky-color-neutral-border-light);
+  --el-message-text-color: var(--lucky-color-neutral-primary);
+}
+.bill-collaboration-notice .el-message-icon--info { color: var(--lucky-color-neutral-secondary); }

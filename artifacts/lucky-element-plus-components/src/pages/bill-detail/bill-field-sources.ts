@@ -27,8 +27,8 @@ export function createBillSourceFields(includeTextEditingSample = false) {
   const shipper = 'LUCKY LOGISTICS CO., LTD.\nEXPORT OPERATIONS DIVISION\nBUILDING 4, NO. 18 DEMO ROAD\nINDUSTRIAL PARK\nSHENZHEN CITY\nGUANGDONG PROVINCE\nCHINA'
   const consignee = 'SAMPLE TRADING COMPANY\nINTERNATIONAL TRADE DIVISION\n88 EXAMPLE STREET\nTOWER A, SOUTH DISTRICT\nSINGAPORE\nPOSTAL CODE 000000\nPHONE: +00 0000 0000'
   const shipperEditingSample = [
-    'Lucky Logistics Co.，Ltd. 深圳',
-    'Export   Operations Division',
+    '发货人：Lucky Logistics Co.，Ltd. 深圳',
+    'Export   Operations　　Division',
     'Building 4，No. 18 Demo Road near the main gate of the industrial park',
     'Shenzhen，China',
   ].join('\n')
@@ -37,7 +37,7 @@ export function createBillSourceFields(includeTextEditingSample = false) {
     'International Trade Division',
     '88 Example Street， Tower A',
     'Singapore 000000',
-    'PHONE： +00 0000 0000',
+    'PHONE： +00  0000　　0000',
     '不显示内部联络信息',
   ].join('\n')
   const fields = {
