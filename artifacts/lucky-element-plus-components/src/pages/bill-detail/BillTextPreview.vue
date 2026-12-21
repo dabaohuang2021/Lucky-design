@@ -5,11 +5,12 @@ import BillFieldSource from './BillFieldSource.vue'
 import type { BillFieldSource as SourceRecord } from './bill-field-sources'
 import { billTextFieldError, type BillTextEdit } from './bill-text-edit'
 
-const props = defineProps<{ label: string; value: string; sources: SourceRecord[]; limit: number; rows?: number; required?: boolean; assistedEdit?: boolean }>()
+const props = defineProps<{ label: string; value: string; sources: SourceRecord[]; limit: number; maxLines?: number; maxEntries?: number; rows?: number; required?: boolean; assistedEdit?: boolean }>()
 const emit = defineEmits<{ 'update:value': [value: string]; 'edit-text': [edit: BillTextEdit] }>()
 const lines = computed(() => props.value.split('\n'))
 const length = computed(() => [...props.value].length)
-const rules = computed(() => ({ label: props.label, maxLength: props.limit, required: props.required }))
+const entries = computed(() => lines.value.filter(line => line.trim()).length)
+const rules = computed(() => ({ label: props.label, maxLength: props.maxEntries ? undefined : props.limit, maxLines: props.maxLines, required: props.required }))
 function editText() {
   if (!props.assistedEdit) return
   emit('edit-text', {
@@ -22,12 +23,12 @@ function editText() {
 <template>
   <div class="bill-text-preview">
     <div class="bill-text-preview__label"><BillFieldSource :value="value" :label="label" :sources="sources" @update:value="emit('update:value', $event)" /><span v-if="required" class="bill-text-preview__required">*</span></div>
-    <LuckyFormItem :label-width="0" :error="assistedEdit ? billTextFieldError(value, rules) : ''" class="bill-text-preview__field">
+    <LuckyFormItem :label-width="0" :error="maxEntries && entries > maxEntries ? '最多填写 ' + maxEntries + ' 个邮箱' : assistedEdit ? billTextFieldError(value, rules) : ''" class="bill-text-preview__field">
     <div class="bill-text-preview__input">
       <LuckyInput :model-value="value" @update:model-value="emit('update:value', $event)" type="textarea" :rows="rows ?? 7" resize="none" :aria-label="label" :title="assistedEdit ? '双击打开文本编辑器' : undefined" @dblclick="editText" />
       <div class="bill-text-preview__numbers" aria-hidden="true"><span v-for="(_, index) in lines" :key="index">{{ index + 1 }}</span></div>
       <div class="bill-text-preview__line-counts" aria-hidden="true"><span v-for="(line, index) in lines" :key="index">{{ [...line].length }}</span></div>
-      <span class="bill-text-preview__total">{{ length }}/{{ limit }}</span>
+      <span class="bill-text-preview__total">{{ maxEntries ? entries : length }}/{{ maxEntries ?? limit }}</span>
     </div>
     </LuckyFormItem>
   </div>

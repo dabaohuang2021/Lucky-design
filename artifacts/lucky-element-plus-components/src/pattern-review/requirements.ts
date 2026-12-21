@@ -7,7 +7,7 @@ export function isListTarget(target: ReviewTarget): target is ListTarget {
 export type DetailTarget = 'mail' | 'reference' | 'merge' | 'collaboration' | 'summary' | 'detail-actions' | 'detail-ports' | 'long-text' | 'mail-extraction' | 'party-overflow'
 export type ReviewTarget = ListTarget | DetailTarget | 'management' | 'share'
 export type RequirementPriority = 'P0' | 'P1' | 'P2' | 'P3'
-export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management' | 'receipt-tab-groups' | 'keyword-search' | 'bill-long-text' | 'modified-fields' | 'mail-extraction' | 'review-share' | 'party-overflow'
+export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management' | 'receipt-tab-groups' | 'keyword-search' | 'bill-long-text' | 'modified-fields' | 'mail-extraction' | 'review-share' | 'party-overflow' | 'msk-template'
 
 type RequirementSection = {
   title: string
@@ -27,6 +27,16 @@ export type ReviewRequirement = {
 
 // Add requirement copy and navigation targets here; the panel renders this definition.
 export const requirementItems: ReviewRequirement[] = [
+  {
+    id: 'msk-template', number: '18', title: 'MSK 标准模板导入后的提单校对',
+    sections: [
+      { title: '操作路径', text: '从接单列表打开 MSK 委托。在提单基础信息查看导入状态，在相关方查询公司及核对 Excel 模板来源。' },
+      { title: '相关方联动', text: '同收货人详情同步并锁定通知方详细信息，取消勾选后可独立编辑或引用。同收货人 Code 只带入 MSK Code，锁定通知方的公司输入。TO ORDER 禁用两种同步。每组详细信息最多 300 个字符，超出部分按整词分流，无行数限制。' },
+      { title: '校对规则', text: '标准模板的出单方式只读，来源浮层可查看，邮件识别不可覆盖。客户协作使用对应船公司的字段和限制，内部校对另检查公司、欧线及箱货等表单错误。' },
+      { title: '数据隔离', text: '按委托船公司选用表单，按客户区分公司查询样例。同一客户的不同委托独立保存草稿。合单单号最多 20 条，回执邮箱最多 5 条。' },
+      { title: '实现边界', text: '使用已导入的本地脱敏样例。覆盖相关方、文件信息、接收方、费用组、欧线、货物和箱号关联。付款可逐项修改、组内修改，并对选中的费用组批量设置。公司查询弹窗支持名称与国家、Code 和收藏，查询及可用性校验使用模拟结果。当前以单条货物展示关联流程。', boundary: true },
+    ],
+  },
   {
     id: 'party-overflow', number: '17', title: '相关方超限内容自动汇入超长链接', priority: 'P2',
     sections: [

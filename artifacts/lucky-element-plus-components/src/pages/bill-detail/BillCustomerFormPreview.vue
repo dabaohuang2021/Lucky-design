@@ -10,12 +10,14 @@ export type CustomerPreviewField = {
   options?: string[]
   maxLines?: number
   maxLength?: number
+  maxEntries?: number
 }
 export function customerFieldError(field: CustomerPreviewField) {
-  if (field.group === '相关方' && field.kind === 'textarea' && field.maxLines) {
+  if (field.group === '相关方' && field.kind === 'textarea') {
     return billLongTextError(field.value, { ...billPartyTextRules, label: field.label, maxLines: field.maxLines, maxLength: field.maxLength })
   }
   if (!field.value.trim()) return `${field.label}不能为空`
+  if (field.maxEntries && field.value.split(/\r?\n/).filter(line => line.trim()).length > field.maxEntries) return `最多填写 ${field.maxEntries} 条${field.label}`
   if (field.maxLines && field.value.split('\n').length > field.maxLines) return `详细信息最多${field.maxLines}行`
   if (field.maxLength && [...field.value].length > field.maxLength) return `${field.label}最多${field.maxLength}个字符`
   return ''
@@ -29,7 +31,7 @@ import { Info } from '@lucide/vue'
 import { LuckyForm, LuckyFormItem, LuckyInput, LuckySelect, LuckyRadioGroup, LuckyRadio } from '../../components'
 import BillContainerPreview from './BillContainerPreview.vue'
 
-const props = defineProps<{ fields: CustomerPreviewField[]; expiresAt?: string; containerSnapshot?: string; readonly?: boolean; submittedAt?: string }>()
+const props = defineProps<{ fields: CustomerPreviewField[]; expiresAt?: string; containerSnapshot?: string; mskCargo?: string; readonly?: boolean; submittedAt?: string }>()
 // Each preview opens a fresh, isolated copy; typing never writes back to the detail.
 const draft = ref(props.fields.map(field => ({ ...field })))
 const root = ref<HTMLElement>()
@@ -61,7 +63,7 @@ const linesFor = (field: CustomerPreviewField) => field.value.split('\n')
         </div>
       </section>
     </LuckyForm>
-    <BillContainerPreview v-if="containerSnapshot" :initial-snapshot="containerSnapshot" customer-preview :readonly="readonly" />
+    <BillContainerPreview v-if="containerSnapshot" :initial-snapshot="containerSnapshot" :msk-cargo="mskCargo" customer-preview :readonly="readonly" />
     <p v-if="!draft.length && !containerSnapshot" class="bill-customer-preview__empty">当前没有需要客户补充或修正的信息。</p>
   </div>
 </template>

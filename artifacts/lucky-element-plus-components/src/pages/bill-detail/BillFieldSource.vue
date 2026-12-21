@@ -4,7 +4,7 @@ import { ArrowRightToLine, Clock, FileText, Globe, Mail, PencilLine, Scan, Slide
 import { LuckyButton, LuckyPopover, LuckyTable, LuckyTableColumn, LuckyTooltip } from '../../components'
 import type { BillFieldSource, BillSourceKind } from './bill-field-sources'
 
-const props = defineProps<{ label: string; displayLabel?: string; sources: BillFieldSource[]; referenceDisabled?: boolean; defaultKind?: BillSourceKind }>()
+const props = defineProps<{ label: string; displayLabel?: string; sources: BillFieldSource[]; referenceDisabled?: boolean; referenceHint?: string; defaultKind?: BillSourceKind }>()
 const value = defineModel<string>('value', { required: true })
 const sourceTypes = {
   file: { name: '文件识别', icon: Scan }, template: { name: '标准模板', icon: FileText },
@@ -22,8 +22,15 @@ const selected = computed(() => props.sources.find(record => record.id === selec
   ?? props.sources.find(record => record.cleaned === value.value))
 const manuallyChanged = ref(false)
 let pendingReference: BillFieldSource | undefined
-watch(value, newValue => {
-  manuallyChanged.value = newValue !== pendingReference?.cleaned
+watch([value, () => props.sources[0]], ([newValue, first], [oldValue, previousFirst]) => {
+  const upstream = props.referenceDisabled ? props.sources.find(record => record.cleaned === newValue)
+    : first !== previousFirst && first?.id.startsWith('adopted-') && first.cleaned === newValue ? first : undefined
+  if (upstream) {
+    selectedId.value = upstream.id
+    manuallyChanged.value = false
+  } else if (newValue !== oldValue) {
+    manuallyChanged.value = newValue !== pendingReference?.cleaned
+  }
   pendingReference = undefined
 }, { flush: 'sync' })
 const selectedKind = computed<BillSourceKind>(() => manuallyChanged.value ? 'manual' : selected.value?.kind ?? (props.sources.length && value.value !== props.sources[0]?.cleaned ? 'manual' : props.defaultKind ?? 'file'))
@@ -59,7 +66,7 @@ function reference(record: BillFieldSource) {
         </LuckyButton>
       </template>
       <section ref="content" role="dialog" :aria-label="`${label}来源`" tabindex="-1" class="bill-source-content" @keydown.esc.stop.prevent="close">
-        <p v-if="referenceDisabled" class="bill-source-content__hint">同收货人，取值随收货人同步。</p>
+        <p v-if="referenceDisabled" class="bill-source-content__hint">{{ referenceHint ?? '同收货人，取值随收货人同步。' }}</p>
         <LuckyTable :data="sources" row-key="id" row-class-name="bill-source-record" border max-height="min(400px, calc(100vh - 192px))" empty-text="暂无来源记录" class="bill-source-table">
           <LuckyTableColumn label="字段来源" :width="132" :resizable="false" align="left">
             <template #default="{ row }">

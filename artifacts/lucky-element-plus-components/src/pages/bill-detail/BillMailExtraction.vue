@@ -51,9 +51,8 @@ function recognize() {
       <div class="bill-mail-extraction__results">
 
       <div v-for="row in rows" :key="row.label" class="bill-mail-extraction__row">
-        <LuckyCheckbox v-model="row.checked" :aria-label="'采用' + row.label" />
-        <label :for="'mail-extraction-' + row.label">{{ row.label }}</label>
-        <LuckyInput :id="'mail-extraction-' + row.label" v-model="row.value" type="textarea" :autosize="{ minRows: 1, maxRows: 5 }" :aria-label="'识别值-' + row.label" />
+        <LuckyCheckbox v-model="row.checked" :aria-label="'采用' + row.label">{{ row.label }}</LuckyCheckbox>
+        <LuckyInput v-model="row.value" type="textarea" :autosize="{ minRows: 1, maxRows: 5 }" :aria-label="'识别值-' + row.label" />
       </div>
       <p v-if="!rows.length">未识别到可回填的字段，请核对邮件内容。</p>
       <div class="bill-mail-extraction__footer"><span>已选 {{ rows.filter(row => row.checked).length }} 项</span><LuckyButton @click="open = false">取消</LuckyButton><LuckyButton type="primary" :disabled="!rows.some(row => row.checked)" @click="emit('adopt', rows.filter(row => row.checked).map(({ label, value }) => ({ label, value })))">确定采用</LuckyButton></div>
@@ -64,11 +63,16 @@ function recognize() {
 </template>
 <style scoped>
 .bill-mail-extraction-anchor { position: absolute; top: var(--lucky-space-8); right: var(--lucky-space-16); z-index: 1; }
-.bill-mail-extraction-trigger.el-button { position: relative; color: var(--lucky-color-brand-primary); border-color: color-mix(in srgb, var(--lucky-color-brand-primary) 24%, transparent); background: linear-gradient(110deg, var(--lucky-color-brand-extralight), var(--lucky-color-neutral-white)); border: 0; box-shadow: none; }
+.bill-mail-extraction-trigger.el-button {
+  position: relative;
+  color: var(--lucky-color-brand-primary);
+  background: linear-gradient(176.34deg, rgba(74, 158, 255, 0.1) 0%, rgba(255, 92, 239, 0.1) 100%);
+  border: 0;
+  box-shadow: none;
+}
 .bill-mail-extraction-trigger :deep(> span) { display: inline-flex; align-items: center; gap: var(--lucky-space-8); }
-.bill-mail-extraction-trigger::before { content: ""; position: absolute; left: -6px; top: 50%; width: 12px; height: 12px; background: var(--lucky-color-brand-extralight); transform: translateY(-50%) rotate(45deg); }
+.bill-mail-extraction-trigger::before { content: ""; position: absolute; right: 100%; top: 50%; width: 6px; height: 12px; background: rgba(165, 125, 247, 0.1); clip-path: polygon(100% 0, 0 50%, 100% 100%); transform: translateY(-50%); }
 .bill-mail-extraction-trigger :deep(svg) { position: relative; color: var(--lucky-color-brand-primary); }
-.bill-mail-extraction-trigger:hover { background: var(--lucky-color-brand-extralight); }
 .bill-mail-extraction__heading, .bill-mail-extraction__heading strong, .bill-mail-extraction__footer { display: flex; align-items: center; gap: var(--lucky-space-8); }
 .bill-mail-extraction__heading { justify-content: space-between; padding: var(--lucky-space-8) var(--lucky-space-12); cursor: grab; touch-action: none; user-select: none; border-bottom: var(--lucky-border-width) solid var(--lucky-color-neutral-border-light); }
 .bill-mail-extraction__drag { display: flex; align-items: center; gap: var(--lucky-space-8); color: var(--lucky-color-neutral-secondary); font-size: var(--lucky-font-size-t5); }
@@ -77,10 +81,9 @@ function recognize() {
 .bill-mail-extraction__heading strong svg { color: var(--lucky-color-brand-primary); }
 .bill-mail-extraction__results { position: relative; padding: var(--lucky-space-16); max-height: min(560px, 65vh); overflow: auto; }
 .bill-mail-extraction__summary { padding: var(--lucky-space-8) var(--lucky-space-12); margin-bottom: var(--lucky-space-12); border-radius: var(--lucky-radius-small); color: var(--lucky-color-brand-primary); background: var(--lucky-color-brand-extralight); animation: extraction-reveal .4s ease-out; }
-.bill-mail-extraction__row { display: grid; grid-template-columns: 16px 84px minmax(0, 1fr); gap: var(--lucky-space-8); align-items: start; margin-top: var(--lucky-space-8); }
-.bill-mail-extraction__row > label:not(.el-checkbox) { padding-top: 5px; }
-.bill-mail-extraction__row :deep(.el-checkbox) { margin-right: 0; width: 16px; }
-.bill-mail-extraction__footer { justify-content: flex-end; margin-top: var(--lucky-space-16); }
+.bill-mail-extraction__row { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: var(--lucky-space-8); align-items: start; margin-top: var(--lucky-space-8); }
+.bill-mail-extraction__row :deep(.el-checkbox) { margin-right: 0; width: 100%; }
+.bill-mail-extraction__footer { justify-content: flex-end; gap: var(--lucky-space-16); margin-top: var(--lucky-space-16); }
 .bill-mail-extraction__footer > span { margin-right: auto; color: var(--lucky-color-neutral-secondary); }
 .bill-mail-extraction__footer :deep(.el-button + .el-button) { margin-left: 0; }
 @keyframes extraction-reveal { from { opacity: .3; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }

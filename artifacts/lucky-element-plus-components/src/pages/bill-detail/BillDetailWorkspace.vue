@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, reactive, ref, watch, onMounted, onBeforeUnmount, onActivated, onDeactivated } from 'vue'
 import { Bell, CircleAlert, ChevronDown, CornerUpRight, Copy, Download, FileOutput, Link, Mail, Plus, Sparkles, RotateCcw, Trash2 } from '@lucide/vue'
-import { ElDropdown, ElDropdownItem, ElDropdownMenu, ElMessage, ElOption, ElTabPane } from 'element-plus'
+import { ElCheckboxGroup, ElDropdown, ElDropdownItem, ElDropdownMenu, ElMessage, ElOption, ElTabPane } from 'element-plus'
 import { LuckyBadge, LuckyButton, LuckyCapsule, LuckyCheckbox, LuckyDialog, LuckyForm, LuckyFormItem, LuckyInput, LuckyPopover, LuckyRadio, LuckyRadioGroup, LuckySelect, LuckyTabs, LuckyTag, LuckyTooltip } from '../../components'
+import BillMskCompanyLookup from './BillMskCompanyLookup.vue'
+import BillMskPayment from './BillMskPayment.vue'
+import { billCarrierForm } from './bill-carrier-form'
+import { useMskForm } from './use-msk-form'
+import { createMskFees, restoreMskFees } from './msk-payment'
 import BillPartyPreview from './BillPartyPreview.vue'
 import BillTextPreview from './BillTextPreview.vue'
 import BillTextEditor from './BillTextEditor.vue'
-import { billLongTextError, billPartyTextRules, billTextFieldError, splitBillPartyText, type BillTextEdit } from './bill-text-edit'
+import { billTextFieldError, splitBillPartyText, type BillTextEdit } from './bill-text-edit'
 import BillContainerPreview from './BillContainerPreview.vue'
 import BillCustomerFormPreview, { customerFieldError, type CustomerPreviewField } from './BillCustomerFormPreview.vue'
 import BillPreviewRecords from './BillPreviewRecords.vue'
@@ -19,7 +24,7 @@ import PatternMailHeader from '../../components/PatternMailHeader.vue'
 import LuckyFloatingFrame from '../../components/LuckyFloatingFrame.vue'
 import RequirementLocationHighlight from '../../pattern-review/RequirementLocationHighlight.vue'
 import type { DetailTarget } from '../../pattern-review/requirements'
-import { createBillPartyExtensionFields, createBillSourceFields } from './bill-field-sources'
+import { createBillPartyExtensionFields, createBillSourceFields, type BillFieldSource as SourceRecord } from './bill-field-sources'
 import type { BillDetailRecord, BillFormValues, BillSupplementPatch } from './bill-detail-record'
 import { receiptDetailButtonMatrix, type ReceiptAction } from '../bill-receipt/receipt-actions'
 import type { LuckyStatus } from '../../components/types'
@@ -37,6 +42,21 @@ const copyBillNumber = async () => {
   }
 }
 const carrierName = computed(() => props.record?.carrier ?? 'COSCO')
+const selectedForm = billCarrierForm(carrierName.value)
+const form = selectedForm ?? billCarrierForm('COSCO')!
+const isMsk = carrierName.value.trim().toUpperCase() === 'MSK'
+const { msk, mskRoles, mskCompanies, lookupRole, favoriteCompanies, toggleCompanyFavorite, adoptCompany, mskEoriError, mskNotifyCode } =
+  useMskForm(props.record?.customer ?? '', isMsk)
+function updateToOrder(enabled: boolean) {
+  if (enabled) {
+    notifyValue.value = notify.value
+    notifySynced.value = false
+    msk.companies.通知方 = mskNotifyCode.value
+    msk.notifyCodeSynced = false
+  }
+  msk.toOrder = enabled
+}
+const entryLines = (value: string) => value.split(/\r?\n/).filter(line => line.trim()).length
 const submissionChannels = computed(() => {
   const account = carrierName.value.toLowerCase()
   return [
@@ -92,15 +112,22 @@ const detailMail = computed(() => ({
 const extractionText = '收货人：SAMPLE TRADING COMPANY, SINGAPORE\n装货港：NINGBO, CHINA\n卸货港：CHENNAI, INDIA\n付款方式：到付\n货描：EMBEDDED STEEL PLATE'
 const pendingMailFields = ref<{ label: string; value: string }[]>([])
 const mailOverwriteOpen = ref(false)
+function referenceBlocked(labels: string[]) {
+  const message = form.file.issueModeReadonly && labels.includes('出单方式') ? '出单方式由标准模板提供，当前为只读'
+    : form.party.lockSyncedDetails && notifySynced.value && labels.includes('通知方') ? '请先取消「同收货人详情」，再引用通知方详情' : ''
+  if (!message) return false
+  ElMessage({ message, type: 'warning', customClass: 'lucky-theme', appendTo: workspace.value })
+  return true
+}
 function adoptMailFields(values: { label: string; value: string }[], confirmed = false) {
+  if (referenceBlocked(values.map(item => item.label))) { mailOverwriteOpen.value = false; return }
   if (!confirmed && values.some(item => currentCustomerValue(item.label) && currentCustomerValue(item.label) !== item.value)) {
     pendingMailFields.value = values.map(item => ({ ...item }))
     mailOverwriteOpen.value = true
     return
   }
   for (const item of values) {
-    if (item.label === '通知方') notify.value = item.value
-    else if (item.label in fields) fields[item.label as keyof typeof fields].value = item.value
+    adoptFieldSource(item.label, item.value, 'mail')
   }
   mailOverwriteOpen.value = false
   ElMessage({ message: '已采用选中字段，请核对并保存草稿', type: 'success', customClass: 'lucky-theme', appendTo: workspace.value })
@@ -121,13 +148,45 @@ function removeParty(type: AdditionalPartyType) {
   additionalParties.value = additionalParties.value.filter(party => party.type !== type)
 }
 const fields = reactive(createBillSourceFields(true))
+const adoptedSources = reactive<Record<string, SourceRecord>>({})
+function applyAdoptedSource(label: string, source?: SourceRecord) {
+  if (label in fields) {
+    const field = fields[label as keyof typeof fields]
+    const originalSources = field.sources.filter(record => !record.id.startsWith('adopted-'))
+    field.sources = source ? [source, ...originalSources] : originalSources
+  }
+  if (source) adoptedSources[label] = source
+  else delete adoptedSources[label]
+}
+function adoptFieldSource(label: string, value: string, kind: 'mail' | 'customer', processedAt = '') {
+  if (!(label in fields) && label !== '通知方') return
+  applyAdoptedSource(label, { id: 'adopted-' + kind, kind, original: value, cleaned: value, processedAt })
+  if (label === '通知方') notify.value = value
+  else fields[label as keyof typeof fields].value = value
+}
+const notifySources = computed(() => {
+  if (notifySynced.value) return fields.收货人.sources
+  const source = adoptedSources.通知方
+  const fallback = isMsk ? [] : fields.收货人.sources
+  return source ? [source, ...fallback] : fallback
+})
+function companySources(code: string, role: typeof mskRoles[number]): SourceRecord[] {
+  const company = mskCompanies.find(entry => entry.code === code)
+  if (!company) return []
+  return [{
+    id: code, kind: company.code === initialMskCompanyCodes[role] ? 'template' : 'carrier',
+    cleaned: code, original: company.name, processedAt: '',
+  }]
+}
+const initialMskCompanyCodes = { ...msk.companies }
+
 function syncPortsFromList(record: BillDetailRecord) {
   for (const [label, raw] of [['起运地', record.placeOfReceipt], ['装货港', record.origin], ['卸货港', record.destination], ['目的地', record.placeOfDelivery]] as const) {
     if (raw === undefined) continue
     const value = raw.trim() === '—' ? '' : raw.replace(/\s+/g, ' ').trim()
     fields[label].value = value
     const source = fields[label].sources[0]
-    if (source && value) Object.assign(source, { cleaned: value, original: raw })
+    if (source && value && source.kind !== 'template') Object.assign(source, { cleaned: value, original: raw })
   }
 }
 if (props.record) syncPortsFromList(props.record)
@@ -146,7 +205,24 @@ function exportPorts() {
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
-const contractNumber = ref('298561780')
+if (isMsk) {
+  const imported = {
+    发货人: 'PACIFIC DEMO LOGISTICS\nEXPORT DEPARTMENT\nBUILDING 4\nDEMO ROAD\nQINGDAO\nSHANDONG\nCHINA',
+    收货人: 'HARBOR DEMO TRADING\nIMPORT DEPARTMENT\nDEMO STREET\nYANGON\nMYANMAR',
+    货描: 'INDUSTRIAL MACHINE PARTS',
+    唛头: 'DEMO CONSIGNMENT',
+    显示费用: '否', 货物申报类型: '货代单', 出单方式: 'Sea Waybill',
+    回执接收邮箱: 'operations@example.com\nshipping@example.com',
+    装货港: fields.装货港.value, 卸货港: fields.卸货港.value,
+    起运地: fields.起运地.value, 目的地: fields.目的地.value,
+  }
+  for (const [name, value] of Object.entries(imported)) {
+    const field = fields[name as keyof typeof imported]
+    field.value = value
+    field.sources = [{ id: 'msk-template', kind: 'template', cleaned: value, original: value, processedAt: props.record!.createdAt }]
+  }
+}
+const contractNumber = ref(isMsk ? '-' : '298561780')
 const mergedBillNumbers = ref(props.record?.mergeNo === '—' ? '' : props.record?.mergeNo ?? '')
 function syncMergeFromList(record: BillDetailRecord) {
   fields.单据类型.value = ['单票', '合单', '拆单'].includes(record.mergeType) ? record.mergeType : '单票'
@@ -156,22 +232,46 @@ function syncMergeFromList(record: BillDetailRecord) {
 }
 if (props.record) syncMergeFromList(props.record)
 const mergedBillTouched = ref(false)
-const mergedBillError = computed(() => fields.单据类型.value === '合单' && mergedBillTouched.value && !mergedBillNumbers.value.trim() ? '请输入合单单号，一行一个' : '')
-const notifySynced = ref(true)
+const mergedBillError = computed(() => form.mergedBill.maxEntries && entryLines(mergedBillNumbers.value) > form.mergedBill.maxEntries ? `最多填写 ${form.mergedBill.maxEntries} 条合单单号` : fields.单据类型.value === '合单' && mergedBillTouched.value && !mergedBillNumbers.value.trim() ? '请输入合单单号，一行一个' : '')
+const notifySynced = ref(form.party.syncByDefault)
 const notifyValue = ref(fields.收货人.value)
+const mskContainerSnapshot = isMsk ? JSON.stringify([1, 2].map(id => ({
+  id, number: 'MSK-DEMO-BOX-0' + id, seal: 'DEMO-SEAL-0' + id, boxType: '承运人封条', vgmWeight: '',
+  cargo: [{
+    id, hsCode: id === 1 ? 'msk-cargo-1' : '', description: '', pieces: 20, weight: 500,
+    volume: 2.5, package: '', wood: id === 1 ? '无木质包装' : '', nature: '',
+  }],
+}))) : undefined
+const mskCargoLabel = computed(() => isMsk ? '货物 1 · ' + msk.hsCode + ' · ' + fields.货描.value : undefined)
 const containerPreview = ref<InstanceType<typeof BillContainerPreview>>()
 const savedDraft = ref('')
 const draftSaved = ref(false)
 const draftValues = () => ({
   values: Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.value])),
   notifySynced: notifySynced.value, notifyValue: notifyValue.value, partyExtensions,
+  adoptedSources,
   submissionChannel: submissionChannel.value, submissionAccount: submissionAccount.value,
   mergedBillNumbers: mergedBillNumbers.value, additionalParties: additionalParties.value,
   containers: containerPreview.value?.snapshot(),
+  msk: isMsk ? msk : undefined,
 })
 const snapshot = () => JSON.stringify(draftValues())
 const savedValues = computed(() => savedDraft.value ? JSON.parse(savedDraft.value) as ReturnType<typeof draftValues> : undefined)
 const fieldChanged = (name: keyof typeof fields) => !!savedValues.value && fields[name].value !== savedValues.value.values[name]
+function mskFieldChanged(key: 'freeTimeType' | 'demurrage' | 'detention' | 'transitTerms' | 'cuit' | 'eori' | 'declarationMode' | 'packaging' | 'hsCode' | 'ncmCode') {
+  const saved = savedValues.value?.msk
+  return !!saved && msk[key] !== saved[key]
+}
+function mskCompanyChanged(role: typeof mskRoles[number]) {
+  const saved = savedValues.value?.msk
+  if (!saved) return false
+  if (role === '通知方') {
+    const savedCode = saved.notifyCodeSynced ? saved.companies.收货人 : saved.companies.通知方
+    return mskNotifyCode.value !== savedCode
+  }
+  if (role === '收货人' && msk.toOrder !== saved.toOrder) return true
+  return msk.companies[role] !== saved.companies[role]
+}
 const savedNotify = computed(() => savedValues.value?.notifySynced ? savedValues.value.values.收货人 : savedValues.value?.notifyValue)
 const dirty = computed(() => !!savedDraft.value && snapshot() !== savedDraft.value)
 watch(() => props.record && [props.record.origin, props.record.destination, props.record.placeOfReceipt, props.record.placeOfDelivery, props.record.mergeType, props.record.mergeNo], () => {
@@ -194,7 +294,12 @@ function saveDraft() {
 }
 function discardDraft() {
   const draft = JSON.parse(savedDraft.value)
-  for (const [key, field] of Object.entries(fields)) field.value = draft.values[key]
+  for (const label of Object.keys(adoptedSources)) applyAdoptedSource(label)
+  for (const [label, source] of Object.entries(draft.adoptedSources ?? {})) applyAdoptedSource(label, source as SourceRecord)
+  for (const [key, field] of Object.entries(fields)) {
+    if (!(form.file.issueModeReadonly && key === '出单方式')) field.value = draft.values[key]
+  }
+  if (isMsk && draft.msk) Object.assign(msk, draft.msk, { charges: restoreMskFees(createMskFees(mskCompanies), draft.msk.charges) })
   notifySynced.value = draft.notifySynced
   notifyValue.value = draft.notifyValue
   additionalParties.value = draft.additionalParties ?? []
@@ -264,9 +369,18 @@ async function locateReview(target: DetailTarget) {
 defineExpose({ dirty, saveDraft, discardDraft, locateReview })
 const notify = computed({
   get: () => notifySynced.value ? fields.收货人.value : notifyValue.value,
-  set: (value: string) => { notifySynced.value = false; notifyValue.value = value },
+  set: (value: string) => {
+    if (form.party.lockSyncedDetails && notifySynced.value) return
+    notifySynced.value = false
+    notifyValue.value = value
+  },
 })
-watch(notifySynced, () => { notifyValue.value = fields.收货人.value }, { flush: 'sync' })
+watch(() => [notify.value, ...Object.values(fields).map(field => field.value)], () => {
+  for (const [label, source] of Object.entries(adoptedSources)) {
+    if (currentCustomerValue(label) !== source.cleaned) applyAdoptedSource(label)
+  }
+})
+watch(notifySynced, () => { if (!form.party.lockSyncedDetails) notifyValue.value = fields.收货人.value }, { flush: 'sync' })
 const displayOptions = computed({
   get: () => fields.提单展示信息.value.split('、').filter(Boolean),
   set: (value: string[]) => { fields.提单展示信息.value = value.join('、') },
@@ -338,17 +452,17 @@ function setCustomerField(label: string, checked: boolean | string | number) {
 function referenceCustomerSubmission(overwrite = false) {
   const submission = customerSubmission.value
   if (!submission || !visibleCustomerSubmissions.value.some(item => item.id === submission.id) || !selectedCustomerFields.value.length) return
+  if (referenceBlocked(selectedCustomerFields.value)) return
   const conflicts = selectedCustomerFields.value.filter(label => label === '箱号列表'
     ? containerPreview.value?.snapshot() !== submission.containerBaseline && containerPreview.value?.snapshot() !== submission.containerSnapshot
     : currentCustomerValue(label) !== submission.baseline[label] && currentCustomerValue(label) !== submission.fields.find(field => field.label === label)?.value)
   if (conflicts.length && !overwrite) { overwriteCustomerOpen.value = true; customerReferenceError.value = `以下内容已在详情中修改，确认采用客户值将覆盖以下已修改内容：${conflicts.join('、')}`; return }
   submission.fields.filter(field => selectedCustomerFields.value.includes(field.label)).forEach(field => {
-    if (field.label === '通知方') notify.value = field.value
-    else if (field.label === '合单单号') mergedBillNumbers.value = field.value
+    if (field.label === '合单单号') mergedBillNumbers.value = field.value
     else {
       const party = additionalParties.value.find(item => item.type === field.label)
       if (party) party.value = field.value
-      else if (field.label in fields) fields[field.label as keyof typeof fields].value = field.value
+      else adoptFieldSource(field.label, field.value, 'customer', submission.time)
     }
   })
   if (selectedCustomerFields.value.includes('箱号列表') && submission.containerSnapshot) containerPreview.value?.restore(submission.containerSnapshot)
@@ -426,19 +540,22 @@ function confirmReferenceTree() {
   referenceCustomerSubmission()
 }
 
-function openCustomerPreview() {
+const customerCandidates = computed<CustomerPreviewField[]>(() => {
   const candidates: CustomerPreviewField[] = [
     ...portFields.map(label => ({ label, group: '文件信息', value: fields[label].value, kind: 'select' as const, options: [...new Set(fields[label].sources.map(source => source.cleaned))] })),
     { label: '显示费用', group: '付款信息', column: 2, value: fields.显示费用.value, kind: 'radio', options: ['是', '否'] },
-    { label: '货物申报类型', group: '土耳其报关信息', column: 1, value: fields.货物申报类型.value, kind: 'radio', options: ['直单', '货代单'] },
-    { label: '税号类型', group: '土耳其报关信息', column: 2, value: fields.税号类型.value, kind: 'select', options: ['VAT', 'EORI'] },
-    ...(['发货人', '收货人'] as const).map((label, index) => ({ label, group: '相关方', column: index + 1, value: fields[label].value, kind: 'textarea' as const, maxLines: 5, maxLength: 300 })),
-    { label: '通知方', group: '相关方', column: 1, value: notify.value, kind: 'textarea', maxLines: 5, maxLength: 300 },
+    { label: '货物申报类型', group: form.customs.title, column: 1, value: fields.货物申报类型.value, kind: 'radio', options: ['直单', '货代单'] },
+    ...(form.customs.taxType ? [{ label: '税号类型', group: form.customs.title, column: 2, value: fields.税号类型.value, kind: 'select' as const, options: ['VAT', 'EORI'] }] : []),
+    ...(['发货人', '收货人'] as const).map((label, index) => ({ label, group: '相关方', column: index + 1, value: fields[label].value, kind: 'textarea' as const, maxLines: form.party.maxLines, maxLength: form.party.maxLength })),
+    ...(!(form.party.lockSyncedDetails && notifySynced.value) ? [{ label: '通知方', group: '相关方', column: 1, value: notify.value, kind: 'textarea' as const, maxLines: form.party.maxLines, maxLength: form.party.maxLength }] : []),
     ...additionalParties.value.map((party, index) => ({ label: party.type, group: '相关方', column: index % 2 + 1, value: party.value, kind: 'textarea' as const, maxLines: 5, maxLength: 300 })),
-    ...(['货描', '唛头'] as const).map((label, index) => ({ label, group: '货物信息', column: index + 1, value: fields[label].value, kind: 'textarea' as const, maxLength: 4000 })),
+    ...(['货描', '唛头'] as const).map((label, index) => ({ label, group: '货物信息', column: index + 1, value: fields[label].value, kind: 'textarea' as const, ...(label === '货描' ? form.cargo.description : form.cargo.marks) })),
   ]
-  if (fields.单据类型.value === '合单') candidates.push({ label: '合单单号', group: '提单基础信息', column: 2, value: mergedBillNumbers.value, kind: 'textarea', maxLength: 2000 })
-  const previewFields = candidates.filter(field => customerFieldError(field))
+  if (fields.单据类型.value === '合单') candidates.push({ label: '合单单号', group: '提单基础信息', column: 2, value: mergedBillNumbers.value, kind: 'textarea', ...form.mergedBill })
+  return candidates
+})
+function openCustomerPreview() {
+  const previewFields = customerCandidates.value.filter(field => customerFieldError(field))
   const previewSnapshot = containerPreview.value?.hasErrors ? containerPreview.value.snapshot() : undefined
   if (!previewFields.length && !previewSnapshot) {
     ElMessage({ message: '当前提单无需客户协作补充资料', type: 'info', customClass: 'lucky-theme bill-collaboration-notice', appendTo: workspace.value, grouping: true })
@@ -449,13 +566,46 @@ function openCustomerPreview() {
   customerPreviewKey.value += 1
   customerPreviewOpen.value = true
 }
-const qualityIssues = computed(() => Object.entries(fields).filter(([key, field]) => ['起运地', '装货港', '卸货港', '目的地', '显示费用', '货物申报类型', '税号类型'].includes(key) && !field.value).map(([key]) => `${key}不能为空`))
+const companyError = (role: typeof mskRoles[number]) =>
+  !(role === '收货人' && msk.toOrder) && !(role === '通知方' ? mskNotifyCode.value : msk.companies[role])
+    ? `${role}公司名称不能为空` : ''
+const requiredError = (value: string, label: string) => value.trim() ? '' : `${label}不能为空`
+const nonnegativeIntegerError = (value: number) => Number.isInteger(value) && value >= 0 ? '' : '请输入非负整数'
+const mskDeclarationError = computed(() => requiredError(msk.declarationMode, '货物申报模式'))
+const mskTransitError = computed(() => msk.freeTime.includes('转运条款') ? requiredError(msk.transitTerms, '转运条款') : '')
+const qualityIssues = computed(() => [
+  ...customerCandidates.value.flatMap(field => {
+    const error = customerFieldError(field)
+    return error ? [error.startsWith(field.label) ? error : `${field.label}：${error}`] : []
+  }),
+  longLinkError.value,
+  form.receiptEmail.maxEntries && entryLines(fields.回执接收邮箱.value) > form.receiptEmail.maxEntries
+    ? `最多填写 ${form.receiptEmail.maxEntries} 个邮箱` : '',
+  ...(containerPreview.value?.hasErrors ? ['箱号列表：请核对标红字段'] : []),
+  ...(form.party.companyLookup ? mskRoles.map(companyError) : []),
+  ...(form.customs.europeanDeclaration ? [
+    mskDeclarationError.value,
+    mskEoriError.value && `EORI：${mskEoriError.value}`,
+  ] : []),
+  ...(form.cargo.classification ? [
+    requiredError(msk.packaging, '包装种类'),
+    requiredError(msk.hsCode, 'HS CODE'),
+  ] : []),
+  ...(form.file.displayOptions ? [
+    mskTransitError.value,
+    ...(msk.freeTime.includes('免用箱') ? [
+      nonnegativeIntegerError(msk.demurrage) && '免堆期天数：请输入非负整数',
+      nonnegativeIntegerError(msk.detention) && '免箱期天数：请输入非负整数',
+    ] : []),
+  ] : []),
+].filter(Boolean))
+
 async function runTool(label: string) {
   if (label === '复制链接') { openCustomerPreview(); return }
   if (label === '发送邮件') { previewRecordsRef.value?.openComposer(); return }
   if (['强制提交船司', '提交船公司', '提交预览件'].includes(label) && fields.单据类型.value === '合单') {
     mergedBillTouched.value = true
-    if (!mergedBillNumbers.value.trim()) return
+    if (mergedBillError.value) return
   }
   activeTool.value = label
   toolMessage.value = ''
@@ -520,9 +670,11 @@ function updateSummaryTools() {
   compactTools.value = itemWidth + toolsWidth + parseFloat(style.columnGap) > available
 }
 onMounted(() => {
+  if (!selectedForm) return
   if (props.record?.detailDraft) {
     savedDraft.value = props.record.detailDraft
     discardDraft()
+    if (isMsk) savedDraft.value = snapshot()
     draftSaved.value = true
   }
   const submittedFields: CustomerPreviewField[] = [
@@ -531,13 +683,13 @@ onMounted(() => {
     { label: '通知方', group: '相关方', kind: 'textarea', value: 'SAMPLE TRADING COMPANY\n88 EXAMPLE STREET\nSINGAPORE' },
     ...(['起运地', '装货港', '卸货港', '目的地'] as const).map(label => ({ label, group: '文件信息', kind: 'text' as const, value: fields[label].sources[0]!.cleaned })),
     { label: '显示费用', group: '付款信息', kind: 'text', value: '是' },
-    { label: '货物申报类型', group: '土耳其报关信息', kind: 'text', value: '直单' },
-    { label: '税号类型', group: '土耳其报关信息', kind: 'text', value: 'VAT' },
+    { label: '货物申报类型', group: form.customs.title, kind: 'text', value: '直单' },
+    ...(form.customs.taxType ? [{ label: '税号类型', group: form.customs.title, kind: 'text' as const, value: 'VAT' }] : []),
   ]
   const containers = JSON.parse(containerPreview.value!.snapshot())
   for (const box of containers) {
-    box.boxType = '40HQ'
-    for (const cargo of box.cargo) { cargo.hsCode = '732690'; cargo.wood = '无木质包装' }
+    box.boxType = isMsk ? '承运人封条' : '40HQ'
+    for (const cargo of box.cargo) { cargo.hsCode = isMsk ? 'msk-cargo-1' : '732690'; cargo.wood = '无木质包装' }
   }
   const baseline = Object.fromEntries(submittedFields.map(field => [field.label, currentCustomerValue(field.label)]))
   const containerBaseline = containerPreview.value?.snapshot()
@@ -562,19 +714,6 @@ onMounted(() => {
 onActivated(updateSummaryTools)
 onBeforeUnmount(() => { referenceTreeOpen.value = false; clearReviewLocation(); summaryObserver?.disconnect(); materialObserver?.disconnect() })
 watch(() => props.billNumber, () => updateSummaryTools(), { flush: 'post' })
-const mailIssues = computed(() => [
-  ...qualityIssues.value,
-  ...[
-    { label: '发货人', value: fields.发货人.value },
-    { label: '收货人', value: fields.收货人.value },
-    { label: '通知方', value: notify.value },
-    ...additionalParties.value.map(party => ({ label: party.type, value: party.value })),
-  ].flatMap(({ label, value }) => {
-    const error = billLongTextError(value, { ...billPartyTextRules, label })
-    return error ? [`${label}：${error}`] : []
-  }),
-  ...(containerPreview.value?.hasErrors ? ['箱号列表：箱货资料存在缺失或错误，请核对箱型、HS CODE及木质包装声明等标红字段'] : []),
-])
 const issueSource = computed(() => fields.出单方式.sources.find(source => source.cleaned === fields.出单方式.value))
 const portFields = ['起运地', '装货港', '卸货港', '目的地'] as const
 const tools = [
@@ -586,7 +725,7 @@ const tools = [
 
 <template>
   <RequirementLocationHighlight ref="reviewHighlight" />
-  <div ref="workspace" class="bill-detail-workspace">
+  <div v-if="selectedForm" ref="workspace" class="bill-detail-workspace">
     <div class="bill-detail-workspace__panes">
       <aside class="bill-detail-evidence" aria-label="原始资料">
         <div class="bill-detail-evidence__tabs">
@@ -605,7 +744,7 @@ const tools = [
         </PatternPdfPreview>
         </div>
         <div v-show="evidenceTab === 'preview'" class="bill-detail-evidence__body">
-          <BillPreviewRecords ref="previewRecordsRef" :append-to="workspace" :issues="mailIssues" :bill="billNumber || 'DEMO-MBL-001'" @count="previewRecordCount = $event" />
+          <BillPreviewRecords ref="previewRecordsRef" :append-to="workspace" :issues="qualityIssues" :bill="billNumber || 'DEMO-MBL-001'" @count="previewRecordCount = $event" />
         </div>
         <div v-show="evidenceTab === 'mail'" class="bill-detail-mail">
           <div class="bill-detail-mail__history-bar">
@@ -631,7 +770,7 @@ const tools = [
               </template>
             </PatternMailHeader>
             <div v-if="expandedMail === submission.id" class="bill-customer-submission__body">
-              <BillCustomerFormPreview :fields="submission.fields" :container-snapshot="submission.containerSnapshot" :readonly="true" :submitted-at="submission.time" />
+              <BillCustomerFormPreview :fields="submission.fields" :container-snapshot="submission.containerSnapshot" :msk-cargo="mskCargoLabel" :readonly="true" :submitted-at="submission.time" />
               <p v-if="customerReferenceError" role="alert">{{ customerReferenceError }}</p>
             </div>
           </section>
@@ -656,7 +795,7 @@ const tools = [
             </ElDropdown></div></div>
           </div>
           <div ref="summary" class="bill-detail-summary" :class="{ 'bill-detail-summary--compact': compactTools }">
-            <div class="bill-detail-summary__items"><LuckyTag variant="outline" :class="{ 'pattern-bill-kind--single': (props.record?.billKind ?? '单票') === '单票' }" :status="props.record?.billKind === '主单' || props.record?.billKind === '子单' ? 'warning' : props.record?.billKind === '合票' ? 'success' : 'progress'">{{ props.record?.billKind ?? '单票' }}</LuckyTag><span>{{ props.billNumber ?? 'DEMO-MBL-001' }}</span><LuckyButton text class="bill-detail-icon-action" aria-label="复制提单号" @click="copyBillNumber"><Copy :size="14" /></LuckyButton><span class="bill-detail-summary__muted">客户：<b>{{ props.record?.customer ?? '样例客户' }}</b></span><span class="bill-detail-summary__muted">船公司：<LuckySelect v-model="submissionChannel" :class="{ 'is-modified': savedValues && submissionChannel !== savedValues.submissionChannel }" class="bill-detail-channel-select" aria-label="补料提交渠道" @change="changeSubmissionChannel" filterable clearable><ElOption v-for="channel in submissionChannels" :key="channel.value" :value="channel.value" :label="channel.label" /></LuckySelect></span><span class="bill-detail-summary__muted">账号：<LuckySelect v-model="submissionAccount" :class="{ 'is-modified': savedValues && submissionAccount !== savedValues.submissionAccount }" class="bill-detail-account-select" aria-label="补料提交账号" filterable clearable><ElOption v-for="account in submissionAccounts" :key="account" :value="account" :label="account" /></LuckySelect></span></div>
+            <div class="bill-detail-summary__items"><LuckyTag variant="outline" :class="{ 'pattern-bill-kind--single': (props.record?.billKind ?? '单票') === '单票' }" :status="props.record?.billKind === '主单' || props.record?.billKind === '子单' ? 'warning' : props.record?.billKind === '合票' ? 'success' : 'progress'">{{ props.record?.billKind ?? '单票' }}</LuckyTag><span>{{ props.billNumber ?? 'DEMO-MBL-001' }}</span><LuckyButton text class="bill-detail-icon-action" aria-label="复制提单号" @click="copyBillNumber"><Copy :size="14" /></LuckyButton><span class="bill-detail-summary__muted">客户：<b>{{ props.record?.customer ?? '样例客户' }}</b></span><span class="bill-detail-summary__muted">船公司：<b v-if="isMsk">MSK</b><LuckySelect v-else v-model="submissionChannel" :class="{ 'is-modified': savedValues && submissionChannel !== savedValues.submissionChannel }" class="bill-detail-channel-select" aria-label="补料提交渠道" @change="changeSubmissionChannel" filterable clearable><ElOption v-for="channel in submissionChannels" :key="channel.value" :value="channel.value" :label="channel.label" /></LuckySelect></span><span class="bill-detail-summary__muted">账号：<LuckySelect v-model="submissionAccount" :class="{ 'is-modified': savedValues && submissionAccount !== savedValues.submissionAccount }" class="bill-detail-account-select" aria-label="补料提交账号" filterable clearable><ElOption v-for="account in submissionAccounts" :key="account" :value="account" :label="account" /></LuckySelect></span></div>
             <div class="bill-detail-summary__tools"><LuckyButton v-for="tool in tools" :key="tool.label" type="primary" text :aria-label="tool.label" :title="tool.label" @click="runTool(tool.label)"><component :is="tool.icon" :size="14" /><span class="bill-detail-tool__label">{{ tool.label }}</span></LuckyButton><BillSourceHelp /></div>
           </div>
           <div class="bill-detail-collaboration"><LuckyTag class="bill-detail-handler">处理人：{{ props.record?.handler ?? 'Demo' }}</LuckyTag>
@@ -671,7 +810,7 @@ const tools = [
         <div ref="detailFormBody" class="bill-detail-form__body" @scroll.passive="updateBackToTop">
           <LuckyForm require-asterisk-position="right" class="bill-detail-fields" label-position="left" label-width="var(--bill-detail-label-width, 128px)">
           <div class="bill-detail-group bill-detail-basics">
-            <h3>提单基础信息</h3>
+            <h3>提单基础信息<LuckyTag v-if="form.template" status="success">标准模板导入成功</LuckyTag><LuckyTag v-if="form.template" status="neutral">{{ form.template }}</LuckyTag></h3>
             <div class="bill-detail-basics-row">
             <div class="bill-detail-basics-left">
             <LuckyFormItem class="bill-detail-contract"><template #label><BillFieldSource v-model:value="contractNumber" label="合约号" :sources="[]" default-kind="system" /></template><span>{{ contractNumber }}</span></LuckyFormItem>
@@ -682,16 +821,45 @@ const tools = [
             </div>
             <LuckyFormItem v-if="fields.单据类型.value === '合单'" label-position="top" required :error="mergedBillError" class="bill-detail-merged-bills">
               <template #label><BillFieldSource v-model:value="mergedBillNumbers" label="合单单号" :sources="[]" default-kind="manual" /></template>
-              <LuckyInput v-model="mergedBillNumbers" :class="{ 'is-modified': savedValues && mergedBillNumbers !== savedValues.mergedBillNumbers }" type="textarea" :rows="3" maxlength="2000" show-word-limit placeholder="请输入合单单号，一行一个" aria-label="合单单号" @blur="mergedBillTouched = true" />
+              <LuckyInput v-model="mergedBillNumbers" :class="{ 'is-modified': savedValues && mergedBillNumbers !== savedValues.mergedBillNumbers }" type="textarea" :rows="3" :maxlength="form.mergedBill.maxLength" :show-word-limit="!!form.mergedBill.maxLength" placeholder="请输入合单单号，一行一个" aria-label="合单单号" @blur="mergedBillTouched = true" />
+              <small v-if="form.mergedBill.maxEntries">{{ entryLines(mergedBillNumbers) }}/{{ form.mergedBill.maxEntries }}</small>
             </LuckyFormItem>
             </div>
           </div>
           <div class="bill-detail-group">
             <h3>相关方</h3>
             <div class="bill-detail-party-grid">
-              <BillPartyPreview v-model:value="fields.发货人.value" v-model:extensions="partyExtensions.发货人" :saved-value="savedValues?.values.发货人" :saved-extensions="savedValues?.partyExtensions.发货人" label="发货人" split-overflow :sources="fields.发货人.sources" @edit-text="openTextEditor" />
-              <BillPartyPreview v-model:value="fields.收货人.value" v-model:extensions="partyExtensions.收货人" :saved-value="savedValues?.values.收货人" :saved-extensions="savedValues?.partyExtensions.收货人" label="收货人" split-overflow :sources="fields.收货人.sources" @edit-text="openTextEditor" />
-              <BillPartyPreview v-model:value="notify" v-model:extensions="partyExtensions.通知方" :saved-value="savedNotify" :saved-extensions="savedValues?.partyExtensions.通知方" label="通知方" split-overflow :sources="fields.收货人.sources" :synced="notifySynced" @edit-text="openTextEditor"><template #sync><LuckyCheckbox v-model="notifySynced" :class="{ 'is-modified': savedValues && notifySynced !== savedValues.notifySynced }">同收货人</LuckyCheckbox></template></BillPartyPreview>
+              <template v-if="form.party.companyLookup">
+                <BillPartyPreview v-for="role in mskRoles" :key="role" :max-lines="form.party.maxLines" :lock-synced-details="form.party.lockSyncedDetails" hide-extensions split-overflow :label="role"
+                  :value="role === '通知方' ? notify : fields[role].value" :synced="role === '通知方' && notifySynced"
+                  :saved-value="role === '通知方' ? savedNotify : savedValues?.values[role]"
+                  :sources="role === '通知方' ? notifySources : fields[role].sources"
+                  @update:value="value => { if (role === '通知方') notify = value; else fields[role].value = value }" @edit-text="openTextEditor">
+                  <template v-if="role !== '发货人'" #actions>
+                    <div class="bill-detail-msk-party-options">
+                      <LuckyCheckbox v-if="role === '收货人'" :model-value="msk.toOrder" @update:model-value="updateToOrder($event === true)">TO ORDER</LuckyCheckbox>
+                      <template v-if="role === '通知方'">
+                        <LuckyCheckbox :disabled="msk.toOrder" :model-value="notifySynced" @update:model-value="(checked: boolean | string | number) => { if (!checked) notifyValue = notify; notifySynced = checked === true }">同收货人详情</LuckyCheckbox>
+                        <LuckyCheckbox v-model="msk.notifyCodeSynced" :disabled="msk.toOrder || !msk.companies.收货人">同收货人 Code</LuckyCheckbox>
+                      </template>
+                    </div>
+                  </template>
+                  <template #company>
+                    <LuckyFormItem class="bill-detail-msk-company" :class="{ 'is-modified': mskCompanyChanged(role) }" :required="role !== '收货人' || !msk.toOrder" label-position="top" label-width="0" label="公司名称" :error="companyError(role)">
+                      <template #label><BillFieldSource :value="role === '通知方' ? mskNotifyCode : msk.companies[role]" :label="role + '公司名称'" display-label="公司名称" :sources="role === '收货人' && msk.toOrder ? [] : companySources(role === '通知方' ? mskNotifyCode : msk.companies[role], role === '通知方' && msk.notifyCodeSynced ? '收货人' : role)" :reference-disabled="true" :reference-hint="role === '通知方' && msk.notifyCodeSynced ? '取值随收货人 Code 同步。' : '通过公司查询选择公司。'" :default-kind="msk.toOrder && role === '收货人' ? 'system' : 'manual'" /></template>
+                      <LuckyInput v-if="role === '通知方' && msk.notifyCodeSynced" :model-value="mskNotifyCode" class="bill-detail-msk-readonly" readonly disabled aria-label="通知方公司名称" />
+                      <LuckyInput v-else-if="role === '收货人' && msk.toOrder" model-value="TO ORDER" class="bill-detail-msk-readonly" readonly disabled aria-label="收货人公司名称" />
+                      <LuckyButton v-else class="bill-detail-msk-lookup" :class="{ 'is-empty': !msk.companies[role] }" :aria-label="'查询' + role + '公司'" @click="lookupRole = role">
+                        <span>{{ mskCompanies.find(company => company.code === msk.companies[role])?.name ?? '查询公司名称或 MSK Code' }}</span><ChevronDown :size="14" />
+                      </LuckyButton>
+                    </LuckyFormItem>
+                    <p v-if="role === '通知方' ? mskNotifyCode : msk.companies[role] && !(role === '收货人' && msk.toOrder)" class="bill-detail-msk-code">MSK Code：{{ role === '通知方' ? mskNotifyCode : msk.companies[role] }}</p>
+                  </template>
+                </BillPartyPreview>
+              </template>
+              <BillPartyPreview v-if="!form.party.companyLookup" :max-lines="form.party.maxLines" v-model:value="fields.发货人.value" v-model:extensions="partyExtensions.发货人" :saved-value="savedValues?.values.发货人" :saved-extensions="savedValues?.partyExtensions.发货人" label="发货人" split-overflow :sources="fields.发货人.sources" @edit-text="openTextEditor" />
+              <BillPartyPreview v-if="!form.party.companyLookup" :max-lines="form.party.maxLines" v-model:value="fields.收货人.value" v-model:extensions="partyExtensions.收货人" :saved-value="savedValues?.values.收货人" :saved-extensions="savedValues?.partyExtensions.收货人" label="收货人" split-overflow :sources="fields.收货人.sources" @edit-text="openTextEditor" />
+              <BillPartyPreview v-if="!form.party.companyLookup" :max-lines="form.party.maxLines" v-model:value="notify" v-model:extensions="partyExtensions.通知方" :saved-value="savedNotify" :saved-extensions="savedValues?.partyExtensions.通知方" label="通知方" split-overflow :sources="notifySources" :synced="notifySynced" @edit-text="openTextEditor"><template #sync><LuckyCheckbox v-model="notifySynced" :class="{ 'is-modified': savedValues && notifySynced !== savedValues.notifySynced }">同收货人</LuckyCheckbox></template></BillPartyPreview>
               <LuckyFormItem class="bill-detail-long-link-field" :class="{ 'is-modified': longLinkModified }" :label-width="0" :error="longLinkError">
                 <div class="bill-detail-long-link">
                   <label>
@@ -715,39 +883,68 @@ const tools = [
                 <LuckyFormItem v-for="field in portFields" :key="field" :class="{ 'is-modified': fieldChanged(field) }" :label="field" required :error="fields[field].value ? '' : `${field}不能为空`"><template #label><BillFieldSource v-model:value="fields[field].value" :label="field" :sources="fields[field].sources" /></template><LuckySelect :append-to="workspace" v-model="fields[field].value" placeholder="请选择" filterable allow-create :aria-label="field" clearable><ElOption v-for="value in [...new Set([fields[field].value, ...fields[field].sources.map(source => source.cleaned)])].filter(Boolean)" :key="value" :label="value" :value="value" /></LuckySelect></LuckyFormItem>
               </div>
               <div class="bill-detail-file-column">
-                <LuckyFormItem label="出单方式" :class="{ 'is-modified': fieldChanged('出单方式') }" required><template #label><BillFieldSource v-model:value="fields.出单方式.value" label="出单方式" :sources="fields.出单方式.sources" /></template><div class="bill-detail-field-control"><LuckySelect :append-to="workspace" v-model="fields.出单方式.value" aria-label="出单方式" filterable clearable><ElOption v-for="record in fields.出单方式.sources" :key="record.id" :label="record.cleaned" :value="record.cleaned" /></LuckySelect><LuckyTooltip v-if="issueSource?.lowConfidence" placement="top-start" :show-after="200" :append-to="workspace" :content="issueSource.lowConfidenceReason || '识别服务未返回具体原因，请核对原始资料。'"><LuckyButton text class="bill-detail-confidence" aria-label="出单方式识别置信度低"><span /></LuckyButton></LuckyTooltip></div></LuckyFormItem>
-                <LuckyFormItem label="提单展示信息"><template #label><BillFieldSource v-model:value="fields.提单展示信息.value" label="提单展示信息" :sources="fields.提单展示信息.sources" /></template><div class="bill-detail-display-options"><LuckyCheckbox v-for="option in ['单箱重量', '目的港代理']" :key="option" :model-value="displayOptions.includes(option)" :class="{ 'is-modified': savedValues && displayOptions.includes(option) !== savedValues.values.提单展示信息?.split('、').includes(option) }" @update:model-value="(checked: boolean | string | number) => toggleDisplayOption(option, checked)">{{ option }}</LuckyCheckbox></div></LuckyFormItem>
-                <LuckyFormItem v-for="field in (['提单备注-BL显示', '提单备注-BL不显示'] as const)" :key="field" :class="{ 'is-modified': fieldChanged(field) }" :label="field" label-position="top"><template #label><BillFieldSource v-model:value="fields[field].value" :label="field" :sources="fields[field].sources" /></template><LuckyInput v-model="fields[field].value" type="textarea" :rows="3" placeholder="请输入" :aria-label="field" resize="none" title="双击打开文本编辑器" @dblclick="editLongField(field)" /></LuckyFormItem>
+                <LuckyFormItem label="出单方式" :class="{ 'is-modified': fieldChanged('出单方式') }" required><template #label><BillFieldSource v-model:value="fields.出单方式.value" label="出单方式" :sources="fields.出单方式.sources" :reference-disabled="form.file.issueModeReadonly" reference-hint="出单方式由标准模板提供，当前为只读。" /></template><div class="bill-detail-field-control"><LuckySelect :append-to="workspace" v-model="fields.出单方式.value" :disabled="form.file.issueModeReadonly" :class="{ 'bill-detail-msk-issue-mode': form.file.issueModeReadonly }" aria-label="出单方式" filterable clearable><ElOption v-for="record in fields.出单方式.sources" :key="record.id" :label="record.cleaned" :value="record.cleaned" /></LuckySelect><LuckyTooltip v-if="issueSource?.lowConfidence" placement="top-start" :show-after="200" :append-to="workspace" :content="issueSource.lowConfidenceReason || '识别服务未返回具体原因，请核对原始资料。'"><LuckyButton text class="bill-detail-confidence" aria-label="出单方式识别置信度低"><span /></LuckyButton></LuckyTooltip></div></LuckyFormItem>
+                <template v-if="form.file.displayOptions">
+                  <LuckyFormItem label="提单展示信息"><template #label><BillFieldSource :value="msk.freeTime.join('、')" label="提单展示信息" :sources="[]" default-kind="system" /></template><ElCheckboxGroup v-model="msk.freeTime" class="bill-detail-display-options"><LuckyCheckbox v-for="option in ['免用箱', '目的港代理', '转运条款', '转货船舶']" :key="option" :value="option" :class="{ 'is-modified': savedValues?.msk && msk.freeTime.includes(option) !== savedValues.msk.freeTime.includes(option) }">{{ option }}</LuckyCheckbox></ElCheckboxGroup></LuckyFormItem>
+                  <template v-if="msk.freeTime.includes('免用箱')">
+                    <LuckyFormItem :class="{ 'is-modified': mskFieldChanged('freeTimeType') }" label="免用箱类型"><template #label><BillFieldSource :value="msk.freeTimeType" label="免用箱类型" :sources="[]" default-kind="system" /></template><LuckySelect :append-to="workspace" clearable v-model="msk.freeTimeType" aria-label="免用箱类型"><ElOption v-for="option in ['免箱 7 天 / 免堆 14 天', '免箱 14 天 / 免堆 14 天']" :key="option" :value="option" /></LuckySelect></LuckyFormItem>
+                    <LuckyFormItem :class="{ 'is-modified': mskFieldChanged('demurrage') }" :error="nonnegativeIntegerError(msk.demurrage)" label="免堆期天数"><template #label><BillFieldSource :value="String(msk.demurrage)" label="免堆期天数" :sources="[]" default-kind="system" /></template><LuckyInput v-model.number="msk.demurrage" type="number" min="0" aria-label="免堆期天数" /></LuckyFormItem>
+                    <LuckyFormItem :class="{ 'is-modified': mskFieldChanged('detention') }" :error="nonnegativeIntegerError(msk.detention)" label="免箱期天数"><template #label><BillFieldSource :value="String(msk.detention)" label="免箱期天数" :sources="[]" default-kind="system" /></template><LuckyInput v-model.number="msk.detention" type="number" min="0" aria-label="免箱期天数" /></LuckyFormItem>
+                  </template>
+                  <LuckyFormItem :class="{ 'is-modified': mskFieldChanged('transitTerms') }" v-if="msk.freeTime.includes('转运条款')" label="转运条款" required :error="mskTransitError"><template #label><BillFieldSource :value="msk.transitTerms" label="转运条款" :sources="[]" default-kind="manual" /></template><LuckyInput v-model="msk.transitTerms" aria-label="转运条款" /></LuckyFormItem>
+                  <LuckyFormItem :class="{ 'is-modified': mskFieldChanged('cuit') }" label="CUIT"><template #label><BillFieldSource :value="msk.cuit" label="CUIT" :sources="[]" default-kind="manual" /></template><LuckyInput v-model="msk.cuit" aria-label="CUIT" /></LuckyFormItem>
+                </template>
+                <LuckyFormItem v-else label="提单展示信息"><template #label><BillFieldSource v-model:value="fields.提单展示信息.value" label="提单展示信息" :sources="fields.提单展示信息.sources" /></template><div class="bill-detail-display-options"><LuckyCheckbox v-for="option in ['单箱重量', '目的港代理']" :key="option" :model-value="displayOptions.includes(option)" :class="{ 'is-modified': savedValues && displayOptions.includes(option) !== savedValues.values.提单展示信息?.split('、').includes(option) }" @update:model-value="(checked: boolean | string | number) => toggleDisplayOption(option, checked)">{{ option }}</LuckyCheckbox></div></LuckyFormItem>
+                <LuckyFormItem v-for="field in form.file.remarks" :key="field" :class="{ 'is-modified': fieldChanged(field) }" :label="field" label-position="top"><template #label><BillFieldSource v-model:value="fields[field].value" :label="field" :sources="fields[field].sources" /></template><LuckyInput v-model="fields[field].value" type="textarea" :rows="3" placeholder="请输入" :aria-label="field" resize="none" title="双击打开文本编辑器" @dblclick="editLongField(field)" /></LuckyFormItem>
               </div>
+            </div>
+          </div>
+          <div v-if="form.receiver" class="bill-detail-group">
+            <h3>提单接收方</h3>
+            <div class="bill-detail-party-grid">
+              <LuckyFormItem label="公司 Code"><template #label><BillFieldSource :value="mskCompanies[2]!.code" label="公司 Code" :sources="[]" default-kind="system" /></template><LuckyInput :model-value="mskCompanies[2]!.code" class="bill-detail-msk-readonly" readonly disabled aria-label="提单接收方公司 Code" /></LuckyFormItem>
+              <LuckyFormItem label="公司名称"><template #label><BillFieldSource :value="mskCompanies[2]!.name" label="公司名称" :sources="[]" default-kind="system" /></template><LuckyInput :model-value="mskCompanies[2]!.name" class="bill-detail-msk-readonly" readonly disabled aria-label="提单接收方公司名称" /></LuckyFormItem>
             </div>
           </div>
           <div class="bill-detail-group">
             <h3>付款信息</h3>
             <div class="bill-detail-payment-grid">
-              <LuckyFormItem label="付款方式" :class="{ 'is-modified': fieldChanged('付款方式') }" required><template #label><BillFieldSource v-model:value="fields.付款方式.value" label="付款方式" :sources="fields.付款方式.sources" /></template><LuckyRadioGroup v-model="fields.付款方式.value" aria-label="付款方式"><LuckyRadio value="预付">预付</LuckyRadio><LuckyRadio value="到付">到付</LuckyRadio></LuckyRadioGroup></LuckyFormItem>
+              <LuckyFormItem v-if="form.payment === 'terms'" label="付款方式" :class="{ 'is-modified': fieldChanged('付款方式') }" required><template #label><BillFieldSource v-model:value="fields.付款方式.value" label="付款方式" :sources="fields.付款方式.sources" /></template><LuckyRadioGroup v-model="fields.付款方式.value" aria-label="付款方式"><LuckyRadio value="预付">预付</LuckyRadio><LuckyRadio value="到付">到付</LuckyRadio></LuckyRadioGroup></LuckyFormItem>
               <LuckyFormItem label="显示费用" :class="{ 'is-modified': fieldChanged('显示费用') }" required :error="fields.显示费用.value ? '' : '显示费用不能为空'"><template #label><BillFieldSource v-model:value="fields.显示费用.value" label="显示费用" :sources="fields.显示费用.sources" /></template><LuckyRadioGroup v-model="fields.显示费用.value" aria-label="显示费用"><LuckyRadio value="是">是</LuckyRadio><LuckyRadio value="否">否</LuckyRadio></LuckyRadioGroup></LuckyFormItem>
             </div>
+            <BillMskPayment v-if="form.payment === 'fee-groups'" :groups="msk.charges" :saved-groups="savedValues?.msk?.charges" :payers="mskCompanies" :append-to="workspace" />
           </div>
           <div class="bill-detail-group">
-            <h3>土耳其报关信息</h3>
+            <h3>{{ form.customs.title }}</h3>
             <div class="bill-detail-turkey-fields">
+              <div class="bill-detail-file-column">
               <LuckyFormItem label="货物申报类型" :class="{ 'is-modified': fieldChanged('货物申报类型') }" required :error="fields.货物申报类型.value ? '' : '货物申报类型不能为空'"><template #label><BillFieldSource v-model:value="fields.货物申报类型.value" label="货物申报类型" :sources="fields.货物申报类型.sources" /></template><LuckyRadioGroup v-model="fields.货物申报类型.value" aria-label="货物申报类型"><LuckyRadio value="直单">直单</LuckyRadio><LuckyRadio value="货代单">货代单</LuckyRadio></LuckyRadioGroup></LuckyFormItem>
-              <LuckyFormItem label="税号类型" :class="{ 'is-modified': fieldChanged('税号类型') }" required :error="fields.税号类型.value ? '' : '税号类型不能为空'"><template #label><BillFieldSource v-model:value="fields.税号类型.value" label="税号类型" :sources="fields.税号类型.sources" /></template><LuckySelect :append-to="workspace" v-model="fields.税号类型.value" placeholder="请选择" filterable allow-create aria-label="税号类型" clearable><ElOption v-for="value in ['VAT', 'EORI']" :key="value" :label="value" :value="value" /></LuckySelect></LuckyFormItem>
+                <LuckyFormItem v-if="form.customs.europeanDeclaration" :class="{ 'is-modified': mskFieldChanged('declarationMode') }" label="货物申报模式" required :error="mskDeclarationError"><template #label><BillFieldSource :value="msk.declarationMode" label="货物申报模式" :sources="[]" default-kind="manual" /></template><LuckySelect :append-to="workspace" clearable v-model="msk.declarationMode" aria-label="货物申报模式"><ElOption value="承运人申报" /><ElOption value="自行申报" /></LuckySelect></LuckyFormItem>
+              </div>
+              <div class="bill-detail-file-column">
+                <LuckyFormItem v-if="form.customs.europeanDeclaration" :class="{ 'is-modified': mskFieldChanged('eori') }" label="EORI" required :error="mskEoriError"><template #label><BillFieldSource :value="msk.eori" label="EORI" :sources="[]" default-kind="manual" /></template><LuckyInput v-model="msk.eori" aria-label="EORI" /></LuckyFormItem>
+              <LuckyFormItem v-if="form.customs.taxType" label="税号类型" :class="{ 'is-modified': fieldChanged('税号类型') }" required :error="fields.税号类型.value ? '' : '税号类型不能为空'"><template #label><BillFieldSource v-model:value="fields.税号类型.value" label="税号类型" :sources="fields.税号类型.sources" /></template><LuckySelect :append-to="workspace" v-model="fields.税号类型.value" placeholder="请选择" filterable allow-create aria-label="税号类型" clearable><ElOption v-for="value in ['VAT', 'EORI']" :key="value" :label="value" :value="value" /></LuckySelect></LuckyFormItem>
+              </div>
             </div>
           </div>
           <div class="bill-detail-group">
             <h3>通知信息</h3>
-            <BillTextPreview v-model:value="fields.回执接收邮箱.value" :class="{ 'is-modified': fieldChanged('回执接收邮箱') }" label="回执接收邮箱" :sources="fields.回执接收邮箱.sources" :limit="500" />
+            <BillTextPreview v-model:value="fields.回执接收邮箱.value" :class="{ 'is-modified': fieldChanged('回执接收邮箱') }" label="回执接收邮箱" :sources="fields.回执接收邮箱.sources"  :limit="form.receiptEmail.maxLength" :max-entries="form.receiptEmail.maxEntries" />
           </div>
           <div class="bill-detail-group">
             <h3>货物信息</h3>
+            <div v-if="form.cargo.classification" class="bill-detail-party-grid">
+              <LuckyFormItem :class="{ 'is-modified': mskFieldChanged('packaging') }" label="包装种类" required :error="requiredError(msk.packaging, '包装种类')"><template #label><BillFieldSource :value="msk.packaging" label="包装种类" :sources="[]" default-kind="manual" /></template><LuckySelect :append-to="workspace" clearable v-model="msk.packaging" aria-label="包装种类" filterable><ElOption value="DRUMS" /><ElOption value="CARTONS" /><ElOption value="PALLETS" /></LuckySelect></LuckyFormItem>
+              <LuckyFormItem :class="{ 'is-modified': mskFieldChanged('ncmCode') }" label="NCM 代码"><template #label><BillFieldSource :value="msk.ncmCode" label="NCM 代码" :sources="[]" default-kind="manual" /></template><LuckyInput v-model="msk.ncmCode" aria-label="NCM 代码" /></LuckyFormItem>
+              <LuckyFormItem :class="{ 'is-modified': mskFieldChanged('hsCode') }" label="HS CODE" required :error="requiredError(msk.hsCode, 'HS CODE')"><template #label><BillFieldSource :value="msk.hsCode" label="HS CODE" :sources="[]" default-kind="manual" /></template><LuckyInput v-model="msk.hsCode" aria-label="货物 HS CODE" /></LuckyFormItem>
+            </div>
             <div class="bill-detail-party-grid">
-              <BillTextPreview v-model:value="fields.货描.value" :class="{ 'is-modified': fieldChanged('货描') }" label="货描" :sources="fields.货描.sources" :limit="4000" required assisted-edit @edit-text="openTextEditor" />
-              <BillTextPreview v-model:value="fields.唛头.value" :class="{ 'is-modified': fieldChanged('唛头') }" label="唛头" :sources="fields.唛头.sources" :limit="4000" required assisted-edit @edit-text="openTextEditor" />
+              <BillTextPreview v-model:value="fields.货描.value" :class="{ 'is-modified': fieldChanged('货描') }" label="货描" :sources="fields.货描.sources" :limit="form.cargo.description.maxLength" :max-lines="form.cargo.description.maxLines" required assisted-edit @edit-text="openTextEditor" />
+              <BillTextPreview v-model:value="fields.唛头.value" :class="{ 'is-modified': fieldChanged('唛头') }" label="唛头" :sources="fields.唛头.sources" :limit="form.cargo.marks.maxLength" :max-lines="form.cargo.marks.maxLines" required assisted-edit @edit-text="openTextEditor" />
             </div>
           </div>
           </LuckyForm>
-          <BillContainerPreview ref="containerPreview" :saved-snapshot="savedValues?.containers" @edit-text="openTextEditor" />
+          <BillContainerPreview ref="containerPreview" :initial-snapshot="mskContainerSnapshot" :msk-cargo="mskCargoLabel" :saved-snapshot="savedValues?.containers" @edit-text="openTextEditor" />
         </div>
           <div class="bill-detail-form__floating-actions">
             <LuckyPopover v-model:visible="portRulesOpen" trigger="click" placement="left-end" :width="520" :append-to="workspace" popper-class="bill-port-guide-popper" :show-arrow="false" :popper-options="{ strategy: 'fixed' }">
@@ -774,6 +971,8 @@ const tools = [
       </div>
     </div>
     <BillTextEditor v-if="textEdit" :edit="textEdit" :append-to="workspace" @close="textEdit = undefined" @apply="applyTextEdit" />
+    <BillMskCompanyLookup v-if="lookupRole" :companies="mskCompanies" :favorites="favoriteCompanies" :append-to="workspace"
+      @close="lookupRole = undefined" @select="adoptCompany" @favorite="toggleCompanyFavorite" />
     <LuckyDialog v-model="mailOverwriteOpen" title="确认覆盖已有内容" width="480px" :append-to="workspace">
       <p>以下字段已有不同内容：{{ pendingMailFields.filter(item => currentCustomerValue(item.label) && currentCustomerValue(item.label) !== item.value).map(item => item.label).join('、') }}。确定采用将覆盖这些字段。</p>
       <template #footer><LuckyButton @click="mailOverwriteOpen = false">取消</LuckyButton><LuckyButton type="primary" @click="adoptMailFields(pendingMailFields, true)">确定采用</LuckyButton></template>
@@ -784,14 +983,18 @@ const tools = [
     </LuckyDialog>
     <PatternRecordEditor v-model="editorOpen" v-model:text="editorText" v-model:tags="editorTags" :mode="editorMode" :title="editorTitle" :reference="props.billNumber ?? 'DEMO-MBL-001'" :options="props.tagOptions" :append-to="workspace" @save="saveEditor" />
     <LuckyDialog v-model="customerPreviewOpen" title="客户填写表单预览" width="min(1000px, calc(100vw - 64px))" top="5vh" class="bill-customer-dialog" :append-to="workspace" @keydown.esc.stop.prevent="customerPreviewOpen = false">
-      <BillCustomerFormPreview v-if="customerPreviewOpen" :key="customerPreviewKey" :fields="customerPreviewFields" :container-snapshot="customerContainerSnapshot" />
+      <BillCustomerFormPreview v-if="customerPreviewOpen" :key="customerPreviewKey" :fields="customerPreviewFields" :container-snapshot="customerContainerSnapshot" :msk-cargo="mskCargoLabel" />
       <template #footer><LuckyButton @click="customerPreviewOpen = false">关闭预览</LuckyButton><LuckyButton type="primary" @click="copyCustomerInvitation">复制填写邀请</LuckyButton></template>
     </LuckyDialog>
 
     <LuckyDialog v-model="toolOpen" :title="activeTool" width="520px" :append-to="workspace" @keydown.esc.stop.prevent="toolOpen = false">
-      <template v-if="activeTool === 'AI 质检'"><p>本地必填检查（未接入 AI 服务）</p><ul><li v-for="issue in qualityIssues" :key="issue">{{ issue }}</li></ul><p v-if="!qualityIssues.length">已检查的必填字段均已填写。</p></template>
+      <template v-if="activeTool === 'AI 质检'"><p>本地表单校验（未接入 AI 服务）</p><ul><li v-for="issue in qualityIssues" :key="issue">{{ issue }}</li></ul><p v-if="!qualityIssues.length">已检查的字段未发现错误。</p></template>
       <p v-else>{{ toolMessage }}</p>
     </LuckyDialog>
+  </div>
+  <div v-else class="pattern-frame__content">
+    <p>当前暂未配置 {{ carrierName }} 校对表单。</p>
+    <LuckyButton @click="emit('return-list')">返回列表</LuckyButton>
   </div>
 </template>
 
@@ -901,6 +1104,15 @@ const tools = [
 .bill-detail-type :deep(.el-radio) { margin-right: var(--lucky-space-16); }
 
 .bill-detail-required { color: var(--lucky-color-status-danger-text); }
+.bill-detail-msk-party-options { display: flex; flex-wrap: wrap; gap: 0 var(--lucky-space-16); }
+.bill-detail-msk-party-options :deep(.el-checkbox) { margin-right: 0; }
+.bill-detail-msk-company .bill-detail-msk-lookup { justify-content: space-between; width: 100%; }
+.bill-detail-msk-lookup :deep(> span) { display: flex; justify-content: space-between; width: 100%; }
+.bill-detail-msk-lookup.is-empty { color: var(--lucky-color-neutral-placeholder); }
+.bill-detail-msk-company.is-error .bill-detail-msk-lookup { border-color: var(--lucky-color-palette-danger-primary); }
+.bill-detail-msk-issue-mode { --el-select-disabled-color: var(--lucky-color-neutral-regular); }
+.bill-detail-msk-readonly :deep(.el-input__inner:disabled) { color: var(--lucky-color-neutral-regular); -webkit-text-fill-color: var(--lucky-color-neutral-regular); }
+.bill-detail-msk-code { margin: 0 0 var(--lucky-space-8); color: var(--lucky-color-brand-primary); font-size: var(--lucky-font-size-t5); }
 .bill-detail-party-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lucky-space-8) var(--lucky-space-24); }
 .bill-detail-long-link-field { align-self: start; }
 .bill-detail-long-link__hint { padding-top: var(--lucky-space-4); color: var(--lucky-color-neutral-secondary); font-size: var(--lucky-font-size-t5); }

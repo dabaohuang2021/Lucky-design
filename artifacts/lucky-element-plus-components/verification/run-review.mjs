@@ -13,6 +13,7 @@ try {
     'bill-long-text-editor',
     'detail-field-source',
     'party-overflow',
+    'msk-template',
     'mail-extraction',
     'pattern-keyword-input',
     'requirement-review-layer',
