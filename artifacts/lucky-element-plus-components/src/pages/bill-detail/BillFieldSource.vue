@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { ArrowRightToLine, Clock, FileText, Globe, Mail, PencilLine, Scan, SlidersHorizontal, UserRoundCog } from '@lucide/vue'
+import { ArrowRightToLine, Clock, FileText, Globe, Link, Mail, PencilLine, Scan, SlidersHorizontal, UserRoundCog } from '@lucide/vue'
 import { LuckyButton, LuckyPopover, LuckyTable, LuckyTableColumn, LuckyTooltip } from '../../components'
 import type { BillFieldSource, BillSourceKind } from './bill-field-sources'
 
-const props = defineProps<{ label: string; displayLabel?: string; sources: BillFieldSource[]; referenceDisabled?: boolean; referenceHint?: string; defaultKind?: BillSourceKind }>()
+const props = defineProps<{ label: string; displayLabel?: string; sources: BillFieldSource[]; referenceDisabled?: boolean; referenceHint?: string; syncLabel?: string; defaultKind?: BillSourceKind }>()
 const value = defineModel<string>('value', { required: true })
 const sourceTypes = {
   file: { name: '文件识别', icon: Scan }, template: { name: '标准模板', icon: FileText },
@@ -61,8 +61,8 @@ function reference(record: BillFieldSource) {
   <span ref="trigger" class="bill-field-source" @keydown.esc.stop.prevent="close">
     <LuckyPopover v-model:visible="visible" :persistent="false" trigger="click" placement="bottom-start" width="min(760px, calc(100vw - 32px))" :append-to="appendTo" :popper-options="{ modifiers: [{ name: 'preventOverflow', options: { altAxis: true, padding: 16 } }] }" popper-class="bill-source-popover" @after-enter="content?.focus({ preventScroll: true })">
       <template #reference>
-        <LuckyButton text class="bill-field-source__trigger" :class="{ 'has-conflict': conflict }" :aria-label="`查看${label}来源`" :data-source="selectedKind" data-verified="false" :title="`来源：${sourceTypes[selectedKind].name}；未核对`" @click.stop.prevent>
-          <component :is="sourceTypes[selectedKind].icon" :size="14" />{{ displayLabel ?? label }}
+        <LuckyButton text class="bill-field-source__trigger" :class="{ 'has-conflict': conflict }" :aria-label="`查看${label}来源`" :data-source="syncLabel ? 'sync' : selectedKind" data-verified="false" :title="syncLabel ?? `来源：${sourceTypes[selectedKind].name}；未核对`" @click.stop.prevent>
+          <component :is="syncLabel ? Link : sourceTypes[selectedKind].icon" :size="14" />{{ displayLabel ?? label }}
         </LuckyButton>
       </template>
       <section ref="content" role="dialog" :aria-label="`${label}来源`" tabindex="-1" class="bill-source-content" @keydown.esc.stop.prevent="close">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { LuckyFormItem } from '../../components'
-import { allowedBillCharacter, billLongTextError, normalizeBillText, type BillTextRules } from './bill-text-edit'
+import { allowedBillCharacter, billLongTextError, billTextFieldError, normalizeBillText, type BillTextRules } from './bill-text-edit'
 
 const props = withDefaults(defineProps<{
   rules: BillTextRules
@@ -10,6 +10,9 @@ const props = withDefaults(defineProps<{
   title?: string
   updated?: boolean[]
   readonly?: boolean
+  allowAnyCharacter?: boolean
+  formLabel?: string
+  validationError?: string
 }>(), { rows: 9 })
 const value = defineModel<string>({ required: true })
 const emit = defineEmits<{ expand: [] }>()
@@ -20,14 +23,14 @@ const composing = ref(false)
 const text = computed(() => normalizeBillText(value.value))
 const characterCount = computed(() => [...text.value].length)
 const lines = computed(() => text.value.split('\n'))
-const fieldError = computed(() => billLongTextError(text.value, props.rules))
+const fieldError = computed(() => props.validationError ?? (props.allowAnyCharacter ? billTextFieldError : billLongTextError)(text.value, props.rules))
 defineExpose({ composing })
 
 function preview(value: string, start: number) {
   const segments: { tone: string; text: string }[] = []
   let index = start
   for (const character of value) {
-    const invalid = !allowedBillCharacter.test(character)
+    const invalid = !props.allowAnyCharacter && !allowedBillCharacter.test(character)
     const tone = invalid ? 'invalid' : props.updated?.[index] ? 'changed' : ''
     const last = segments.at(-1)
     if (last?.tone === tone) last.text += character
@@ -66,7 +69,7 @@ function finishComposition(event: CompositionEvent) {
 </script>
 
 <template>
-  <LuckyFormItem class="bill-long-text-field" :label-width="0" :error="fieldError">
+  <LuckyFormItem class="bill-long-text-field" :label="formLabel" :label-width="formLabel ? undefined : 0" :required="formLabel ? rules.required : undefined" :error="fieldError">
     <div class="el-textarea bill-long-text-editor" :style="{ '--bill-text-rows': rows }" :class="{ 'is-composing': composing }">
       <div ref="mirror" class="bill-long-text-mirror" aria-hidden="true">
         <div v-for="(line, index) in currentPreview" :key="index" class="bill-long-text-line">

@@ -1,12 +1,13 @@
 <script setup lang="ts">
+import BillRowOperationPopover from './BillRowOperationPopover.vue'
 import { computed, reactive, ref } from 'vue'
 import { AlertCircle, Info, ChevronDown, ChevronRight, CirclePlus, Copy, ListPlus, Trash2 } from '@lucide/vue'
-import { LuckyTooltip, LuckyPopover, LuckyCheckbox, LuckyRadio, LuckyRadioGroup, LuckyButton, LuckyTag, LuckyForm, LuckyInput, LuckySelect, LuckyTable, LuckyTableField, LuckyTableColumn } from '../../components'
+import { LuckyTooltip, LuckyRadio, LuckyRadioGroup, LuckyButton, LuckyTag, LuckyForm, LuckyInput, LuckySelect, LuckyTable, LuckyTableField, LuckyTableColumn } from '../../components'
 
-import { ElCheckboxGroup, ElInputNumber, ElOption } from 'element-plus'
+import { ElOption } from 'element-plus'
 import { billTextFieldError, type BillTextEdit } from './bill-text-edit'
 
-const props = defineProps<{ initialSnapshot?: string; mskCargo?: string; savedSnapshot?: string; customerPreview?: boolean; readonly?: boolean }>()
+const props = defineProps<{ initialSnapshot?: string; mskCargo?: { value: string; label: string }[]; savedSnapshot?: string; customerPreview?: boolean; readonly?: boolean }>()
 const emit = defineEmits<{ 'edit-text': [edit: BillTextEdit] }>()
 
 type ContainerRow = { id: number; number: string; seal: string; pieces: number; weight: number }
@@ -47,10 +48,15 @@ const snapshot = () => JSON.stringify(containers)
 function syncIds() { nextId = Math.max(nextId, ...containers.flatMap(box => [box.id + 1, ...box.cargo.map(cargo => cargo.id + 1)])) }
 const restore = (value: string) => { containers.splice(0, containers.length, ...normalize(value)); expandedKeys.value = containers.map(row => row.id); visitedKeys.clear(); expandedKeys.value.forEach(id => visitedKeys.add(id)); syncIds() }
 syncIds()
-const cargoError = (row: Cargo) => !row.hsCode.trim() || (!props.mskCargo && (!row.description.trim() || !row.package || !row.nature)) || !row.wood || !!numericError(row.pieces, '件数') || !!numericError(row.weight, '毛重') || !!numericError(row.volume, '体积')
+const cargoError = (row: Cargo) => (!row.hsCode.trim() || (props.mskCargo && !props.mskCargo.some(option => option.value === row.hsCode))) || (!props.mskCargo && (!row.description.trim() || !row.package || !row.nature)) || !row.wood || !!numericError(row.pieces, '件数') || !!numericError(row.weight, '毛重') || !!numericError(row.volume, '体积')
 const boxError = (row: Box) => !row.number.trim() || !row.seal.trim() || !row.boxType || row.cargo.some(cargoError) || (row.vgmWeight !== '' && !!numericError(row.vgmWeight, 'VGM 重量'))
 const hasErrors = computed(() => containers.some(boxError))
-defineExpose({ snapshot, restore, hasErrors })
+function clearCargoReference(value: string) {
+  const matching = containers.flatMap(box => box.cargo.filter(row => row.hsCode === value))
+  matching.forEach(row => { row.hsCode = '' })
+  return matching.length
+}
+defineExpose({ snapshot, restore, hasErrors, clearCargoReference })
 const hasExpanded = computed(() => expandedKeys.value.length > 0)
 const cargoRows = computed(() => containers.flatMap(box => box.cargo))
 const totalPieces = computed(() => cargoRows.value.reduce((sum, row) => sum + Number(row.pieces), 0))
@@ -60,8 +66,6 @@ const operation = ref<'batch' | 'reference'>()
 const operationAnchor = ref<HTMLElement>()
 const sourceBox = ref<Box>()
 const sourceCargo = ref<Cargo>()
-const amount = reactive({ add: 1, copy: 1 })
-const selectedFields = ref<string[]>([])
 const referenceScope = ref('current')
 const cargoFields = [{ key: 'pieces', label: '件数' }, { key: 'weight', label: '毛重' }, { key: 'volume', label: '体积' }, { key: 'hsCode', label: 'HS CODE' }, { key: 'description', label: '货物描述' }, { key: 'wood', label: '木质包装声明' }, { key: 'package', label: '包装单位' }, { key: 'nature', label: '货物性质' }]
 const boxFields = [{ key: 'boxType', label: '箱型' }, { key: 'seal', label: '铅封号' }, { key: 'vgmWeight', label: 'VGM 重量' }]
@@ -75,8 +79,8 @@ const targetRows = computed(() => sourceBox.value ? targets(sourceBox.value, sou
 function canReference(box: Box, cargo?: Cargo) { return cargo ? targets(box, cargo, 'current').length + targets(box, cargo, 'following').length > 0 : targets(box).length > 0 }
 function startOperation(kind: 'batch' | 'reference', box: Box, cargo?: Cargo, event?: MouseEvent) {
   operationAnchor.value = event?.currentTarget as HTMLElement
-  sourceBox.value = box; sourceCargo.value = cargo; amount.add = 1; amount.copy = 1
-  selectedFields.value = []; referenceScope.value = cargo && !targets(box, cargo, 'current').length ? 'following' : 'current'; operation.value = kind
+  sourceBox.value = box; sourceCargo.value = cargo
+  referenceScope.value = cargo && !targets(box, cargo, 'current').length ? 'following' : 'current'; operation.value = kind
 }
 function insertRows(box: Box, cargo?: Cargo, copy = false, count = 1) {
   if (!Number.isInteger(count) || count < 1) return
@@ -93,9 +97,9 @@ function insertRows(box: Box, cargo?: Cargo, copy = false, count = 1) {
   if (!cargo) { expandedKeys.value.push(...added.map(row => row.id)); added.forEach(row => visitedKeys.add(row.id)) }
   operation.value = undefined
 }
-function applyReference(overwrite: boolean) {
+function applyReference(overwrite: boolean, selectedFields: string[]) {
   const source = (sourceCargo.value ?? sourceBox.value) as unknown as Record<string, unknown>
-  targetRows.value.forEach(target => selectedFields.value.forEach(key => {
+  targetRows.value.forEach(target => selectedFields.forEach(key => {
     const row = target as unknown as Record<string, unknown>
     if (overwrite || row[key] === '' || row[key] == null) row[key] = source[key]
   }))
@@ -172,8 +176,8 @@ function rowErrors(row: Box) {
             <div v-if="box && visitedKeys.has(box.id)" class="bill-cargo-table-scroll">
               <LuckyTable :data="box.cargo" row-key="id" class="bill-cargo-table" variant="editable">
                 <LuckyTableColumn v-if="mskCargo" label="货物信息" min-width="220"><template #default="{ row }">
-                  <LuckyTableField :append-to="containerRoot" :error="row.hsCode ? '' : '请选择货物信息'">
-                    <LuckySelect v-model="row.hsCode" :disabled="readonly" :append-to="containerRoot" aria-label="关联货物" clearable filterable><ElOption value="msk-cargo-1" :label="mskCargo" /></LuckySelect>
+                  <LuckyTableField :append-to="containerRoot" :error="mskCargo.some(option => option.value === row.hsCode) ? '' : '请选择货物信息'">
+                    <LuckySelect v-model="row.hsCode" :disabled="readonly" :append-to="containerRoot" :class="{ 'is-modified': cargoChanged(row, 'hsCode') }" aria-label="关联货物" clearable filterable><ElOption v-for="option in mskCargo" :key="option.value" v-bind="option" /></LuckySelect>
                   </LuckyTableField>
                 </template></LuckyTableColumn>
                 <LuckyTableColumn v-else width="104"><template #header>HS CODE <i>*</i></template><template #default="{ row }"><LuckyTableField :append-to="containerRoot" :error="row.hsCode ? '' : 'HS CODE不能为空'"><LuckyInput :readonly="readonly" v-model="row.hsCode" :class="{ 'is-modified': cargoChanged(row, 'hsCode') }" placeholder="请输入" aria-label="HS CODE" /></LuckyTableField></template></LuckyTableColumn>
@@ -197,25 +201,17 @@ function rowErrors(row: Box) {
         <LuckyTableColumn v-if="!customerPreview" label="操作" width="140" align="center" fixed="right"><template #default="{ row }"><div class="bill-container-preview__row-actions"><LuckyButton text class="bill-container-row-action" title="快速添加空集装箱" aria-label="添加集装箱" @click="insertRows(row)"><CirclePlus :size="16" /></LuckyButton><LuckyButton text class="bill-container-row-action" title="批量新增或复制集装箱" aria-label="批量集装箱" @click="startOperation('batch', row, undefined, $event)"><ListPlus :size="16" /></LuckyButton><LuckyButton text class="bill-container-row-action" title="向下引用集装箱字段" aria-label="引用集装箱" :disabled="!canReference(row)" @click="startOperation('reference', row, undefined, $event)"><Copy :size="16" /></LuckyButton><LuckyButton text class="bill-container-row-action" title="删除集装箱" aria-label="删除集装箱" :disabled="containers.length === 1" @click="removeRow(row)"><Trash2 :size="16" /></LuckyButton></div></template></LuckyTableColumn>
       </LuckyTable>
     </LuckyForm>
-    <LuckyPopover :visible="!!operation" :virtual-ref="operationAnchor" virtual-triggering trigger="manual" placement="bottom-end" :width="operation === 'batch' ? 280 : 320" :append-to="containerRoot" popper-class="bill-container-operation" @update:visible="(value: boolean) => { if (!value) operation = undefined }" @keydown.esc.stop.prevent="operation = undefined">
-      <template v-if="operation === 'batch' && sourceBox">
-        <div v-for="kind in (['add', 'copy'] as const)" :key="kind" class="bill-batch-row" @click="insertRows(sourceBox, sourceCargo, kind === 'copy', amount[kind])">
-          <LuckyButton text @click.stop="insertRows(sourceBox, sourceCargo, kind === 'copy', amount[kind])">{{ kind === 'add' ? '新增' : '复制' }}</LuckyButton>
-          <ElInputNumber size="small" v-model="amount[kind]" :min="1" :step="1" :precision="0" :aria-label="kind === 'add' ? '新增数量' : '复制数量'" @click.stop @keydown.enter.stop.prevent="insertRows(sourceBox, sourceCargo, kind === 'copy', amount[kind])" />
-          <span class="bill-batch-unit">{{ sourceCargo ? '条货物明细' : '箱' }}</span>
-        </div>
-      </template>
-      <template v-else>
-        <p class="bill-reference-description">选择要引用的{{ sourceCargo ? '货物' : '箱' }}字段</p>
-        <ElCheckboxGroup v-model="selectedFields" class="bill-reference-fields"><LuckyCheckbox v-for="field in fieldOptions" :key="field.key" :value="field.key">{{ field.label }}</LuckyCheckbox></ElCheckboxGroup>
+    <BillRowOperationPopover :operation="operation" :anchor="operationAnchor" :append-to="containerRoot"
+      :unit="sourceCargo ? '条货物明细' : '箱'" :fields="fieldOptions" :target-count="targetRows.length"
+      :reference-label="sourceCargo ? '货物' : '箱'" :target-label="'应用到后续 ' + targetRows.length + ' 箱'" @close="operation = undefined"
+      @batch="(copy, count) => sourceBox && insertRows(sourceBox, sourceCargo, copy, count)" @reference="applyReference">
+      <template v-if="sourceCargo && sourceBox" #scope>
         <LuckyRadioGroup v-if="sourceCargo && sourceBox" v-model="referenceScope" class="bill-reference-scope">
           <LuckyRadio value="current" :disabled="!targets(sourceBox, sourceCargo, 'current').length">当前箱内下方货物 <span class="bill-reference-count">{{ targets(sourceBox, sourceCargo, 'current').length }} 条</span></LuckyRadio>
           <LuckyRadio value="following" :disabled="!targets(sourceBox, sourceCargo, 'following').length">后续箱对应货物（同序号） <span class="bill-reference-count">{{ targets(sourceBox, sourceCargo, 'following').length }} 条</span></LuckyRadio>
         </LuckyRadioGroup>
-        <p v-else class="bill-reference-description">应用到后续 {{ targetRows.length }} 箱</p>
       </template>
-      <div v-if="operation === 'reference'" class="bill-reference-actions"><LuckyButton :disabled="!selectedFields.length || !targetRows.length" @click="applyReference(true)">覆盖已有值</LuckyButton><LuckyButton type="primary" :disabled="!selectedFields.length || !targetRows.length" @click="applyReference(false)">仅填充空值</LuckyButton></div>
-    </LuckyPopover>
+    </BillRowOperationPopover>
   </section>
 </template>
 
@@ -228,23 +224,7 @@ function rowErrors(row: Box) {
   background: transparent;
 }
 .bill-container-preview { min-width: 0; }
-/* Menu density is local; border, radius and shadow still inherit Lucky. */
-:global(.bill-container-operation.el-popover) { padding: var(--lucky-space-8) !important; }
-.bill-batch-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--lucky-space-8); padding: var(--lucky-space-4) var(--lucky-space-8); cursor: pointer; border-radius: var(--lucky-radius-small); }
-.bill-batch-row + .bill-batch-row { margin-top: 0; }
-.bill-batch-row:hover { background: var(--lucky-color-neutral-border-extralight); }
-.bill-batch-row > .el-button { margin: 0; padding: 0; justify-content: flex-start; color: var(--lucky-color-neutral-primary); }
-.bill-batch-row :deep(.el-input-number) { width: 100%; min-width: 0; height: var(--lucky-control-height-compact); line-height: var(--lucky-control-height-compact); }
-.bill-batch-row :deep(.el-input-number .el-input), .bill-batch-row :deep(.el-input-number .el-input__wrapper) { height: var(--lucky-control-height-compact); min-height: var(--lucky-control-height-compact); }
-.bill-batch-row :deep(.el-input-number__decrease), .bill-batch-row :deep(.el-input-number__increase) { height: calc(var(--lucky-control-height-compact) - 2px); line-height: calc(var(--lucky-control-height-compact) - 2px); }
-.bill-batch-row :deep(.el-input-number__decrease), .bill-batch-row :deep(.el-input-number__increase) { color: var(--lucky-color-neutral-regular); background: var(--lucky-color-neutral-border-extralight); }
-.bill-batch-unit { color: var(--lucky-color-neutral-regular); white-space: nowrap; }
-.bill-reference-description { margin: 0 0 var(--lucky-space-4); color: var(--lucky-color-neutral-regular); font-size: var(--lucky-font-size-t5); line-height: var(--lucky-line-height-t5); }
-.bill-reference-actions { display: flex; justify-content: flex-end; gap: var(--lucky-space-16); margin-top: var(--lucky-space-8); padding-top: var(--lucky-space-8); border-top: 1px solid var(--lucky-color-neutral-border-lighter); }
-.bill-reference-actions :deep(.el-button + .el-button) { margin-left: 0; }
-.bill-reference-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--lucky-space-8); }
-.bill-reference-fields :deep(.el-checkbox) { margin: 0; min-width: 0; height: auto; min-height: 0; padding: var(--lucky-space-4) var(--lucky-space-8); line-height: var(--lucky-line-height-t4); border-radius: var(--lucky-radius-small); }
-.bill-reference-fields :deep(.el-checkbox:hover), .bill-reference-scope :deep(.el-radio:hover) { background: var(--lucky-color-neutral-border-extralight); }
+.bill-reference-scope :deep(.el-radio:hover) { background: var(--lucky-color-neutral-border-extralight); }
 .bill-reference-scope { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin-top: var(--lucky-space-4); padding-top: var(--lucky-space-4); border-top: 1px solid var(--lucky-color-neutral-border-lighter); }
 .bill-reference-scope :deep(.el-radio) { display: flex; align-items: center; margin: 0; height: auto; min-height: 0; padding: var(--lucky-space-4) var(--lucky-space-8); line-height: var(--lucky-line-height-t4); border-radius: var(--lucky-radius-small); }
 .bill-reference-count { margin-left: var(--lucky-space-8); color: var(--lucky-color-neutral-regular); font-size: var(--lucky-font-size-t5); }
@@ -270,11 +250,6 @@ function rowErrors(row: Box) {
 .bill-container-table :deep(.bill-expand-cell .cell) { display: flex; align-items: center; justify-content: center; padding: 0; }
 .bill-container-preview__expand-all { display: inline-flex; align-items: center; justify-content: center; color: var(--lucky-color-neutral-regular); }
 .bill-container-preview__row-actions { display: flex; align-items: center; justify-content: center; min-height: var(--lucky-control-height-standard); gap: var(--lucky-space-4); }
-.bill-container-row-action.el-button { width: var(--lucky-space-24); min-width: var(--lucky-space-24); height: var(--lucky-space-24); padding: 0; }
-.bill-container-row-action.el-button :deep(svg) { color: var(--lucky-color-neutral-secondary); }
-.bill-container-row-action.el-button.is-text:not(.is-disabled):hover { background-color: var(--lucky-color-brand-extralight); }
-.bill-container-row-action.el-button:not(.is-disabled):hover :deep(svg) { color: var(--lucky-color-brand-primary); }
-.bill-container-row-action.el-button.is-disabled :deep(svg) { color: var(--el-disabled-text-color); }
 .bill-cargo-table-scroll { overflow-x: auto; padding: var(--lucky-space-12) var(--lucky-space-16); background: var(--lucky-color-neutral-border-extralight); }
 .bill-cargo-table { width: 100%; --el-table-header-bg-color: var(--lucky-color-neutral-white); }
 .bill-cargo-table :deep(.el-table__header .cell) { font-size: var(--lucky-font-size-t5); line-height: var(--lucky-line-height-t5); }

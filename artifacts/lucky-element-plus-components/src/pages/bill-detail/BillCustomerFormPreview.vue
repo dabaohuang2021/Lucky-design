@@ -31,7 +31,7 @@ import { Info } from '@lucide/vue'
 import { LuckyForm, LuckyFormItem, LuckyInput, LuckySelect, LuckyRadioGroup, LuckyRadio } from '../../components'
 import BillContainerPreview from './BillContainerPreview.vue'
 
-const props = defineProps<{ fields: CustomerPreviewField[]; expiresAt?: string; containerSnapshot?: string; mskCargo?: string; readonly?: boolean; submittedAt?: string }>()
+const props = defineProps<{ fields: CustomerPreviewField[]; expiresAt?: string; containerSnapshot?: string; mskCargo?: { value: string; label: string }[]; readonly?: boolean; submittedAt?: string }>()
 // Each preview opens a fresh, isolated copy; typing never writes back to the detail.
 const draft = ref(props.fields.map(field => ({ ...field })))
 const root = ref<HTMLElement>()

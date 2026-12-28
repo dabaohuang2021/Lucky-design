@@ -14,6 +14,7 @@ try {
     'detail-field-source',
     'party-overflow',
     'msk-template',
+    'showcase-row-operations',
     'mail-extraction',
     'pattern-keyword-input',
     'requirement-review-layer',

@@ -4,7 +4,12 @@ export type ListTarget = typeof listTargets[number]
 export function isListTarget(target: ReviewTarget): target is ListTarget {
   return listTargets.some(value => value === target)
 }
-export type DetailTarget = 'mail' | 'reference' | 'merge' | 'collaboration' | 'summary' | 'detail-actions' | 'detail-ports' | 'long-text' | 'mail-extraction' | 'party-overflow'
+const mskReviewTargets = ['msk-template-issues', 'msk-notify-sync', 'msk-cargo-operations'] as const
+export type MskReviewTarget = typeof mskReviewTargets[number]
+export function isMskReviewTarget(target: ReviewTarget): target is MskReviewTarget {
+  return mskReviewTargets.some(value => value === target)
+}
+export type DetailTarget = MskReviewTarget | 'mail' | 'reference' | 'merge' | 'collaboration' | 'summary' | 'detail-actions' | 'detail-ports' | 'long-text' | 'mail-extraction' | 'party-overflow'
 export type ReviewTarget = ListTarget | DetailTarget | 'management' | 'share'
 export type RequirementPriority = 'P0' | 'P1' | 'P2' | 'P3'
 export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management' | 'receipt-tab-groups' | 'keyword-search' | 'bill-long-text' | 'modified-fields' | 'mail-extraction' | 'review-share' | 'party-overflow' | 'msk-template'
@@ -30,11 +35,15 @@ export const requirementItems: ReviewRequirement[] = [
   {
     id: 'msk-template', number: '18', title: 'MSK 标准模板导入后的提单校对',
     sections: [
-      { title: '操作路径', text: '从接单列表打开 MSK 委托。在提单基础信息查看导入状态，在相关方查询公司及核对 Excel 模板来源。' },
+      { title: '操作路径', text: '从接单列表打开 MSK 委托。成功时在提单基础信息查看模板；识别异常时，在基础信息上方独立展开异常表，查看类型、字段和问题描述。再到相关方查询公司及核对 Excel 模板来源。' },
       { title: '相关方联动', text: '同收货人详情同步并锁定通知方详细信息，取消勾选后可独立编辑或引用。同收货人 Code 只带入 MSK Code，锁定通知方的公司输入。TO ORDER 禁用两种同步。每组详细信息最多 300 个字符，超出部分按整词分流，无行数限制。' },
+      { title: '新建公司', text: '可从相关方字段或公司查询弹窗进入新建，暂存按委托和相关方在本次浏览会话内恢复，校验后新建并采用。查询按公司名称及国家地区或客户代码进行。未选择公司的相关方从详细信息首行带入待查公司名称，修改查询条件后需重新查询。采用公司时可选填公司名称和地址，取消同收货人同步后恢复原值。星标可收藏或取消收藏，我的收藏支持按公司名或地址检索。新建记录及演示 Code 按客户保存在本地浏览器。' },
+      { title: '验收要点 · 导入异常', text: '异常表独立于提单基础信息，默认展开，可收起；标题使用 12px 危险主色。表里保留导入时的问题记录，不替代当前表单校验。成功样例不显示异常表。', action: { target: 'msk-template-issues', labels: { list: '打开 MSK 异常样例', detail: '定位到模板导入异常' } } },
+      { title: '验收要点 · 通知方同步', text: '勾选同收货人详情后，通知方详细信息显示同步来源并只读；值或同步关系偏离已保存状态时仍显示浅绿色底。还原或保存后取消高亮，不改变来源和只读规则。', action: { target: 'msk-notify-sync', labels: { list: '打开 MSK 详情验证通知方同步', detail: '定位到通知方同步' } } },
+      { title: '验收要点 · 货物操作', text: '两版共用货物分组和箱号列表的操作浮层。字段纵向间距 8px；向下引用复选项高 32px，填充仅作用于下方已有分组。Esc 只关闭浮层，不退出预览；执行或按 Esc 后焦点回到触发图标，点外部关闭不抢焦点。箱货关联改选后单元格显示浅绿，改回已保存值时取消。', action: { target: 'msk-cargo-operations', labels: { list: '打开 MSK 详情验证货物操作', detail: '定位到货物操作' } } },
       { title: '校对规则', text: '标准模板的出单方式只读，来源浮层可查看，邮件识别不可覆盖。客户协作使用对应船公司的字段和限制，内部校对另检查公司、欧线及箱货等表单错误。' },
       { title: '数据隔离', text: '按委托船公司选用表单，按客户区分公司查询样例。同一客户的不同委托独立保存草稿。合单单号最多 20 条，回执邮箱最多 5 条。' },
-      { title: '实现边界', text: '使用已导入的本地脱敏样例。覆盖相关方、文件信息、接收方、费用组、欧线、货物和箱号关联。付款可逐项修改、组内修改，并对选中的费用组批量设置。公司查询弹窗支持名称与国家、Code 和收藏，查询及可用性校验使用模拟结果。当前以单条货物展示关联流程。', boundary: true },
+      { title: '实现边界', text: '使用已导入的本地脱敏样例。覆盖相关方、文件信息、接收方、费用组、欧线、货物和箱号关联。付款可逐项修改、组内修改，并对选中的费用组批量设置。公司查询弹窗支持名称与国家、Code 和收藏，查询及可用性校验使用模拟结果。货物按组校对，可新增空白、批量新增或复制、选字段向下填充及删除；至少保留一组。箱货可关联任一货物分组，删除该组会清空对应关联，需重新选择。', boundary: true },
     ],
   },
   {

@@ -86,7 +86,7 @@ import type BillDetailPatternComponent from './pages/bill-detail/BillDetailPatte
 import ReceiptActionDialog from './pages/bill-receipt/ReceiptActionDialog.vue'
 import { receiptActions, receiptVgmStatus, type ReceiptAction, type ReceiptActionValues, type ReceiptSplitGroup } from './pages/bill-receipt/receipt-actions'
 import RequirementLocationHighlight from './pattern-review/RequirementLocationHighlight.vue'
-import { isListTarget, type ListTarget, type RequirementId, type ReviewTarget } from './pattern-review/requirements'
+import { isListTarget, isMskReviewTarget, type MskReviewTarget, type ListTarget, type RequirementId, type ReviewTarget } from './pattern-review/requirements'
 import { sharedReview, sharedRequirement } from './pattern-review/review-storage'
 import PatternRequirementReview from './components/PatternRequirementReview.vue'
 import PatternRecordEditor from './components/PatternRecordEditor.vue'
@@ -95,6 +95,7 @@ import SelectShowcase from './components/SelectShowcase.vue'
 import ShowcaseCode from './components/ShowcaseCode.vue'
 import { editableGridExampleCode, feedbackExampleCode, navigationExampleCode, overlayExampleCode } from './showcase/integration-examples'
 import FieldSourceExample from './showcase/FieldSourceExample.vue'
+import RowOperationExample from './showcase/RowOperationExample.vue'
 import {
   colorPalettes,
   elementPlusVersion,
@@ -468,6 +469,8 @@ type PatternRecord = {
   mergeType: string
   mergeNo: string
   content: string
+  contentSource?: 'msk-template'
+  templateIssues?: import('./pages/bill-detail/bill-detail-record').BillTemplateIssue[]
   attachment: string
   principal: string
   customer: string
@@ -669,6 +672,7 @@ const patternRecordSeeds: PatternRecord[] = [
     mailUpdated: true,
   }),
   makePatternRecord('row-7', {
+    contentSource: 'msk-template',
     cutoff: '2026-04-25 17:00',
     status: 'warning',
     exception: '提单号异常',
@@ -679,6 +683,11 @@ const patternRecordSeeds: PatternRecord[] = [
     cutoffWithin5h: true,
   }),
   makePatternRecord('row-8', {
+    contentSource: 'msk-template',
+    templateIssues: [
+      { type: '表单校验', field: '申报域', description: '申报区域不一致：船司场景 US，表单区域为空' },
+      { type: '表单校验', field: '卸货港', description: '字段不匹配当前表单下拉值：YANGON' },
+    ],
     cutoff: '2026-04-25 17:00',
     status: 'info',
     exception: 'COPY件异常',
@@ -1413,6 +1422,7 @@ const componentSearchEntries: SearchEntry[] = [
   { title: 'LuckyStatusFilter', meta: '组件 · 状态过滤', target: 'component-status-filter', keywords: 'status filter 状态 过滤', group: '组件' },
   { title: 'LuckyForm', meta: '组件 · 表单', target: 'component-form', keywords: 'form 表单 布局', group: '组件' },
   { title: 'LuckyFormItem', meta: '组件 · 表单项', target: 'component-form', keywords: 'form item 表单 校验 错误', group: '组件' },
+  { title: '分组标题与行操作浮层', meta: '组件 · 浮层', target: 'component-row-operations', keywords: '批量 新增 复制 向下引用 焦点', group: '组件' },
   { title: '字段来源与修改状态', meta: '组件 · 表单', target: 'component-field-source', keywords: '来源 引用 手动修改 草稿 高亮', group: '组件' },
   { title: 'LuckyCheckbox', meta: '组件 · 复选框', target: 'selection', keywords: 'checkbox 复选 多选', group: '组件' },
   { title: 'LuckyRadio', meta: '组件 · 单选框', target: 'selection', keywords: 'radio 单选', group: '组件' },
@@ -1858,7 +1868,16 @@ const syncDetailSupplement = (patch: BillSupplementPatch) => {
   if (detailRecord.value) Object.assign(detailRecord.value, patch)
 }
 
+const locateMskReview = async (target: MskReviewTarget) => {
+  const row = patternRecords.find(item => item.key === (target === 'msk-template-issues' ? 'row-8' : 'row-7'))
+  if (!row) return
+  if (detailPreviewOpen.value && !await billDetailPattern.value?.closePreview(true)) return
+  await navigateToBillDetail(row)
+  await billDetailPattern.value?.locateReview(target)
+}
+
 const locateReviewFromList = async (target: ReviewTarget) => {
+  if (isMskReviewTarget(target)) return locateMskReview(target)
   if (patternMailOpen.value && target !== 'mail-preview') {
     patternMailOpen.value = false
     await nextTick()
@@ -2946,6 +2965,7 @@ onBeforeUnmount(() => {
               <p role="status" aria-live="polite" class="demo-label__meta">{{ demoConfigurationNotice }}</p>
             </div>
           </div>
+          <RowOperationExample id="component-row-operations" />
           <ShowcaseCode title="浮层接入代码" description="需先加载 Lucky 主题与 Token；包含提示、浮层、配置草稿和放弃确认。保存仅在本次演示生效，不连接服务。" :code="overlayExampleCode" code-label="浮层 Vue 示例代码" />
         </section>
 
@@ -3460,6 +3480,7 @@ onBeforeUnmount(() => {
                       <template v-else-if="column.key === 'relatedVgm'">{{ formatPatternCellValue(row.hasVgm ? row.relatedVgm : undefined) }}</template>
                       <template v-else-if="column.key === 'content'">
                         <button type="button" class="pattern-content-text" @click.stop="openPatternMail(row)">{{ row.content }}</button>
+                        <LuckyTag v-if="row.contentSource === 'msk-template'" size="small" status="neutral" class="pattern-content-source">{{ row.templateIssues?.length ? '模板导入异常' : '标准模板导入' }}</LuckyTag>
                       </template>
                       <template v-else-if="column.key === 'origin'">
                         <span class="pattern-cell-stack pattern-location-value"><span :title="row.origin.replace(/\s+/g, ' ')">{{ row.origin.replace(/\s+/g, ' ') }}</span><small :title="row.placeOfReceipt">{{ row.placeOfReceipt || '-' }}</small></span>
@@ -3517,7 +3538,7 @@ onBeforeUnmount(() => {
             <div><p class="section-kicker">11 / DETAIL PATTERN</p><h2>详情范式</h2></div>
             <p>资料与表单对照，支持查看字段来源并引用清洗值。保存与提交按阶段接入。</p>
           </div>
-          <component v-if="billDetailPatternComponent" :is="billDetailPatternComponent" :row-actions="detailRecord ? receiptActions(detailRecord) : []" @row-action="detailRecord && openReceiptAction($event, detailRecord)" ref="billDetailPattern" v-model:review-open="reviewOpen" :review-version="reviewVersion" v-model:review-requirement="reviewRequirement" v-model:review-detail-open="reviewDetailOpen" :bill-number="detailBillNumber" :record="detailRecord" :status-label="detailRecord?.statusLabel" :status-tone="detailRecord?.status" @return-list="returnToPatternList" @record-saved="syncDetailToList" :tag-options="patternTagOptions" @supplement-saved="syncDetailSupplement" @preview-change="handleDetailPreviewChange" @locate-list="locateListTarget" />
+          <component v-if="billDetailPatternComponent" :is="billDetailPatternComponent" :row-actions="detailRecord ? receiptActions(detailRecord) : []" @row-action="detailRecord && openReceiptAction($event, detailRecord)" ref="billDetailPattern" v-model:review-open="reviewOpen" :review-version="reviewVersion" v-model:review-requirement="reviewRequirement" v-model:review-detail-open="reviewDetailOpen" :bill-number="detailBillNumber" :record="detailRecord" :status-label="detailRecord?.statusLabel" :status-tone="detailRecord?.status" @return-list="returnToPatternList" @record-saved="syncDetailToList" :tag-options="patternTagOptions" @supplement-saved="syncDetailSupplement" @preview-change="handleDetailPreviewChange" @locate-list="locateListTarget" @locate-msk="locateMskReview" />
         </section>
 
         <footer class="site-footer">

@@ -1424,6 +1424,11 @@
  * Element Plus internal selectors stay at this single theme entry point.
  * Registry and regression scope: element-plus-adapter.md, section 8.
  */
+.lucky-theme .bill-container-row-action.el-button { width: var(--lucky-space-24); min-width: var(--lucky-space-24); height: var(--lucky-space-24); padding: 0; margin: 0; }
+.lucky-theme .bill-container-row-action.el-button svg { color: var(--lucky-color-neutral-secondary); }
+.lucky-theme .bill-container-row-action.el-button.is-text:not(.is-disabled):hover { background-color: var(--lucky-color-brand-extralight); }
+.lucky-theme .bill-container-row-action.el-button:not(.is-disabled):hover svg { color: var(--lucky-color-brand-primary); }
+.lucky-theme .bill-container-row-action.el-button.is-disabled svg { color: var(--el-disabled-text-color); }
 .lucky-theme .bill-container-preview__row-actions .el-button { width: var(--lucky-space-24); height: var(--lucky-space-24); padding: 0; margin-left: 0; }
 .lucky-theme .lucky-table--editable .el-select { width: 100%; }
 .lucky-theme .lucky-tabs--document .el-tabs__header { margin-bottom: 0; }

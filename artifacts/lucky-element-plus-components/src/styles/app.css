@@ -1099,6 +1099,7 @@ small.pattern-countdown--overdue { background: var(--lucky-color-status-warning-
   line-height: var(--lucky-line-height-body);
   overflow-wrap: anywhere;
 }
+.pattern-content-source { margin-top: var(--lucky-space-4); }
 .lucky-theme .pattern-supplement-entry.el-button { --lucky-capsule-text: var(--lucky-color-neutral-primary); min-width: 0; max-width: var(--pattern-supplement-max-width, 100%); height: auto; min-height: var(--lucky-capsule-height); text-align: left; }
 .lucky-theme .pattern-supplement-empty.el-button > span:has(> svg) { column-gap: var(--lucky-space-2); }
 .pattern-supplement-entry > span { min-width: 0; }
