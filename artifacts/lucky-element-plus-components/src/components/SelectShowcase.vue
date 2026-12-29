@@ -79,7 +79,7 @@ function reset() {
     </div>
     <div class="select-showcase__context"><strong>表单选择与列表筛选</strong>
       <div class="select-showcase__examples">
-        <div><h3>填写字段</h3><label for="select-context-form">起运港</label><LuckySelect id="select-context-form" v-model="formPort" clearable aria-label="表单对照选择器" placeholder="请选择起运港"><ElOption v-for="item in options" :key="item.value" v-bind="item" /></LuckySelect><p>固定控件宽度，未填写时显示占位提示。</p></div>
+        <div><h3>填写字段</h3><label for="select-context-form">起运港</label><LuckySelect id="select-context-form" v-model="formPort" clearable filterable aria-label="表单对照选择器" placeholder="请选择起运港"><ElOption v-for="item in options" :key="item.value" v-bind="item" /></LuckySelect><p>固定控件宽度，未填写时显示占位提示。</p></div>
         <div><h3>缩小列表范围</h3><div class="select-showcase__filter-stage"><LuckySelect v-model="filterPort" clearable aria-label="筛选对照选择器" placeholder="起运港" :data-display="filterDisplay" class="pattern-filter-select" :class="{ 'pattern-filter--active': filterPort }"><template #label="{ label }">起运港：{{ label }}</template><ElOption v-for="item in options" :key="item.value" v-bind="item" /></LuckySelect></div><p>名称使用正文字色；选中后展示名称与值，宽度随内容变化。</p></div>
       </div>
       <a href="#patterns">查看列表筛选组合 →</a>
@@ -89,11 +89,11 @@ function reset() {
         <div><h3>大尺寸 · 40px</h3><LuckySelect v-model="state.large" size="large" aria-label="大尺寸选择器" placeholder="请选择起运港"><ElOption v-for="item in options" :key="item.value" v-bind="item" /></LuckySelect></div>
         <div><h3>紧凑尺寸 · 28px</h3><LuckySelect v-model="state.compact" size="small" aria-label="紧凑选择器" placeholder="请选择起运港"><ElOption v-for="item in options" :key="item.value" v-bind="item" /></LuckySelect></div>
         <div><h3>禁用 · 固定状态示例</h3><LuckySelect v-model="state.disabled" disabled aria-label="禁用选择器"><ElOption v-for="item in options" :key="item.value" v-bind="item" /></LuckySelect></div>
-        <div><h3>必填 · 可恢复的错误</h3><LuckyFormItem :error="validated && !state.required ? '请选择起运港' : ''"><LuckySelect v-model="state.required" clearable aria-label="必填选择器" placeholder="请选择起运港"><ElOption v-for="item in options" :key="item.value" v-bind="item" /></LuckySelect></LuckyFormItem><LuckyButton @click="validated = true">校验</LuckyButton></div>
+        <div><h3>必填 · 可恢复的错误</h3><LuckyFormItem :error="validated && !state.required ? '请选择起运港' : ''"><LuckySelect v-model="state.required" clearable filterable aria-label="必填选择器" placeholder="请选择起运港"><ElOption v-for="item in options" :key="item.value" v-bind="item" /></LuckySelect></LuckyFormItem><LuckyButton @click="validated = true">校验</LuckyButton></div>
       </div>
       <p class="select-showcase__note">下拉选项固定 32px，左右内边距 16px；基础选择器点击边框沿用悬停色。仅在明确的高密度区域使用紧凑尺寸。</p>
     </details>
-    <ShowcaseCode title="接入代码" description="需先加载 Lucky 主题与 Token；原生 props、事件、插槽及 v-model 由 Element Plus 透传。" :code="code" code-label="选择器 Vue 示例代码" />
+    <ShowcaseCode title="接入代码" description="需先加载 Lucky 主题与 Token；搜索和清空分别用 filterable 和 clearable 显式开启；单选清空默认写入空字符串，多选清空写入空数组。" :code="code" code-label="选择器 Vue 示例代码" />
     <ShowcaseCode title="筛选组合代码" description="这是页面组合，不是 LuckySelect 的内置变体。除主题与 Token 外，需复用 src/styles/app.css 中的 pattern-filter-select 与 pattern-filter--active 规则；仅复制模板不会获得筛选外观。" :code="filterCode" code-label="筛选组合 Vue 示例代码" />
     <span role="status" aria-live="polite" class="visually-hidden">{{ announcement }}</span>
   </section>
