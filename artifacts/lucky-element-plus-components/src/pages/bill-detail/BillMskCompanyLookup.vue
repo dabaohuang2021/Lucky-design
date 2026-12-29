@@ -193,7 +193,7 @@ function validate(companyCode: string) {
         <div>
           <LuckyFormItem label="公司名称" required :error="fieldError('name')"><LuckyInput v-model="draft.name" aria-label="公司名称" placeholder="请输入" @blur="touched.name = true" /></LuckyFormItem>
           <LuckyFormItem label="国家地区" required :error="fieldError('country')">
-            <LuckySelect v-model="draft.country" :append-to="appendTo" aria-label="国家地区" @blur="touched.country = true" filterable allow-create default-first-option>
+            <LuckySelect value-on-clear="" clearable v-model="draft.country" :append-to="appendTo" aria-label="国家地区" @blur="touched.country = true" filterable allow-create default-first-option>
               <ElOption v-for="option in countries" :key="option" :value="option" />
             </LuckySelect>
           </LuckyFormItem>
@@ -215,7 +215,7 @@ function validate(companyCode: string) {
       <form v-else class="msk-company-lookup__search" @submit.prevent="search">
         <template v-if="mode === 'name'">
           <LuckyInput ref="searchField" v-model="name" aria-label="查询公司名称" placeholder="输入公司名称" clearable />
-          <LuckySelect v-model="country" :append-to="appendTo" aria-label="公司国家" placeholder="选择国家地区" filterable clearable>
+          <LuckySelect value-on-clear="" v-model="country" :append-to="appendTo" aria-label="公司国家" placeholder="选择国家地区" filterable clearable>
             <ElOption v-for="option in countries" :key="option" :value="option" />
           </LuckySelect>
         </template>

@@ -1,5 +1,5 @@
 export type ReviewPage = 'list' | 'detail'
-const listTargets = ['mail-preview', 'tabs', 'keywords', 'row-actions', 'row', 'ports'] as const
+const listTargets = ['mail-preview', 'tabs', 'keywords', 'row-actions', 'row', 'ports', 'pre-review-assistant'] as const
 export type ListTarget = typeof listTargets[number]
 export function isListTarget(target: ReviewTarget): target is ListTarget {
   return listTargets.some(value => value === target)
@@ -9,10 +9,10 @@ export type MskReviewTarget = typeof mskReviewTargets[number]
 export function isMskReviewTarget(target: ReviewTarget): target is MskReviewTarget {
   return mskReviewTargets.some(value => value === target)
 }
-export type DetailTarget = MskReviewTarget | 'mail' | 'reference' | 'merge' | 'collaboration' | 'summary' | 'detail-actions' | 'detail-ports' | 'long-text' | 'mail-extraction' | 'party-overflow'
+export type DetailTarget = MskReviewTarget | 'mail' | 'reference' | 'merge' | 'collaboration' | 'summary' | 'detail-actions' | 'detail-ports' | 'long-text' | 'mail-extraction' | 'party-overflow' | 'pre-review-mail' | 'pre-review-quality' | 'pre-review-port' | 'pre-review-form'
 export type ReviewTarget = ListTarget | DetailTarget | 'management' | 'share'
 export type RequirementPriority = 'P0' | 'P1' | 'P2' | 'P3'
-export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management' | 'receipt-tab-groups' | 'keyword-search' | 'bill-long-text' | 'modified-fields' | 'mail-extraction' | 'review-share' | 'party-overflow' | 'msk-template'
+export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management' | 'receipt-tab-groups' | 'keyword-search' | 'bill-long-text' | 'modified-fields' | 'mail-extraction' | 'review-share' | 'party-overflow' | 'msk-template' | 'pre-review-agent'
 
 type RequirementSection = {
   title: string
@@ -33,12 +33,28 @@ export type ReviewRequirement = {
 // Add requirement copy and navigation targets here; the panel renders this definition.
 export const requirementItems: ReviewRequirement[] = [
   {
+    id: 'pre-review-agent', number: '19', title: '接单预审 Agent 助手', priority: 'P2', version: '适用范围 · 仅演示版',
+    sections: [
+      { title: '演示需求清单', text: '本需求只整理当前查单、制单演示，不扩展为可配置 Agent 平台。查单需要展示：从当前列表筛选范围内找出即将截单、最新通过预审、需要人工判断、等待客户反馈的委托；说明推荐依据；支持进入对应委托并返回列表。制单需要展示：来源冲突留空、来源对照与引用、关联错误不自动覆盖、提交前检查、错误数量提示、[ / 【 与 ] / 】错误跳转、修正后重新检查、人工确认和模拟提交。所有结果最终进入统一详情页。上述错误计数、检查和快捷跳转属于各船司详情页可复用的通用交互，字段、规则和校验文案由船司配置。', action: { target: 'pre-review-assistant', labels: { list: '打开 Agent 助手', detail: '返回列表打开 Agent 助手' } } },
+      { title: '操作路径', text: '进入提单接单的全屏演示版，点击头像左侧的 Agent 助手。欢迎区说明它帮助操作员找到值得先打开的委托，不代替人工审核、修改或提交。保留即将截单、最新通过预审、需要我判断、等待客户反馈四条指令。结果按提单号、状态、客户与船司、可核对证据和下一步操作展示。' },
+      { title: '查询与定位', text: '只在主列表已应用的筛选和状态内查询，覆盖全部分页，无独立的范围开关。助手以内嵌浅灰面板在右侧展开，业务导航和列表一起让出空间，表格保留横向滚动。从详情返回时恢复已打开的助手、选中的指令和滚动位置，并按当前数据刷新结果。关闭需求说明不退出演示版，也不会关闭助手；需求说明打开时，宽屏默认位于助手左侧；窄屏时助手位于导航和列表之间。关闭助手后导航和列表恢复全宽。可查看委托或显式把结果应用到主列表，恢复原列表后原筛选和排序不变。需要判断的样例可定位原详情区域。' },
+      { title: '即将截单', text: '以页面固定时间为准，只列出未来 5 小时内截单、未取得船公司确认件且仍可继续处理的委托。不列出正常系统处理中或正等待补料、无法继续处理的委托。助手倒计时与主列表共用文案、状态规则和样式。' },
+      { title: '最新通过预审', text: '资料齐全、无字段错误或来源冲突，按通过时间倒序。客户补料已从对应附件、链接或补充邮件提取并更新表单；人工浏览确认后即可提交。' },
+      { title: '需要我判断 / 等待客户反馈', text: '字段错误、来源冲突、尚需判断或催补的缺失资料进入需要我判断。已发补料邮件且未收到对应资料进入等待客户反馈；无关回复不算补齐。另有可处理的字段错误或冲突时，优先显示需要我判断。' },
+      { title: '查单到制单', text: '推荐可直达原表单的卸货港。来源不一致时留空并报错，点击字段名对照原始值和清洗值。引用后只回填卸货港并提示采用的来源；控件显示浅绿色，字段名保留黄色来源差异提示。目的地、提单备注等关联值不自动覆盖，其错误纳入提交前检查，不在来源提示后堆叠跳转按钮。保存草稿后，助手按剩余问题重新推荐。' },
+      { title: '提交前检查与人工确认', text: '处理人前以错误气泡显示当前错误数量，无错误时隐藏。使用 [ / 【 定位上一条错误，] / 】定位下一条，按表单顺序循环；输入和输入法组字时不拦截。修正后自动跳过已解决问题。冲突样例资料齐全、校验通过且保存后，同一票进入「最新通过预审」下的待人工确认。操作员浏览整单后明确确认模拟提交，已模拟提交的委托退出助手待办，不向船公司发送数据，也不修改实际委托状态。' },
+      { title: '跨模块错误定位', text: '冲突样例另有发货人详细信息和货描缺失。打开 AI 质检，可分别定位文件信息、相关方和货物信息中的问题。刷新详情保留当前委托和预览地址，表单编辑仍按现有草稿规则处理。' },
+      { title: '演示边界', text: '使用本地预审样例和固定截单时钟。补料、模板异常和表单校验结果注明来源，没有依据不生成摘要。预审通过为演示状态，不运行真实 Agent，不发送补料邮件，不修改委托状态。退出演示版后不显示入口和结果筛选。', boundary: true },
+    ],
+  },
+  {
     id: 'msk-template', number: '18', title: 'MSK 标准模板导入后的提单校对',
     sections: [
       { title: '操作路径', text: '从接单列表打开 MSK 委托。成功时在提单基础信息查看模板；识别异常时，在基础信息上方独立展开异常表，查看类型、字段和问题描述。再到相关方查询公司及核对 Excel 模板来源。' },
       { title: '相关方联动', text: '同收货人详情同步并锁定通知方详细信息，取消勾选后可独立编辑或引用。同收货人 Code 只带入 MSK Code，锁定通知方的公司输入。TO ORDER 禁用两种同步。每组详细信息最多 300 个字符，超出部分按整词分流，无行数限制。' },
+      { title: '复用相关方类型', text: '在 MSK 相关方卡片标题的下拉选项，可给同一家公司追加第二通知人、进口货代方或出口货代方。追加类型和主类型共用同一公司名称、Code 和详细信息，不生成空白卡片。同一类型在本单只能使用一次；独立新增与复用互斥。取消分配后可在其他卡片选择；分配随本单草稿保存，两版一致。' },
       { title: '新建公司', text: '可从相关方字段或公司查询弹窗进入新建，暂存按委托和相关方在本次浏览会话内恢复，校验后新建并采用。查询按公司名称及国家地区或客户代码进行。未选择公司的相关方从详细信息首行带入待查公司名称，修改查询条件后需重新查询。采用公司时可选填公司名称和地址，取消同收货人同步后恢复原值。星标可收藏或取消收藏，我的收藏支持按公司名或地址检索。新建记录及演示 Code 按客户保存在本地浏览器。' },
-      { title: '验收要点 · 导入异常', text: '异常表独立于提单基础信息，默认展开，可收起；标题使用 12px 危险主色。表里保留导入时的问题记录，不替代当前表单校验。成功样例不显示异常表。', action: { target: 'msk-template-issues', labels: { list: '打开 MSK 异常样例', detail: '定位到模板导入异常' } } },
+      { title: '验收要点 · 导入异常', text: '列表的委托内容列用中性灰标签标识标准模板导入，异常则用带警示图标的危险色标签。详情异常表独立于提单基础信息，默认展开，可收起；标题使用 12px 危险主色。表里保留导入时的问题记录，不替代当前表单校验。成功样例不显示异常表。', action: { target: 'msk-template-issues', labels: { list: '打开 MSK 异常样例', detail: '定位到模板导入异常' } } },
       { title: '验收要点 · 通知方同步', text: '勾选同收货人详情后，通知方详细信息显示同步来源并只读；值或同步关系偏离已保存状态时仍显示浅绿色底。还原或保存后取消高亮，不改变来源和只读规则。', action: { target: 'msk-notify-sync', labels: { list: '打开 MSK 详情验证通知方同步', detail: '定位到通知方同步' } } },
       { title: '验收要点 · 货物操作', text: '两版共用货物分组和箱号列表的操作浮层。字段纵向间距 8px；向下引用复选项高 32px，填充仅作用于下方已有分组。Esc 只关闭浮层，不退出预览；执行或按 Esc 后焦点回到触发图标，点外部关闭不抢焦点。箱货关联改选后单元格显示浅绿，改回已保存值时取消。', action: { target: 'msk-cargo-operations', labels: { list: '打开 MSK 详情验证货物操作', detail: '定位到货物操作' } } },
       { title: '校对规则', text: '标准模板的出单方式只读，来源浮层可查看，邮件识别不可覆盖。客户协作使用对应船公司的字段和限制，内部校对另检查公司、欧线及箱货等表单错误。' },
@@ -51,6 +67,7 @@ export const requirementItems: ReviewRequirement[] = [
     sections: [
       { title: '业务目标', text: '快速识别发货人、收货人和通知方超出长度限制的内容及其归属。' },
       { title: '操作路径', text: '在相关方详细信息中输入超过 300 个字符的内容，查看超长链接。', action: { target: 'party-overflow', labels: { list: '打开详情定位超长链接', detail: '定位到超长链接' } } },
+      { title: '通知方同步入口', text: 'COSCO 与 MSK 均在通知方标题右侧显示「同收货人详情」，原始版与演示版一致。仅统一入口位置与文案；默认勾选、同步锁定、TO ORDER 和 Code 联动仍按各船公司规则处理。' },
       { title: '交互规则', text: '相关方详细信息最多显示 300 个字符。上限落在单词内时回退到前一个空格或换行，跨界单词和后续内容完整汇入超长链接。单个词超过 300 字符时整词转入。发货人以 * 开头，收货人以 ** 开头，通知方以 *** 开头。各段分行，保留超长链接中的手填内容。有溢出时双击相关方详细信息可编辑完整原文。通知方同收货人时按同步后的值计算。' },
       { title: '验收要点', text: '原始版与演示版同步。恰好 300 个字符时无溢出段，修改源文实时更新，恢复到上限内自动移除。双击超长链接可编辑手填内容，保存草稿后再次进入仍可看到对应结果。' },
     ],
@@ -436,7 +453,7 @@ export const requirementItems: ReviewRequirement[] = [
       {
         "title": "操作路径",
         "action": { "target": "management", "labels": { "list": "定位到优先级与状态", "detail": "定位到优先级与状态" } },
-        "text": "列表或详情全屏预览 → 演示说明 → 点击需求前的优先级或右侧状态 → 在列表底部展开已完成／已关闭需求。"
+        "text": "列表或详情全屏预览 → 演示说明 → 点击需求前的优先级或右侧状态 → 在列表底部展开已完成／已关闭需求。关闭需求说明只隐藏浮窗，关闭全屏预览才恢复原始版。"
       },
       {
         "title": "优先级与状态",

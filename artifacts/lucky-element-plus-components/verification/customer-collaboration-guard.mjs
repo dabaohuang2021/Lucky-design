@@ -7,7 +7,7 @@ try {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(`${process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'}/#patterns`, { waitUntil: 'networkidle' })
-  await page.locator('#pattern-list .pattern-bill-cell .pattern-cell-action:visible').first().click()
+  await page.locator('#pattern-list').getByRole('button', { name: 'COSU69287·10521', exact: true }).click()
   const detail = page.locator('.bill-detail-preview')
   await detail.getByRole('button', { name: '演示说明' }).click()
   const panel = page.getByRole('dialog', { name: '需求说明' })
@@ -92,12 +92,12 @@ try {
   await preview.waitFor({ state: 'hidden' })
   await hsCode.fill('732690')
 
-  // Closing review restores the original visual version, but keeps the same no-error guard.
+  // Hiding the review panel must not interrupt the no-error guard in the demo.
   await panel.getByRole('button', { name: '关闭需求说明' }).click()
   await copyLink.click()
   await notice.waitFor()
-  assert.equal(await preview.isVisible(), false, 'baseline must not open an empty customer preview')
+  assert.equal(await preview.isVisible(), false, 'hiding review must not open an empty customer preview')
   assert.deepEqual(await page.evaluate(() => window.clipboardWrites), [])
   assert.deepEqual(errors, [])
-  console.log('PASS: collaboration guard in both versions, ordinary/table errors and no clipboard writes')
+  console.log('PASS: collaboration guard with review open or hidden, ordinary/table errors and no clipboard writes')
 } finally { await browser.close() }

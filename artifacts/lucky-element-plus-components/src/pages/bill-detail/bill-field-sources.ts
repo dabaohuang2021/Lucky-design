@@ -3,6 +3,7 @@ export type BillSourceKind = 'file' | 'template' | 'history' | 'system' | 'custo
 export type BillFieldSource = {
   id: string
   kind: BillSourceKind
+  label?: string
   cleaned: string
   original: string
   processedAt: string

@@ -17,6 +17,7 @@ try {
     'showcase-row-operations',
     'mail-extraction',
     'pattern-keyword-input',
+    'pre-review-agent',
     'requirement-review-layer',
     'requirement-priority',
     'requirement-status',

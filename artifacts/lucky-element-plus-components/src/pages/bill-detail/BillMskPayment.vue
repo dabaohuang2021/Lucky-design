@@ -43,7 +43,7 @@ function changed(group: MskFeeGroup, item: MskFee, key: Column) {
     <div class="bill-msk-payment__toolbar">
       <LuckyCheckbox :model-value="allSelected" :indeterminate="!allSelected && !!selected.size" @update:model-value="setSelected(groups, $event)">全选</LuckyCheckbox>
       <template v-if="selected.size"><LuckySelect v-for="column in columns" :key="column.key" :append-to="appendTo" :model-value="null" :empty-values="[null, undefined]"
-        :placeholder="'批量设置' + column.label" :aria-label="'批量设置' + column.label" :filterable="column.key === 'payer'"
+        :placeholder="'批量设置' + column.label" :aria-label="'批量设置' + column.label" filterable
         @change="batchColumn(column.key, $event)">
         <ElOption v-for="option in options[column.key]" :key="option.value" v-bind="option" />
       </LuckySelect>
@@ -53,17 +53,17 @@ function changed(group: MskFeeGroup, item: MskFee, key: Column) {
       <div class="bill-msk-payment__row bill-msk-payment__group">
         <LuckyCheckbox :model-value="selected.has(group.name)"
           @update:model-value="setSelected([group], $event)"><Wallet :size="16" />{{ group.name }}</LuckyCheckbox>
-        <LuckySelect v-for="column in columns" :key="column.key" :model-value="groupValue(group, column.key)"
-          :append-to="appendTo" :aria-label="group.name + column.label" :placeholder="column.placeholder" :filterable="column.key === 'payer'" :empty-values="[null, undefined]" :value-on-clear="null"
+        <LuckySelect clearable v-for="column in columns" :key="column.key" :model-value="groupValue(group, column.key)"
+          :append-to="appendTo" :aria-label="group.name + column.label" :placeholder="column.key === 'payer' && groupValue(group, column.key) === '' ? 'Assign payer' : column.placeholder" filterable value-on-clear=""
           @change="setColumn(group, column.key, $event)">
           <ElOption v-for="option in options[column.key]" :key="option.value" v-bind="option" />
         </LuckySelect>
       </div>
       <div v-for="fee in group.items" :key="fee.name" class="bill-msk-payment__row">
         <span class="bill-msk-payment__fee">{{ fee.name }}</span>
-        <LuckySelect v-for="column in columns" :key="column.key" v-model="fee[column.key]" :append-to="appendTo"
+        <LuckySelect clearable v-for="column in columns" :key="column.key" v-model="fee[column.key]" :append-to="appendTo"
           :class="{ 'is-modified': changed(group, fee, column.key) }" :aria-label="fee.name + ' ' + column.label"
-          :filterable="column.key === 'payer'" :empty-values="[null, undefined]" :value-on-clear="null">
+          :placeholder="column.key === 'payer' ? 'Assign payer' : column.placeholder" filterable value-on-clear="">
           <ElOption v-for="option in options[column.key]" :key="option.value" v-bind="option" />
         </LuckySelect>
       </div>

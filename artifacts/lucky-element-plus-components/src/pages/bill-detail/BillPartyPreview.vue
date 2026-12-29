@@ -27,11 +27,10 @@ function editDetails() {
 
 <template>
   <div class="bill-party-field">
-    <BillSectionHeading class="bill-party-field__heading" :title="label"><template #icon><UsersRound :size="16" /></template><slot name="actions" /></BillSectionHeading>
+    <BillSectionHeading class="bill-party-field__heading" :title="label"><template #icon><UsersRound :size="16" /></template><template v-if="$slots.title" #title><slot name="title" /></template><slot name="actions" /></BillSectionHeading>
     <slot name="company" />
     <div class="bill-party-field__label">
       <BillFieldSource :value="value" :label="label" display-label="详细信息" :sources="sources" :reference-disabled="synced" :sync-label="detailsLocked ? '同步自收货人详细信息' : undefined" @update:value="emit('update:value', $event)" /><span class="bill-party-field__required">*</span>
-      <slot name="sync" />
     </div>
     <BillLongTextField class="bill-party-details" :class="{ 'is-synced': detailsLocked, 'is-modified': (savedValue !== undefined && value !== savedValue) || (savedSynced !== undefined && synced !== savedSynced) }" :model-value="text.visible" :readonly="detailsLocked || !!text.excess" :rules="inlineRules" :rows="billPartyTextRows" :label="label"
       :title="detailsLocked ? '取消同收货人详情后可编辑' : '双击打开文本编辑器'" @update:model-value="emit('update:value', $event)" @expand="editDetails" />

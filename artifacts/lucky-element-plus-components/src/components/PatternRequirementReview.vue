@@ -10,7 +10,7 @@ import { readReviewStorage, writeReviewStorage } from '../pattern-review/review-
 import RequirementLocationHighlight from '../pattern-review/RequirementLocationHighlight.vue'
 import { requirementStatuses, requirementStatusOptions, requirementStatusMeta, setRequirementStatus } from '../pattern-review/requirement-status'
 
-const props = defineProps<{ open: boolean; page: ReviewPage; recordKey?: string; requirement: RequirementId; detailOpen: boolean }>()
+const props = defineProps<{ open: boolean; besideAssistant?: boolean; page: ReviewPage; recordKey?: string; requirement: RequirementId; detailOpen: boolean }>()
 const emit = defineEmits<{ 'update:open': [value: boolean]; 'update:requirement': [value: RequirementId]; 'update:detailOpen': [value: boolean]; locate: [target: ReviewTarget] }>()
 type Priority = RequirementPriority
 const priorityOptions: Priority[] = ['P0', 'P1', 'P2', 'P3']
@@ -90,6 +90,7 @@ watch(panel, element => {
     constrainPanel()
   }
 })
+watch(() => props.besideAssistant, constrainPanel, { flush: 'post' })
 const previewHost = ref<HTMLElement>()
 onMounted(() => {
   previewHost.value = toolbar.value?.closest<HTMLElement>('.pattern-frame--preview') ?? undefined
@@ -167,7 +168,7 @@ function togglePanel() {
     <LuckyButton v-if="open" size="small" class="review-share" @click="shareReview"><Share2 :size="14" />分享演示</LuckyButton>
   </div>
   <Teleport v-if="open && previewHost" to="body">
-  <LuckyFloatingFrame ref="panel" class="review-panel" title="需求列表" close-label="关闭需求说明" aria-label="需求说明" :style="{ transform: `translate(${offset.x}px, ${offset.y}px)` }" @header-pointerdown="startDrag" @close="emit('update:open', false)" @keydown.esc.stop.prevent="emit('update:open', false)">
+  <LuckyFloatingFrame ref="panel" class="review-panel" :class="{ 'review-panel--beside-assistant': besideAssistant }" title="需求列表" close-label="关闭需求说明" aria-label="需求说明" :style="{ transform: `translate(${offset.x}px, ${offset.y}px)` }" @header-pointerdown="startDrag" @close="emit('update:open', false)" @keydown.esc.stop.prevent="emit('update:open', false)">
     <template v-if="detailOpen" #title><button type="button" class="review-panel__title-back" aria-label="返回需求列表" @click="returnToList"><ArrowLeft :size="16" />{{ activeRequirement.title }}</button></template>
     <div :key="detailOpen ? requirement : 'list'" class="review-panel__body">
       <nav v-if="!detailOpen" class="review-requirements" aria-label="需求列表">
@@ -209,6 +210,12 @@ function togglePanel() {
 .review-toolbar { display: inline-flex; align-items: center; gap: var(--lucky-space-8); }
 .lucky-floating-frame.review-panel { position: fixed; z-index: var(--lucky-z-review); top: calc(var(--lucky-space-64) + var(--lucky-space-32)); right: var(--lucky-space-24); box-sizing: border-box; width: 420px; height: 480px; min-width: 320px; min-height: 200px; max-width: calc(100vw - var(--lucky-space-32)); max-height: calc(100vh - var(--lucky-space-64) - var(--lucky-space-32) - var(--lucky-space-16)); display: flex; flex-direction: column; overflow: hidden; resize: both; white-space: normal; }
 .review-panel__version { color: var(--lucky-color-neutral-secondary); font-size: var(--lucky-font-size-t5); }
+@media (width > 720px) {
+  .lucky-floating-frame.review-panel--beside-assistant {
+    right: calc(var(--pattern-assistant-width) + var(--lucky-space-24));
+    max-width: calc(100vw - var(--pattern-assistant-width) - 2 * var(--lucky-space-24));
+  }
+}
 .review-panel :deep(.lucky-floating-frame__header) { cursor: move; touch-action: none; user-select: none; }
 .review-panel__title-back { display: inline-flex; align-items: center; gap: var(--lucky-space-8); max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .review-panel__title-back:hover { color: var(--lucky-color-brand-primary); }

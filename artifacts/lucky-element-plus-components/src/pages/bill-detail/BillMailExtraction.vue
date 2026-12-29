@@ -2,6 +2,7 @@
 import { ref, onBeforeUnmount } from 'vue'
 import { Sparkles, X, GripHorizontal } from '@lucide/vue'
 import { LuckyButton, LuckyCheckbox, LuckyInput, LuckyPopover } from '../../components'
+import { extractBillMailFields } from './bill-mail-fields'
 const props = defineProps<{ text: string; appendTo?: HTMLElement }>()
 const emit = defineEmits<{ adopt: [fields: { label: string; value: string }[]] }>()
 const open = ref(false)
@@ -33,10 +34,7 @@ function endDrag() {
 }
 onBeforeUnmount(endDrag)
 function recognize() {
-  if (!rows.value.length) rows.value = props.text.split('\n').flatMap(line => {
-    const match = line.match(/^(发货人|收货人|通知方|起运地|装货港|卸货港|目的地|付款方式|出单方式|货描|唛头|回执接收邮箱)[：:]\s*(.+)$/)
-    return match ? [{ label: match[1]!, value: match[2]!, checked: true }] : []
-  })
+  if (!rows.value.length) rows.value = extractBillMailFields(props.text).map(field => ({ ...field, checked: true }))
   offset.x = 0
   offset.y = 0
   open.value = !open.value

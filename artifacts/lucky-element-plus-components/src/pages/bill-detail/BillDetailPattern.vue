@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Maximize2, X } from '@lucide/vue'
 import { LuckyButton, LuckyDialog } from '../../components'
 import BillDetailWorkspace from './BillDetailWorkspace.vue'
@@ -10,11 +10,12 @@ import type { ReceiptAction } from '../bill-receipt/receipt-actions'
 import type { LuckyStatus } from '../../components/types'
 
 const props = defineProps<{ rowActions?: ReceiptAction[]; tagOptions?: string[]; billNumber?: string; record?: BillDetailRecord; statusLabel?: string; statusTone?: LuckyStatus; reviewOpen: boolean; reviewVersion: 'baseline' | 'proposal'; reviewRequirement: RequirementId; reviewDetailOpen: boolean }>()
-const emit = defineEmits<{ 'return-list': []; 'row-action': [action: ReceiptAction]; 'record-saved': [values: BillFormValues]; 'supplement-saved': [patch: BillSupplementPatch]; 'preview-change': [open: boolean]; 'update:reviewOpen': [value: boolean]; 'update:reviewRequirement': [value: RequirementId]; 'locate-list': [target: ListTarget]; 'locate-msk': [target: MskReviewTarget]; 'update:reviewDetailOpen': [value: boolean] }>()
+const emit = defineEmits<{ 'return-list': []; 'row-action': [action: ReceiptAction]; 'record-saved': [values: BillFormValues]; 'supplement-saved': [patch: BillSupplementPatch]; 'preview-change': [open: boolean, preserveReview?: boolean]; 'update:reviewOpen': [value: boolean]; 'update:reviewRequirement': [value: RequirementId]; 'locate-list': [target: ListTarget]; 'locate-msk': [target: MskReviewTarget]; 'update:reviewDetailOpen': [value: boolean] }>()
 const previewOpen = ref(false)
 const frame = ref<HTMLElement | null>(null)
 const frameWidth = ref(0)
 const detailWorkspace = ref<InstanceType<typeof BillDetailWorkspace>>()
+watch(() => props.reviewOpen, open => { if (!open) detailWorkspace.value?.clearReviewLocation() })
 const leaveOpen = ref(false)
 let resolveLeave: ((value: boolean) => void) | undefined
 const confirmLeave = () => {
@@ -72,7 +73,7 @@ const closePreview = async (preserveReview = false) => {
   if (!previewOpen.value) return true
   previewOpen.value = false
   if (!preserveReview) emit('update:reviewOpen', false)
-  emit('preview-change', false)
+  emit('preview-change', false, preserveReview)
   releaseBackground()
   await nextTick()
   window.scrollTo({ ...returnScroll, behavior: 'instant' })

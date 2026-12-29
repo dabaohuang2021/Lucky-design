@@ -60,9 +60,9 @@ try {
   await detail.locator('.bill-customer-reference-tree:visible').getByRole('button', { name: '确定', exact: true }).click()
   await conflict.waitFor()
   await panel.getByRole('button', { name: '关闭需求说明' }).click()
-  await conflict.waitFor({ state: 'hidden' })
-  assert.equal(await latest.count(), 0, 'proposal-only submission is removed')
-  assert.equal(await shipper.inputValue(), 'KEEP OPERATOR VALUE', 'version change cancels pending overwrite')
+  assert.equal(await conflict.isVisible(), true, 'hiding the explanation does not cancel pending overwrite')
+  assert.equal(await latest.count(), 1, 'proposal-only submission remains available')
+  assert.equal(await shipper.inputValue(), 'KEEP OPERATOR VALUE', 'hiding the explanation preserves unsaved edits')
   assert.deepEqual(errors, [])
   console.log('PASS: independent unread state, submission-specific reference, conflict protection and draft')
 } finally { await browser.close() }

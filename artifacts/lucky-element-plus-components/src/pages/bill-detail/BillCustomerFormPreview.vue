@@ -50,7 +50,7 @@ const linesFor = (field: CustomerPreviewField) => field.value.split('\n')
         <div class="bill-customer-preview__fields" :style="{ '--customer-rows': Math.max(1, Math.ceil(group.fields.length / 2)) }">
       <LuckyFormItem v-for="field in group.fields" :key="field.label" :label="field.label" :label-position="field.kind === 'textarea' ? 'top' : 'left'" required :error="customerFieldError(field)">
         <div v-if="readonly" class="bill-customer-preview__display-text">{{ field.value || '—' }}</div>
-        <LuckySelect v-else-if="field.kind === 'select'" v-model="field.value" :append-to="root" :aria-label="field.label" placeholder="请选择" filterable allow-create><ElOption v-for="option in field.options" :key="option" :label="option" :value="option" /></LuckySelect>
+        <LuckySelect value-on-clear="" clearable v-else-if="field.kind === 'select'" v-model="field.value" :append-to="root" :aria-label="field.label" placeholder="请选择" filterable allow-create><ElOption v-for="option in field.options" :key="option" :label="option" :value="option" /></LuckySelect>
         <LuckyRadioGroup v-else-if="field.kind === 'radio'" v-model="field.value" :aria-label="field.label"><LuckyRadio v-for="option in field.options" :key="option" :value="option">{{ option }}</LuckyRadio></LuckyRadioGroup>
         <div v-else-if="group.name === '相关方'" class="bill-customer-preview__party">
           <LuckyInput v-model="field.value" :readonly="readonly" type="textarea" :rows="7" :maxlength="field.maxLength" :aria-label="field.label" placeholder="请输入" resize="none" />

@@ -82,6 +82,9 @@ import type { LuckyStatus } from './components'
 import PatternMailDialog from './components/PatternMailDialog.vue'
 import PatternKeywordInput from './components/PatternKeywordInput.vue'
 import DemoProductNavigationAccount from './components/DemoProductNavigationAccount.vue'
+import PreReviewAssistant from './pages/bill-receipt/PreReviewAssistant.vue'
+import BillCutoffCountdown from './pages/bill-receipt/BillCutoffCountdown.vue'
+import { portReviewAction, portReviewSample, preReviewCommands, selectPreReviewResults, type PreReviewCommand, type PreReviewMock, type PreReviewResult } from './pages/bill-receipt/pre-review-demo'
 import type BillDetailPatternComponent from './pages/bill-detail/BillDetailPattern.vue'
 import ReceiptActionDialog from './pages/bill-receipt/ReceiptActionDialog.vue'
 import { receiptActions, receiptVgmStatus, type ReceiptAction, type ReceiptActionValues, type ReceiptSplitGroup } from './pages/bill-receipt/receipt-actions'
@@ -371,19 +374,27 @@ const mobileNavRef = ref<HTMLDetailsElement | null>(null)
 const patternFrameRef = ref<HTMLElement | null>(null)
 const patternContentRef = ref<HTMLElement | null>(null)
 const patternPreviewOpen = ref(false)
+const detailPreviewOpen = ref(false)
+const demoActive = ref(false)
+const reviewOpen = ref(false)
 const previewStorageKey = 'lucky-pattern-preview'
 const savePreviewState = (page: 'list' | 'detail' | null) => {
   try {
-    if (page) sessionStorage.setItem(previewStorageKey, JSON.stringify({ page, recordKey: detailRecordKey.value }))
+    if (page) sessionStorage.setItem(previewStorageKey, JSON.stringify({ page, recordKey: detailRecordKey.value, demoActive: demoActive.value, reviewOpen: reviewOpen.value }))
     else sessionStorage.removeItem(previewStorageKey)
   } catch { /* Preview remains usable when session storage is unavailable. */ }
 }
-const handleDetailPreviewChange = (open: boolean) => {
+const handleDetailPreviewChange = (open: boolean, preserveReview = false) => {
   detailPreviewOpen.value = open
+  if (!open && !preserveReview) demoActive.value = false
   savePreviewState(open ? 'detail' : null)
 }
-const reviewOpen = ref(false)
-const reviewVersion = computed(() => reviewOpen.value ? 'proposal' : 'baseline')
+const reviewVersion = computed(() => demoActive.value ? 'proposal' : 'baseline')
+watch(reviewOpen, open => { if (open) demoActive.value = true }, { flush: 'sync' })
+watch(reviewOpen, () => {
+  if (patternPreviewOpen.value) savePreviewState('list')
+  else if (detailPreviewOpen.value) savePreviewState('detail')
+})
 watch([reviewOpen, patternMailOpen], ([review, mail]) => {
   if (!review || !mail) {
     pendingMailLocation = false
@@ -392,7 +403,6 @@ watch([reviewOpen, patternMailOpen], ([review, mail]) => {
 })
 const reviewRequirement = ref<RequirementId>('customer')
 const reviewDetailOpen = ref(false)
-const detailPreviewOpen = ref(false)
 const patternContentWidth = ref(0)
 const patternPreviewTableHeight = ref(640)
 let patternLayoutFrame = 0
@@ -471,6 +481,11 @@ type PatternRecord = {
   content: string
   contentSource?: 'msk-template'
   templateIssues?: import('./pages/bill-detail/bill-detail-record').BillTemplateIssue[]
+  preReview?: PreReviewMock
+  portConflictResolved?: boolean
+  preReviewSubmitted?: boolean
+  carrierConfirmed?: boolean
+  savedFieldIssues?: readonly string[]
   attachment: string
   principal: string
   customer: string
@@ -684,13 +699,8 @@ const patternRecordSeeds: PatternRecord[] = [
   }),
   makePatternRecord('row-8', {
     contentSource: 'msk-template',
-    templateIssues: [
-      { type: '表单校验', field: '申报域', description: '申报区域不一致：船司场景 US，表单区域为空' },
-      { type: '表单校验', field: '卸货港', description: '字段不匹配当前表单下拉值：YANGON' },
-    ],
     cutoff: '2026-04-25 17:00',
     status: 'info',
-    exception: 'COPY件异常',
     customer: '全球捷运',
     workOrder: '2848',
     handler: '黄健',
@@ -709,6 +719,7 @@ const patternRecordSeeds: PatternRecord[] = [
   makePatternRecord('row-10', {
     cutoff: '2026-04-25 17:00',
     status: 'success',
+    carrierConfirmed: true,
     customer: '全球捷运',
     workOrder: '2848',
     handler: '黄健',
@@ -757,6 +768,30 @@ const patternRecordSeeds: PatternRecord[] = [
 const patternStatusChildSequences: Record<string, number> = {}
 // Fixed sample clock keeps dates, countdowns and cutoff filters reproducible.
 const patternSampleTime = '2026-04-25 12:00'
+// Agent examples belong to individual records, not to the repeating list seeds.
+const submitReadyFixture = {
+  carrier: 'COSCO', contentSource: undefined, statusChildKey: 'preview-pending', statusLabel: '待生成预览件',
+  exception: '—', mergeType: '单票', mergeNo: '—', placeOfReceipt: 'NINGBO, CHINA', placeOfDelivery: 'COCHIN, INDIA',
+} satisfies Partial<PatternRecord>
+const patternPreReviewFixtures: Partial<Record<string, Partial<PatternRecord>>> = {
+  'row-1': { preReview: { request: {
+    sentAt: '10:20', material: '装箱清单', response: { channel: '补充邮件', receivedAt: '10:48', text: '已收到，我再找仓库确认。' },
+  } } },
+  'row-8': {
+    status: 'warning', statusKey: 'pending', statusChildKey: 'pending-review', statusLabel: '待处理',
+    templateIssues: [
+      { type: '表单校验', field: '申报域', description: '申报区域不一致：船司场景 US，表单区域为空' },
+      { type: '表单校验', field: '卸货港', description: '字段不匹配当前表单下拉值：YANGON' },
+    ],
+  },
+  'row-15': { destination: portReviewSample.original, placeOfReceipt: 'NINGBO, CHINA', placeOfDelivery: portReviewSample.original, preReview: { portConflict: true } },
+  'row-21': { ...submitReadyFixture, preReview: { materialsComplete: true, checkedAt: '11:46' } },
+  'row-29': { ...submitReadyFixture, preReview: {
+    materialsComplete: true, checkedAt: '11:53', request: {
+      sentAt: '10:15', material: '货描确认', response: { channel: '补充邮件', receivedAt: '11:42', text: '请按以下货描出单：\n货描：EMBEDDED STAINLESS STEEL PLATE' },
+    },
+  } },
+}
 const completePatternSample = (seed: PatternRecord, index: number): PatternRecord => {
   const cutoff = seed.cutoffWithin5h ? '2026-04-25 13:00' : index % 4 === 3 ? '2026-04-24 09:00' : '2026-04-26 17:00'
   const hoursRemaining = (Date.parse(cutoff.replace(' ', 'T')) - Date.parse(patternSampleTime.replace(' ', 'T'))) / 3600000
@@ -781,7 +816,7 @@ const completePatternSample = (seed: PatternRecord, index: number): PatternRecor
       `出口委托 · ${seed.origin.split(',')[0]} → ${seed.destination.split(',')[0]} · 附装箱清单与补料文件`,
     ][index % 3],
     note: index % 5 === 0 ? '客户要求出单前确认收货人信息' : '—',
-    feedback: index % 7 === 0 ? '等待客户确认' : '—',
+    feedback: index % 7 === 0 && !seed.preReview?.materialsComplete ? '等待客户确认' : '—',
   }
 }
 const patternRecords = reactive<PatternRecord[]>(Array.from({ length: 33 }, (_, index) => {
@@ -800,6 +835,7 @@ const patternRecords = reactive<PatternRecord[]>(Array.from({ length: 33 }, (_, 
     relatedOrder: `WO-2705292${sequence}`,
     statusChildKey,
     statusLabel: patternStatusChildLabels[statusChildKey] ?? seed.statusLabel,
+    ...patternPreReviewFixtures[`row-${index + 1}`],
   }, index)
 }))
 
@@ -1341,11 +1377,65 @@ const patternStatusFilteredRows = computed(() => {
   )
   return selectedChild ? statusRows.filter(selectedChild.matches) : statusRows
 })
+const preReviewEnabled = computed(() => patternPreviewOpen.value && reviewVersion.value === 'proposal' && patternPrimaryTab.value === 'bill-receive')
+const preReviewOpen = ref(false)
+const preReviewDock = ref<HTMLElement | null>(null)
+const preReviewCommand = ref<PreReviewCommand | null>(null)
+const preReviewApplied = ref<{ label: string; command: PreReviewCommand; keys: Set<string>; previousPage: number; previousScroll?: { left: number; top: number } }>()
+const preReviewRows = computed(() => patternDemoState.value === 'normal' ? patternStatusFilteredRows.value : [])
+const preReviewCutoffResults = computed(() => selectPreReviewResults(preReviewRows.value, 'cutoff'))
+const preReviewResults = computed(() => preReviewCommand.value === 'cutoff' ? preReviewCutoffResults.value
+  : preReviewCommand.value ? selectPreReviewResults(preReviewRows.value, preReviewCommand.value) : [])
+const preReviewRisk = computed(() => preReviewCutoffResults.value.some(row => row.sample?.state === 'judgment'))
+let preReviewReturn: { command: PreReviewCommand | null; panelTop: number; tableScroll?: { left: number; top: number } } | undefined
+
+function clearPreReviewResults(restorePage = true) {
+  const applied = preReviewApplied.value
+  if (!applied) return
+  preReviewApplied.value = undefined
+  if (restorePage) {
+    patternPage.value = applied.previousPage
+    const position = applied.previousScroll
+    if (position) void nextTick(() => patternTableShellRef.value?.querySelector<HTMLElement>('.el-scrollbar__wrap')?.scrollTo(position))
+  }
+}
+function applyPreReviewResults() {
+  const command = preReviewCommands.find(item => item.key === preReviewCommand.value)
+  if (!command || !preReviewResults.value.length) return
+  const scroller = patternTableShellRef.value?.querySelector<HTMLElement>('.el-scrollbar__wrap')
+  preReviewApplied.value = {
+    label: command.label, command: command.key, keys: new Set(preReviewResults.value.map(row => row.key)),
+    previousPage: preReviewApplied.value?.previousPage ?? patternPage.value,
+    previousScroll: preReviewApplied.value?.previousScroll ?? (scroller ? { left: scroller.scrollLeft, top: scroller.scrollTop } : undefined),
+  }
+  patternPage.value = 1
+  preReviewOpen.value = false
+  void nextTick(() => patternFrameRef.value?.querySelector<HTMLElement>('.pattern-pre-review-clear')?.focus({ preventScroll: true }))
+}
+function closePreReview() {
+  preReviewOpen.value = false
+  void nextTick(() => patternFrameRef.value?.querySelector<HTMLElement>('.pre-review-trigger button')?.focus({ preventScroll: true }))
+}
+watch(preReviewEnabled, enabled => { if (!enabled) preReviewOpen.value = false })
+watch(preReviewOpen, open => { if (open) preReviewCommand.value = null }, { flush: 'sync' })
+watch([demoActive, patternPrimaryTab], ([, tab], [, previousTab]) => {
+  clearPreReviewResults(tab === previousTab)
+  preReviewCommand.value = null
+  preReviewReturn = undefined
+})
+watch([patternApplied, patternStatus, patternStatusChild, patternDemoState], () => clearPreReviewResults(false))
+
 const patternSortedRows = computed(() => {
-  if (!patternSortProp.value || !patternSortOrder.value) return patternStatusFilteredRows.value
+  const applied = preReviewApplied.value
+  let rows = patternStatusFilteredRows.value
+  if (applied) {
+    const matched = new Set(selectPreReviewResults(rows.filter(row => applied.keys.has(row.key)), applied.command).map(row => row.key))
+    rows = rows.filter(row => matched.has(row.key))
+  }
+  if (!patternSortProp.value || !patternSortOrder.value) return rows
   const direction = patternSortOrder.value === 'ascending' ? 1 : -1
   const field = patternSortProp.value as keyof PatternRecord
-  return [...patternStatusFilteredRows.value].sort((left, right) => {
+  return [...rows].sort((left, right) => {
     const leftValue = String(left[field] ?? '')
     const rightValue = String(right[field] ?? '')
     return leftValue.localeCompare(rightValue, 'zh-CN') * direction
@@ -1851,14 +1941,35 @@ const handlePatternPageSizeChange = async () => {
 }
 
 const navigateToBillDetail = async (row: PatternRecord) => {
+  preReviewReturn = undefined
+  if (preReviewOpen.value) {
+    const scroller = patternTableShellRef.value?.querySelector<HTMLElement>('.el-scrollbar__wrap')
+    preReviewReturn = {
+      command: preReviewCommand.value,
+      panelTop: preReviewDock.value?.querySelector('.pre-review-assistant__body')?.scrollTop ?? 0,
+      tableScroll: scroller ? { left: scroller.scrollLeft, top: scroller.scrollTop } : undefined,
+    }
+  }
   await closePatternPreview(true)
   selectedRowId.value = row.key
   detailRecordKey.value = row.key
-  window.location.hash = 'pattern-detail'
+  const detailUrl = new URL(location.href)
+  detailUrl.searchParams.set('record', row.key)
+  detailUrl.hash = 'pattern-detail'
+  history.pushState(null, '', detailUrl)
   await ensureBillDetailPattern()
   await nextTick()
   restoreHashSection()
   await billDetailPattern.value?.openPreview()
+}
+
+const inspectPreReviewResult = async (result: PreReviewResult) => {
+  const row = preReviewRows.value.find(item => item.key === result.key)
+  if (!row) return
+  const sampleTarget = result.sample?.target
+  const target = preReviewCommand.value !== 'cutoff' || portReviewAction(sampleTarget) ? sampleTarget : undefined
+  await navigateToBillDetail(row)
+  if (target) await billDetailPattern.value?.locateReview(target)
 }
 
 const syncDetailToList = (values: BillFormValues) => {
@@ -1877,6 +1988,14 @@ const locateMskReview = async (target: MskReviewTarget) => {
 }
 
 const locateReviewFromList = async (target: ReviewTarget) => {
+  if (target === 'pre-review-assistant') {
+    if (!preReviewEnabled.value) {
+      if (patternDirty.value) return receiptNotify('info', '请先应用查询条件或重置，再打开提单接单的 Agent 助手')
+      if (patternPrimaryTab.value !== 'bill-receive') await applyPatternTab('bill-receive')
+    }
+    preReviewOpen.value = preReviewEnabled.value
+    return
+  }
   if (isMskReviewTarget(target)) return locateMskReview(target)
   if (patternMailOpen.value && target !== 'mail-preview') {
     patternMailOpen.value = false
@@ -1917,10 +2036,22 @@ const locateReviewFromList = async (target: ReviewTarget) => {
 
 const returnToPatternList = async () => {
   if (await billDetailPattern.value?.closePreview(true) === false) return
-  window.location.hash = 'patterns'
+  const listUrl = new URL(location.href)
+  listUrl.searchParams.delete('record')
+  listUrl.hash = 'patterns'
+  history.pushState(null, '', listUrl)
   await nextTick()
   restoreHashSection()
   await openPatternPreview()
+  const assistant = preReviewReturn
+  preReviewReturn = undefined
+  if (assistant && preReviewEnabled.value) {
+    preReviewOpen.value = true
+    preReviewCommand.value = assistant.command
+    await nextTick()
+    preReviewDock.value?.querySelector('.pre-review-assistant__body')?.scrollTo({ top: assistant.panelTop })
+    if (assistant.tableScroll) patternTableShellRef.value?.querySelector<HTMLElement>('.el-scrollbar__wrap')?.scrollTo(assistant.tableScroll)
+  }
 }
 
 const locateListTarget = async (target: ListTarget) => {
@@ -1946,10 +2077,6 @@ const openPatternVcMail = (row: PatternRecord) => {
   patternMailKind.value = 'vc'
 }
 
-const patternCutoffTone = (row: PatternRecord) => {
-  if (row.cutoffSecondary === '截单已超时') return 'overdue'
-  return row.cutoffWithin5h ? 'urgent' : 'remaining'
-}
 const patternBillKindStatus = (kind: PatternRecord['billKind']): LuckyStatus =>
   kind === '主单' || kind === '子单' ? 'warning' : kind === '合票' ? 'success' : 'progress'
 
@@ -2295,7 +2422,10 @@ const closePatternPreview = async (preserveReview = false) => {
   if (!patternPreviewOpen.value) return
   patternPreviewOpen.value = false
   savePreviewState(null)
-  if (!preserveReview) reviewOpen.value = false
+  if (!preserveReview) {
+    reviewOpen.value = false
+    demoActive.value = false
+  }
   document.body.classList.remove('pattern-preview-open')
   setPreviewBackgroundInert(false)
   await nextTick()
@@ -2308,6 +2438,7 @@ const handlePreviewKeydown = (event: KeyboardEvent) => {
   if (!patternPreviewOpen.value) return
   if (event.key === 'Escape') {
     if (event.defaultPrevented || (event.target instanceof Element && event.target.closest('.el-dialog, .el-popper'))) return
+    if (preReviewOpen.value) { event.preventDefault(); closePreReview(); return }
     if (reviewOpen.value) { event.preventDefault(); reviewOpen.value = false; return }
     event.preventDefault()
     void closePatternPreview()
@@ -2423,17 +2554,21 @@ onMounted(async () => {
   }
   await nextTick()
   try {
+    const recordKey = new URLSearchParams(location.search).get('record')
     const saved = sharedReview
-      ? { page: location.hash === '#pattern-detail' ? 'detail' : 'list', recordKey: new URLSearchParams(location.search).get('record') }
+      ? { page: location.hash === '#pattern-detail' ? 'detail' : 'list', recordKey: recordKey ?? (sharedRequirement === 'pre-review-agent' ? 'row-15' : null) }
       : JSON.parse(sessionStorage.getItem(previewStorageKey) ?? 'null')
     if (sharedReview) {
       reviewRequirement.value = sharedRequirement ?? 'customer'
       reviewDetailOpen.value = !!sharedRequirement
       reviewOpen.value = true
+    } else if ((saved?.page === 'list' && location.hash === '#patterns') || (saved?.page === 'detail' && location.hash === '#pattern-detail')) {
+      demoActive.value = saved.demoActive === true
+      reviewOpen.value = demoActive.value && saved.reviewOpen === true
     }
     if (saved?.page === 'list' && window.location.hash === '#patterns') await openPatternPreview()
     if (saved?.page === 'detail' && window.location.hash === '#pattern-detail') {
-      detailRecordKey.value = typeof saved.recordKey === 'string' ? saved.recordKey : ''
+      detailRecordKey.value = recordKey ?? (typeof saved.recordKey === 'string' ? saved.recordKey : '')
       await ensureBillDetailPattern()
       await nextTick()
       await billDetailPattern.value?.openPreview()
@@ -2822,6 +2957,7 @@ onBeforeUnmount(() => {
             <div><p class="section-kicker">06 / COMPONENTS</p><h2>表单</h2></div>
             <p>标签与正文统一 T4 14/22。表单错误提示使用 T5 12/20 和危险主色 #FF5733。是否阻断操作由业务校验决定。</p>
           </div>
+          <p>长表单的错误汇总默认定位到相关模块；有重复分组时定位到具体分组。目标折叠时先展开，再滚动并短暂高亮；具体错误仍显示在对应控件旁。已有字段直达入口继续保留，只有区域内仍难找到的高频错误才补充字段级定位。</p>
           <div id="component-form" class="demo-card demo-form-card">
             <LuckyForm :model="formDemo" label-width="84px" @submit.prevent="validateFormDemo">
               <span class="demo-label">左侧标签<span class="demo-label__meta">常规表单</span></span>
@@ -2986,7 +3122,7 @@ onBeforeUnmount(() => {
             <div class="pattern-frame__rail">
               <span id="pattern-preview-title" :title="`固定演示时间：${patternSampleTime}，倒计时与截单筛选以此为准`">{{ patternPreviewOpen ? '列表页 · 视口预览' : '提单接单 / VGM 提交' }} · 样例时间 04-25 12:00</span>
               <div class="pattern-frame__rail-actions">
-                <PatternRequirementReview v-if="patternPreviewOpen" v-model:open="reviewOpen" v-model:requirement="reviewRequirement" v-model:detail-open="reviewDetailOpen" page="list" @locate="locateReviewFromList" />
+                <PatternRequirementReview v-if="patternPreviewOpen" :beside-assistant="preReviewOpen" v-model:open="reviewOpen" v-model:requirement="reviewRequirement" v-model:detail-open="reviewDetailOpen" page="list" @locate="locateReviewFromList" />
                 <LuckySelect
                   v-if="!patternPreviewOpen"
                   v-model="patternDemoState"
@@ -3008,9 +3144,15 @@ onBeforeUnmount(() => {
                 </LuckyButton>
               </div>
             </div>
+            <div class="pattern-list-workspace" :class="{ 'has-pre-review-dock': preReviewEnabled && preReviewOpen }">
             <LuckyProductNavigation v-model="patternProductNavigationKey" :items="productNavigationItems" aria-label="页面范式产品导航">
               <template #account="{ compact }">
-                <DemoProductNavigationAccount :compact="compact" />
+                <div v-if="preReviewEnabled" class="pattern-account-controls">
+                  <PreReviewAssistant v-model:open="preReviewOpen" v-model:command="preReviewCommand"
+                    :dock="preReviewDock" :results="preReviewResults" :scope-count="preReviewRows.length" :cutoff-count="preReviewCutoffResults.length" :risk="preReviewRisk" @inspect="inspectPreReviewResult" @apply="applyPreReviewResults" />
+                  <DemoProductNavigationAccount :compact="compact" />
+                </div>
+                <DemoProductNavigationAccount v-else :compact="compact" />
               </template>
             </LuckyProductNavigation>
             <div ref="patternContentRef" class="pattern-frame__content">
@@ -3024,6 +3166,10 @@ onBeforeUnmount(() => {
                 <ElTabPane label="全部邮件" name="all-mail" />
                 <ElTabPane label="文件建单" name="file-order" />
               </LuckyTabs>
+              <div v-if="preReviewApplied" class="pattern-pre-review-filter">
+                <span>Agent 结果：{{ preReviewApplied.label }}</span>
+                <LuckyButton text type="primary" class="pattern-pre-review-clear" @click="clearPreReviewResults()">恢复原列表</LuckyButton>
+              </div>
               <div class="demo-toolbar demo-toolbar--filters">
                 <LuckySelect v-if="patternVisibleFilters.tag" v-model="patternFilters.tag" clearable :data-display="getPatternFilterDisplay('tag', '标签筛选')" aria-label="标签筛选" placeholder="标签筛选" class="pattern-filter-select" :class="{ 'pattern-filter--active': patternFilters.tag }">
                   <template #label="{ label: optionLabel }">标签筛选：{{ optionLabel }}</template>
@@ -3362,7 +3508,7 @@ onBeforeUnmount(() => {
                       <template v-else-if="column.key === 'cutoff'">
                         <span class="pattern-cell-stack">
                           {{ row.cutoff }}
-                          <small v-if="row.cutoffSecondary" :class="['pattern-countdown', `pattern-countdown--${patternCutoffTone(row)}`]">{{ row.cutoffSecondary }}</small>
+                          <BillCutoffCountdown :text="row.cutoffSecondary" :within5h="row.cutoffWithin5h" />
                         </span>
                       </template>
                       <template v-else-if="column.key === 'orderType'">
@@ -3480,7 +3626,10 @@ onBeforeUnmount(() => {
                       <template v-else-if="column.key === 'relatedVgm'">{{ formatPatternCellValue(row.hasVgm ? row.relatedVgm : undefined) }}</template>
                       <template v-else-if="column.key === 'content'">
                         <button type="button" class="pattern-content-text" @click.stop="openPatternMail(row)">{{ row.content }}</button>
-                        <LuckyTag v-if="row.contentSource === 'msk-template'" size="small" status="neutral" class="pattern-content-source">{{ row.templateIssues?.length ? '模板导入异常' : '标准模板导入' }}</LuckyTag>
+                        <template v-if="row.contentSource === 'msk-template'">
+                          <LuckyTag v-if="row.templateIssues?.length" size="small" status="danger" class="pattern-content-source"><CircleAlert :size="12" aria-hidden="true" />模板导入异常</LuckyTag>
+                          <LuckyTag v-else size="small" status="neutral" class="pattern-content-source">标准模板导入</LuckyTag>
+                        </template>
                       </template>
                       <template v-else-if="column.key === 'origin'">
                         <span class="pattern-cell-stack pattern-location-value"><span :title="row.origin.replace(/\s+/g, ' ')">{{ row.origin.replace(/\s+/g, ' ') }}</span><small :title="row.placeOfReceipt">{{ row.placeOfReceipt || '-' }}</small></span>
@@ -3529,6 +3678,8 @@ onBeforeUnmount(() => {
                   />
                 </div>
               </div>
+            </div>
+              <div ref="preReviewDock" v-show="preReviewEnabled && preReviewOpen" class="pattern-pre-review-dock" />
             </div>
           </div>
         </section>

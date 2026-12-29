@@ -12,7 +12,10 @@ try {
     await detail.locator('[aria-label="智能识别"].review-location-highlight').waitFor()
     if (version === 'baseline') {
       await panel.getByRole('button', { name: '关闭需求说明', exact: true }).click()
-      await detail.locator('.bill-detail-mail__message').last().locator('.pattern-mail-heading__toggle').click()
+      await detail.getByRole('button', { name: '关闭预览', exact: true }).click()
+      await page.locator('#pattern-detail').getByRole('button', { name: '预览详情', exact: true }).click()
+      const original = detail.locator('.bill-detail-mail__message').last()
+      if (!await original.getByRole('button', { name: '智能识别', exact: true }).isVisible()) await original.locator('.pattern-mail-heading__toggle').click()
     }
     const body = detail.locator('[aria-label="委托正文"]')
     const initialHeight = await body.evaluate(element => element.getBoundingClientRect().height)

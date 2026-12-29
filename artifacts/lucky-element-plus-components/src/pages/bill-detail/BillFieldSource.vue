@@ -4,7 +4,8 @@ import { ArrowRightToLine, Clock, FileText, Globe, Link, Mail, PencilLine, Scan,
 import { LuckyButton, LuckyPopover, LuckyTable, LuckyTableColumn, LuckyTooltip } from '../../components'
 import type { BillFieldSource, BillSourceKind } from './bill-field-sources'
 
-const props = defineProps<{ label: string; displayLabel?: string; sources: BillFieldSource[]; referenceDisabled?: boolean; referenceHint?: string; syncLabel?: string; defaultKind?: BillSourceKind }>()
+const props = defineProps<{ label: string; displayLabel?: string; sources: BillFieldSource[]; referenceDisabled?: boolean; referenceHint?: string; syncLabel?: string; defaultKind?: BillSourceKind; compare?: boolean }>()
+const emit = defineEmits<{ reference: [BillFieldSource] }>()
 const value = defineModel<string>('value', { required: true })
 const sourceTypes = {
   file: { name: '文件识别', icon: Scan }, template: { name: '标准模板', icon: FileText },
@@ -43,6 +44,7 @@ async function close() {
 }
 function reference(record: BillFieldSource) {
   if (props.referenceDisabled) return
+  if (props.compare) { emit('reference', record); void close(); return }
   selectedId.value = record.id
   manuallyChanged.value = false
   if (value.value !== record.cleaned) {
@@ -66,17 +68,17 @@ function reference(record: BillFieldSource) {
         </LuckyButton>
       </template>
       <section ref="content" role="dialog" :aria-label="`${label}来源`" tabindex="-1" class="bill-source-content" @keydown.esc.stop.prevent="close">
-        <p v-if="referenceDisabled" class="bill-source-content__hint">{{ referenceHint ?? '同收货人，取值随收货人同步。' }}</p>
-        <LuckyTable :data="sources" row-key="id" row-class-name="bill-source-record" border max-height="min(400px, calc(100vh - 192px))" empty-text="暂无来源记录" class="bill-source-table">
+        <p v-if="referenceDisabled" class="bill-source-content__hint">{{ referenceHint ?? '同收货人详情，取值随收货人详细信息同步。' }}</p>
+        <LuckyTable :data="compare ? sources.filter(source => !source.id.startsWith('adopted-')) : sources" row-key="id" row-class-name="bill-source-record" border max-height="min(400px, calc(100vh - 192px))" empty-text="暂无来源记录" class="bill-source-table">
           <LuckyTableColumn label="字段来源" :width="132" :resizable="false" align="left">
             <template #default="{ row }">
-              <span class="bill-source-record__source"><component :is="sourceTypes[row.kind as BillSourceKind].icon" :size="16" />{{ sourceTypes[row.kind as BillSourceKind].name }}</span>
+              <span class="bill-source-record__source"><component :is="sourceTypes[row.kind as BillSourceKind].icon" :size="16" />{{ row.label ?? sourceTypes[row.kind as BillSourceKind].name }}</span>
             </template>
           </LuckyTableColumn>
           <LuckyTableColumn label="清洗值" :min-width="240" :resizable="false" align="left">
             <template #default="{ row }">
               <div class="bill-source-record__cleaned">
-                <LuckyButton text :disabled="referenceDisabled" aria-label="引用清洗值" title="引用清洗值" @click="reference(row)"><ArrowRightToLine :size="16" /></LuckyButton>
+                <LuckyButton text :disabled="referenceDisabled" :aria-label="row.label ? '引用清洗值：' + row.label : '引用清洗值'" title="引用清洗值" @click="reference(row)"><ArrowRightToLine :size="16" /></LuckyButton>
                 <LuckyTooltip placement="top" :show-after="300" :append-to="appendTo">
                   <template #content><span class="bill-source-record__full-value">{{ row.cleaned || '（空值）' }}</span></template>
                   <span class="bill-source-record__value" data-source-value="cleaned">{{ row.cleaned || '（空值）' }}</span>

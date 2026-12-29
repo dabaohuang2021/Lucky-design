@@ -8,6 +8,10 @@ try {
   await page.goto(`${process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'}/#patterns`, { waitUntil: 'networkidle' })
   const list = page.locator('#pattern-list')
   await list.getByRole('button', { name: '视口预览' }).click()
+  // Use the COSCO fixture with the standard two-submission demo, not the Agent's waiting-for-material sample.
+  await list.locator('.pattern-keyword-input input').fill('COSU69287')
+  await list.locator('.pattern-filter-actions').getByRole('button', { name: /查询/ }).first().click()
+  await list.getByRole('button', { name: 'COSU69287·10521', exact: true }).waitFor()
   const listWidth = (await list.boundingBox()).width
   assert.equal(await list.getByLabel('原型状态演示').count(), 0)
   assert.equal(await list.locator('.pattern-frame__rail .pattern-frame__width:visible').count(), 0)
@@ -57,8 +61,8 @@ try {
   assert.equal(await detail.locator('.bill-customer-reference-trigger.review-location-highlight').count(), 1)
   assert.equal(await detail.locator('.pattern-mail-heading.review-location-highlight').count(), 0)
   await detailPanel.getByRole('button', { name: '关闭需求说明' }).click()
-  assert.equal(await detail.locator('.bill-customer-submission:visible').count(), 1)
-  assert.equal(await detail.locator('[data-submission-id="customer-1"]:visible').count(), 1)
+  assert.equal(await detailPanel.count(), 0)
+  assert.equal(await detail.locator('.bill-customer-submission:visible').count(), 2, 'hiding the explanation keeps the demo version')
   await detail.getByRole('button', { name: '演示说明' }).click()
   assert.equal(await detail.locator('.bill-customer-submission:visible').count(), 2)
   await detailPanel.getByRole('button', { name: '客户多次提交补料资料', exact: true }).click()

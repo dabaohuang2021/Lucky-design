@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown } from '@lucide/vue'
 
-defineProps<{ title: string; expanded?: boolean }>()
+withDefaults(defineProps<{ title: string; expanded?: boolean }>(), { expanded: undefined })
 const emit = defineEmits<{ toggle: [] }>()
 </script>
 
@@ -10,7 +10,7 @@ const emit = defineEmits<{ toggle: [] }>()
     <h4>
       <component :is="expanded === undefined ? 'span' : 'button'" class="bill-section-heading__title" :type="expanded === undefined ? undefined : 'button'" :aria-expanded="expanded" @click="expanded === undefined ? undefined : emit('toggle')">
         <span class="bill-section-heading__icon" aria-hidden="true"><slot name="icon" /></span>
-        <span>{{ title }}</span>
+        <slot name="title"><span>{{ title }}</span></slot>
         <ChevronDown v-if="expanded !== undefined" :size="16" class="bill-section-heading__caret" :class="{ 'is-expanded': expanded }" aria-hidden="true" />
       </component>
     </h4>
