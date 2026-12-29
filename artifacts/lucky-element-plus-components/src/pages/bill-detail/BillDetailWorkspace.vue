@@ -29,14 +29,15 @@ import { isMskReviewTarget, type DetailTarget } from '../../pattern-review/requi
 import { createBillPartyExtensionFields, createBillSourceFields, type BillFieldSource as SourceRecord } from './bill-field-sources'
 import type { BillDetailRecord, BillFormValues, BillSupplementPatch } from './bill-detail-record'
 import { receiptDetailButtonMatrix, type ReceiptAction } from '../bill-receipt/receipt-actions'
-import { awaitsPreReviewConfirmation, portReviewSample, supplementedCargoDescription } from '../bill-receipt/pre-review-demo'
+import { portReviewSample, supplementedCargoDescription } from '../bill-receipt/pre-review-demo'
 import BillCutoffCountdown from '../bill-receipt/BillCutoffCountdown.vue'
 import type { LuckyStatus } from '../../components/types'
 
 const props = defineProps<{ rowActions?: ReceiptAction[]; tagOptions?: string[]; billNumber?: string; record?: BillDetailRecord; statusLabel?: string; statusTone?: LuckyStatus; reviewVersion?: 'baseline' | 'proposal' }>()
 const emit = defineEmits<{ 'return-list': []; 'row-action': [action: ReceiptAction]; 'record-saved': [values: BillFormValues]; 'supplement-saved': [patch: BillSupplementPatch] }>()
 const actionDropdown = ref<InstanceType<typeof ElDropdown>>()
-const detailButtons = computed(() => props.reviewVersion === 'proposal' && props.record?.preReviewSubmitted ? [] : receiptDetailButtonMatrix[props.record?.statusLabel ?? props.statusLabel ?? '待生成预览件'] ?? [])
+const submittedReadOnly = computed(() => !!props.record?.preReviewSubmitted)
+const detailButtons = computed(() => submittedReadOnly.value ? [] : receiptDetailButtonMatrix[props.record?.statusLabel ?? props.statusLabel ?? '待生成预览件'] ?? [])
 const copyBillNumber = async () => {
   try {
     await navigator.clipboard.writeText(props.billNumber ?? 'DEMO-MBL-001')
@@ -128,6 +129,7 @@ const collaborationLabels = { tags: '标签', note: '备注', feedback: '反馈'
 const collaborationValue = (key: 'tags' | 'note' | 'feedback') => key === 'tags' ? collaboration.tags.join('；') : collaboration[key]
 const editorTitle = computed(() => `${collaborationValue(editorMode.value) ? '修改' : '添加'}${collaborationLabels[editorMode.value]}`)
 function openEditor(key: 'tags' | 'note' | 'feedback') {
+  if (submittedReadOnly.value) return
   editorMode.value = key
   editorText.value = key === 'tags' ? '' : collaboration[key]
   editorTags.value = [...collaboration.tags]
@@ -790,42 +792,57 @@ function qualityField(issue: string) {
   if (issue === '卸货港：' + portConflictError.value) return '卸货港'
   if (issue === portDeliveryError.value) return '目的地'
   if (issue === portRemarkError.value) return '提单备注-BL显示'
+  if (issue.startsWith('EORI：')) return 'EORI'
+  if (issue === mskDeclarationError.value) return '货物申报模式'
+  if (issue === mskTransitError.value) return '转运条款'
+  const companyRole = form.party.companyLookup && mskRoles.find(role => issue === companyError(role))
+  if (companyRole) return companyRole + '公司名称'
   if (issue === '出单方式不能为空') return '出单方式'
   if (issue === longLinkError.value) return '超长链接'
+  if (issue.startsWith('货描与客户补充资料不一致')) return '货描'
+  if (issue.startsWith('免堆期天数：')) return '免堆期天数'
+  if (issue.startsWith('免箱期天数：')) return '免箱期天数'
+  if (/^最多填写 \d+ 个邮箱$/.test(issue)) return '回执接收邮箱'
   return fieldQualityIssues.value.find(field => field.message === issue)?.label
 }
 function qualityTarget(issue: string) {
   if (issue.startsWith('箱号列表：')) return detailFormBody.value?.querySelector<HTMLElement>('.bill-container-preview')
+  const cargo = /^货物 (\d+)：/.exec(issue)
+  if (cargo) return detailFormBody.value?.querySelectorAll<HTMLElement>('.bill-msk-cargo__header')[Number(cargo[1]) - 1]
   const label = qualityField(issue)
   if (!label) return
   const control = detailFormBody.value?.querySelector<HTMLElement>('[aria-label="' + CSS.escape(label) + '"]')
-  return control?.closest<HTMLElement>('.el-form-item, .bill-party-details')
+  const companyLookup = label.endsWith('公司名称') && detailFormBody.value?.querySelector<HTMLElement>(
+    '[aria-label="查询' + CSS.escape(label.slice(0, -4)) + '公司"]',
+  )
+  return (control || companyLookup || undefined)?.closest<HTMLElement>('.el-form-item, .bill-party-details')
 }
 async function locateQualityField(issue: string) {
   const field = qualityTarget(issue)
-  if (!field) return
-  if (props.reviewVersion === 'proposal') {
-    finalCheckOpen.value = true
-    lastErrorTarget.value = field
-    currentError.value = issue
-  }
+  if (field) await focusQualityTarget(field, issue)
+}
+async function focusQualityTarget(field: HTMLElement, issue = '') {
+  finalCheckOpen.value = true
+  lastErrorTarget.value = field
+  currentError.value = issue
   toolOpen.value = false
   await nextTick()
   field.scrollIntoView({ block: 'center', behavior: 'instant' })
   highlightReviewLocation(field)
-  if (props.reviewVersion === 'proposal') {
-    if (!field.hasAttribute('tabindex')) field.tabIndex = -1
-    field.focus({ preventScroll: true })
-  }
+  if (!field.hasAttribute('tabindex')) field.tabIndex = -1
+  field.focus({ preventScroll: true })
 }
 const finalCheckOpen = ref(false)
 const lastErrorTarget = ref<HTMLElement>()
 const currentError = ref('')
-function stepQualityError(direction: 1 | -1) {
-  const targets = qualityIssues.value.flatMap(issue => {
+function orderedQualityTargets() {
+  return qualityIssues.value.flatMap(issue => {
     const field = qualityTarget(issue)
     return field ? [{ issue, field }] : []
   }).sort((a, b) => a.field.compareDocumentPosition(b.field) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : a.field === b.field ? 0 : 1)
+}
+function stepQualityError(direction: 1 | -1) {
+  const targets = orderedQualityTargets()
   const last = lastErrorTarget.value
   const position = targets.findIndex(entry => entry.issue === currentError.value)
   const relative = direction === 1 ? targets : [...targets].reverse()
@@ -834,10 +851,11 @@ function stepQualityError(direction: 1 | -1) {
   if (next) void locateQualityField(next.issue)
 }
 function handleQualityShortcut(event: KeyboardEvent) {
-  if (props.reviewVersion !== 'proposal' || props.record?.preReviewSubmitted || !workspace.value?.closest('.bill-detail-preview') || !qualityIssues.value.length || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
+  const preview = workspace.value?.closest('.bill-detail-preview')
+  if (props.reviewVersion !== 'proposal' || props.record?.preReviewSubmitted || !preview || !qualityIssues.value.length || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
   const target = event.target
   if (!(target instanceof HTMLElement) || target.closest('input, textarea, select, [contenteditable], [role="textbox"], [role="combobox"]')) return
-  if (target !== document.body && !workspace.value.contains(target)) return
+  if (target !== document.body && !preview.contains(target)) return
   const dialog = target.closest('[role="dialog"]:not(.bill-detail-preview)')
   if (dialog && !(toolOpen.value && activeTool.value === 'AI 质检')) return
   if (['[', '【', ']', '】'].includes(event.key)) {
@@ -847,8 +865,7 @@ function handleQualityShortcut(event: KeyboardEvent) {
 }
 const qualityIssues = computed(() => [
   portConflictError.value && '卸货港：' + portConflictError.value, portDeliveryError.value, portRemarkError.value,
-  portReview.value && requiredError(fields.出单方式.value, '出单方式'),
-  portReview.value && fields.单据类型.value === '合单' && requiredError(mergedBillNumbers.value, '合单单号'),
+  requiredError(fields.出单方式.value, '出单方式'),
   ...fieldQualityIssues.value.map(issue => issue.message),
   completePreReviewSample && autoFilledCargoDescription && fields.货描.value.trim() && fields.货描.value !== autoFilledCargoDescription
     ? '货描与客户补充资料不一致，请核对' : '',
@@ -872,25 +889,28 @@ const qualityIssues = computed(() => [
     ] : []),
   ] : []),
 ].filter((issue): issue is string => typeof issue === 'string' && !!issue))
-const showAwaitingConfirmation = computed(() => portReview.value && !qualityIssues.value.length && awaitsPreReviewConfirmation(props.record))
-
-function finalCheck() {
+async function submitDemo() {
+  if (submittedReadOnly.value) return
   finalCheckOpen.value = true
-  if (portReview.value && fields.单据类型.value === '合单') mergedBillTouched.value = true
-  if (!qualityIssues.value.length && !showAwaitingConfirmation.value) saveDraft()
-}
-
-function submitPreReview() {
-  if (!showAwaitingConfirmation.value) return
-  toolOpen.value = false
+  if (fields.单据类型.value === '合单') mergedBillTouched.value = true
+  const issueCount = qualityIssues.value.length + templateIssues.value.length
+  if (issueCount) {
+    ElMessage({ message: '未提交：还有 ' + issueCount + ' 项问题，修正后再提交', type: 'warning', customClass: 'lucky-theme', appendTo: workspace.value })
+    await nextTick()
+    const templateSummary = templateIssues.value.length && detailFormBody.value?.querySelector<HTMLElement>('.bill-template-issues > summary')
+    const first = orderedQualityTargets()[0]
+    if (templateSummary) await focusQualityTarget(templateSummary)
+    else if (first) await focusQualityTarget(first.field, first.issue)
+    return
+  }
   persistDraft(true)
 }
 
 async function runTool(label: string) {
   if (label === '复制链接') { openCustomerPreview(); return }
   if (label === '发送邮件') { previewRecordsRef.value?.openComposer(); return }
-  if (portReview.value && ['强制提交船司', '提交船公司', '提交预览件'].includes(label)) {
-    finalCheck()
+  if (props.record && ['强制提交船司', '提交船公司', '提交预览件'].includes(label)) {
+    await submitDemo()
     return
   }
   if (['强制提交船司', '提交船公司', '提交预览件'].includes(label) && fields.单据类型.value === '合单') {
@@ -924,6 +944,7 @@ const longLinkModified = computed(() => {
   )
 })
 function openTextEditor(edit: BillTextEdit) {
+  if (submittedReadOnly.value) return
   textEdit.value = edit
 }
 function editLongField(label: '超长链接' | '提单备注-BL显示' | '提单备注-BL不显示') {
@@ -1036,7 +1057,7 @@ const tools = [
         </PatternPdfPreview>
         </div>
         <div v-show="evidenceTab === 'preview'" class="bill-detail-evidence__body">
-          <BillPreviewRecords ref="previewRecordsRef" :append-to="workspace" :issues="qualityIssues" :bill="billNumber || 'DEMO-MBL-001'" @count="previewRecordCount = $event" />
+          <BillPreviewRecords ref="previewRecordsRef" :append-to="workspace" :readonly="submittedReadOnly" :issues="qualityIssues" :bill="billNumber || 'DEMO-MBL-001'" @count="previewRecordCount = $event" />
         </div>
         <div v-show="evidenceTab === 'mail'" class="bill-detail-mail">
           <div class="bill-detail-mail__history-bar">
@@ -1045,7 +1066,7 @@ const tools = [
           <section v-for="submission in visibleCustomerSubmissions" :key="submission.id" :data-submission-id="submission.id" class="bill-detail-mail__message bill-customer-submission" :class="{ 'is-expanded': expandedMail === submission.id }">
             <PatternMailHeader subject="客户已提交补充资料" :time="submission.time" direction="received" sender="customer@lucky.example" recipient="operations@lucky.example" collapsible :expanded="expandedMail === submission.id" :unread="submission.unread" excerpt="客户已填写相关方、港口及箱货资料，请核对并引用。" @toggle="toggleCustomerMail(submission.id)">
               <template #actions>
-                <LuckyPopover :visible="referenceTreeOpen && activeCustomerId === submission.id" @update:visible="referenceTreeOpen = $event" trigger="manual" placement="bottom-end" :width="280" :append-to="workspace" popper-class="bill-customer-reference-popper" :show-arrow="false" :popper-options="{ modifiers: [{ name: 'preventOverflow', options: { altAxis: true, padding: 12 } }] }">
+                <LuckyPopover v-if="!submittedReadOnly" :visible="referenceTreeOpen && activeCustomerId === submission.id" @update:visible="referenceTreeOpen = $event" trigger="manual" placement="bottom-end" :width="280" :append-to="workspace" popper-class="bill-customer-reference-popper" :show-arrow="false" :popper-options="{ modifiers: [{ name: 'preventOverflow', options: { altAxis: true, padding: 12 } }] }">
                   <template #reference><LuckyButton link class="bill-customer-reference-trigger" aria-label="一键引用" @click.stop="prepareReferenceTree(submission.id)"><CornerUpRight :size="16" />一键引用</LuckyButton></template>
                   <div class="bill-customer-reference-tree" @click.stop>
                     <div class="bill-customer-reference-tree__heading"><strong>选择引用内容</strong><span>{{ referenceTreeSelection.length }} / {{ customerReferenceKeys.length }}</span></div>
@@ -1081,22 +1102,22 @@ const tools = [
           </section>
           <section class="bill-detail-mail__message" :class="{ 'is-expanded': expandedMail === 'original' }">
             <PatternMailHeader v-if="expandedMail !== 'original'" :subject="`${detailMail.content} · ${detailMail.billKind}`" :time="detailMail.createdAt" :excerpt="`${detailMail.bill}，请按附件资料办理提单补料，核对收发货人、箱号、件毛体及船公司信息。`" direction="received" collapsible @toggle="expandedMail = 'original'" />
-            <PatternMailDialog v-else :row="detailMail" :extraction-text="extractionText" :append-to="workspace" embedded expanded @toggle="expandedMail = ''"><template #body-actions><BillMailExtraction :append-to="workspace" :text="extractionText" @adopt="adoptMailFields($event)" /></template></PatternMailDialog>
+            <PatternMailDialog v-else :row="detailMail" :extraction-text="extractionText" :append-to="workspace" embedded expanded @toggle="expandedMail = ''"><template #body-actions><BillMailExtraction v-if="!submittedReadOnly" :append-to="workspace" :text="extractionText" @adopt="adoptMailFields($event)" /></template></PatternMailDialog>
           </section>
         </div>
       </aside>
       <div class="bill-detail-form" aria-label="提单信息">
         <header class="bill-detail-form__header">
           <div class="bill-detail-actions">
-            <div class="bill-detail-actions__context"><LuckyButton @click="emit('return-list')">返回列表</LuckyButton><LuckyTag status="info" variant="outline">MBL</LuckyTag><LuckyTag :status="props.statusTone ?? 'warning'">{{ props.statusLabel ?? '待生成预览件' }}</LuckyTag></div>
-            <div class="bill-detail-actions__buttons"><BillCutoffCountdown :text="props.record?.cutoffSecondary" :within5h="props.record?.cutoffWithin5h" /><LuckyButton v-if="portReview && !record?.preReviewSubmitted" @click="finalCheck">提交前检查</LuckyButton><LuckyButton v-for="action in detailButtons.filter(action => action !== '保存草稿')" :key="action" type="primary" @click="action === '处理' ? emit('row-action', '处理') : runTool(action)">{{ action }}</LuckyButton><div v-if="detailButtons.includes('保存草稿')" class="bill-detail-save-actions" role="group" aria-label="草稿与更多操作"><LuckyButton class="bill-detail-save-button" :title="draftSaved && !dirty ? '已保存到本次会话，刷新后不保留；未提交服务器' : '仅保存到本次会话，刷新后不保留'" @click="saveDraft">保存草稿</LuckyButton><ElDropdown ref="actionDropdown" @keydown.esc.stop.prevent="actionDropdown?.handleClose()" trigger="click" placement="bottom-end" :append-to="workspace" popper-class="lucky-theme receipt-actions-menu" @command="emit('row-action', $event)">
+            <div class="bill-detail-actions__context"><LuckyButton @click="emit('return-list')">返回列表</LuckyButton><LuckyTag status="info" variant="outline">MBL</LuckyTag><LuckyTag :status="submittedReadOnly ? 'success' : props.statusTone ?? 'warning'">{{ submittedReadOnly ? '已模拟提交' : props.statusLabel ?? '待生成预览件' }}</LuckyTag></div>
+            <div class="bill-detail-actions__buttons"><BillCutoffCountdown :text="props.record?.cutoffSecondary" :within5h="props.record?.cutoffWithin5h" /><LuckyButton v-for="action in detailButtons.filter(action => action !== '保存草稿')" :key="action" type="primary" @click="action === '处理' ? emit('row-action', '处理') : runTool(action)">{{ action }}</LuckyButton><div v-if="detailButtons.includes('保存草稿')" class="bill-detail-save-actions" role="group" aria-label="草稿与更多操作"><LuckyButton class="bill-detail-save-button" :title="draftSaved && !dirty ? '已保存到本次会话，刷新后不保留；未提交服务器' : '仅保存到本次会话，刷新后不保留'" @click="saveDraft">保存草稿</LuckyButton><ElDropdown ref="actionDropdown" @keydown.esc.stop.prevent="actionDropdown?.handleClose()" trigger="click" placement="bottom-end" :append-to="workspace" popper-class="lucky-theme receipt-actions-menu" @command="emit('row-action', $event)">
               <LuckyButton class="bill-detail-save-more" aria-label="更多委托操作" :disabled="!props.rowActions?.length"><ChevronDown :size="16" :stroke-width="1.75" /></LuckyButton>
               <template #dropdown><ElDropdownMenu @keydown.esc.stop.prevent="actionDropdown?.handleClose()"><ElDropdownItem v-for="(action, index) in props.rowActions" :key="action" :command="action" :divided="index > 0 && ['转为拆单', '关闭'].includes(action) && !['转为拆单', '关闭'].includes(props.rowActions![index - 1]!)">{{ action }}</ElDropdownItem></ElDropdownMenu></template>
             </ElDropdown></div></div>
           </div>
           <div ref="summary" class="bill-detail-summary" :class="{ 'bill-detail-summary--compact': compactTools }">
-            <div class="bill-detail-summary__items"><LuckyTag variant="outline" :class="{ 'pattern-bill-kind--single': (props.record?.billKind ?? '单票') === '单票' }" :status="props.record?.billKind === '主单' || props.record?.billKind === '子单' ? 'warning' : props.record?.billKind === '合票' ? 'success' : 'progress'">{{ props.record?.billKind ?? '单票' }}</LuckyTag><span>{{ props.billNumber ?? 'DEMO-MBL-001' }}</span><LuckyButton text class="bill-detail-icon-action" aria-label="复制提单号" @click="copyBillNumber"><Copy :size="14" /></LuckyButton><span class="bill-detail-summary__muted">客户：<b>{{ props.record?.customer ?? '样例客户' }}</b></span><span class="bill-detail-summary__muted">船公司：<b v-if="isMsk">MSK</b><LuckySelect value-on-clear="" v-else v-model="submissionChannel" :class="{ 'is-modified': savedValues && submissionChannel !== savedValues.submissionChannel }" class="bill-detail-channel-select" aria-label="补料提交渠道" @change="changeSubmissionChannel" filterable clearable><ElOption v-for="channel in submissionChannels" :key="channel.value" :value="channel.value" :label="channel.label" /></LuckySelect></span><span class="bill-detail-summary__muted">账号：<LuckySelect value-on-clear="" v-model="submissionAccount" :class="{ 'is-modified': savedValues && submissionAccount !== savedValues.submissionAccount }" class="bill-detail-account-select" aria-label="补料提交账号" filterable clearable><ElOption v-for="account in submissionAccounts" :key="account" :value="account" :label="account" /></LuckySelect></span></div>
-            <div class="bill-detail-summary__tools"><LuckyButton v-for="tool in tools" :key="tool.label" type="primary" text :aria-label="tool.label" :title="tool.label" @click="runTool(tool.label)"><component :is="tool.icon" :size="14" /><span class="bill-detail-tool__label">{{ tool.label }}</span></LuckyButton><BillSourceHelp /></div>
+            <div class="bill-detail-summary__items"><LuckyTag variant="outline" :class="{ 'pattern-bill-kind--single': (props.record?.billKind ?? '单票') === '单票' }" :status="props.record?.billKind === '主单' || props.record?.billKind === '子单' ? 'warning' : props.record?.billKind === '合票' ? 'success' : 'progress'">{{ props.record?.billKind ?? '单票' }}</LuckyTag><span>{{ props.billNumber ?? 'DEMO-MBL-001' }}</span><LuckyButton text class="bill-detail-icon-action" aria-label="复制提单号" @click="copyBillNumber"><Copy :size="14" /></LuckyButton><span class="bill-detail-summary__muted">客户：<b>{{ props.record?.customer ?? '样例客户' }}</b></span><span class="bill-detail-summary__muted">船公司：<b v-if="isMsk">MSK</b><LuckySelect value-on-clear="" v-else v-model="submissionChannel" :disabled="submittedReadOnly" :class="{ 'is-modified': savedValues && submissionChannel !== savedValues.submissionChannel }" class="bill-detail-channel-select" aria-label="补料提交渠道" @change="changeSubmissionChannel" filterable clearable><ElOption v-for="channel in submissionChannels" :key="channel.value" :value="channel.value" :label="channel.label" /></LuckySelect></span><span class="bill-detail-summary__muted">账号：<LuckySelect value-on-clear="" v-model="submissionAccount" :disabled="submittedReadOnly" :class="{ 'is-modified': savedValues && submissionAccount !== savedValues.submissionAccount }" class="bill-detail-account-select" aria-label="补料提交账号" filterable clearable><ElOption v-for="account in submissionAccounts" :key="account" :value="account" :label="account" /></LuckySelect></span></div>
+            <div class="bill-detail-summary__tools"><LuckyButton v-for="tool in (submittedReadOnly ? tools.filter(item => item.label === 'AI 质检') : tools)" :key="tool.label" type="primary" text :aria-label="tool.label" :title="tool.label" @click="runTool(tool.label)"><component :is="tool.icon" :size="14" /><span class="bill-detail-tool__label">{{ tool.label }}</span></LuckyButton><BillSourceHelp /></div>
           </div>
           <div class="bill-detail-collaboration">
             <LuckyTag v-if="reviewVersion === 'proposal' && qualityIssues.length && !record?.preReviewSubmitted" status="danger" class="bill-detail-error-count" role="status" :aria-label="qualityIssues.length + ' 项错误'" title="[ / 【 上一条错误，] / 】 下一条错误">
@@ -1105,19 +1126,15 @@ const tools = [
             <LuckyTag class="bill-detail-handler">处理人：{{ props.record?.handler ?? 'Demo' }}</LuckyTag>
             <span v-for="key in (['tags', 'note', 'feedback'] as const)" :key="key" class="bill-detail-collaboration__item">
               <LuckyTooltip v-if="collaborationValue(key)" :content="collaborationValue(key)" :show-after="300" :append-to="workspace">
-                <LuckyCapsule class="pattern-supplement-entry bill-detail-collaboration__text" :aria-label="`修改${collaborationLabels[key]}：${collaborationValue(key)}`" @click="openEditor(key)"><span class="pattern-supplement-entry__text">{{ collaborationValue(key) }}</span></LuckyCapsule>
+                <LuckyCapsule :disabled="submittedReadOnly" class="pattern-supplement-entry bill-detail-collaboration__text" :aria-label="`修改${collaborationLabels[key]}：${collaborationValue(key)}`" @click="openEditor(key)"><span class="pattern-supplement-entry__text">{{ collaborationValue(key) }}</span></LuckyCapsule>
               </LuckyTooltip>
-              <LuckyCapsule v-else class="pattern-supplement-empty" appearance="dashed" @click="openEditor(key)"><Plus :size="16" :stroke-width="1.75" />{{ collaborationLabels[key] }}</LuckyCapsule>
+              <LuckyCapsule v-else-if="!submittedReadOnly" class="pattern-supplement-empty" appearance="dashed" @click="openEditor(key)"><Plus :size="16" :stroke-width="1.75" />{{ collaborationLabels[key] }}</LuckyCapsule>
             </span>
           </div>
         </header>
-        <div v-if="portReview && (showAwaitingConfirmation || record?.preReviewSubmitted)" class="bill-pre-review-check">
-          <span role="status" class="bill-pre-review-check__status">{{ record?.preReviewSubmitted ? '已模拟提交 · 未发送船公司' : '待人工确认' }}</span>
-          <LuckyButton v-if="showAwaitingConfirmation" type="primary" @click="submitPreReview">确认并模拟提交</LuckyButton>
-        </div>
         <div ref="detailFormBody" class="bill-detail-form__body" @scroll.passive="updateBackToTop">
-          <p v-if="portReview && (showAwaitingConfirmation || record?.preReviewSubmitted)" tabindex="-1" class="bill-pre-review-ready">{{ record?.preReviewSubmitted ? '本票已完成模拟提交，不会向船公司发送数据。' : '资料齐全，提交前检查通过。请浏览整单后确认。' }}</p>
-          <p v-if="reviewVersion === 'proposal' && completePreReviewSample && !customerReply && !qualityIssues.length" tabindex="-1" class="bill-pre-review-ready">预审未发现待处理项。请浏览整单，再决定是否提交。</p>
+          <p v-if="submittedReadOnly" role="status" class="bill-pre-review-ready">已模拟提交 · 未发送船公司</p>
+          <p v-if="reviewVersion === 'proposal' && completePreReviewSample && !customerReply && !qualityIssues.length && !submittedReadOnly" tabindex="-1" class="bill-pre-review-ready">预审未发现待处理项。请浏览整单，再决定是否提交。</p>
           <details v-if="templateIssues.length" class="bill-detail-group bill-template-issues" open>
             <summary><CircleAlert :size="16" />标准模板导入异常（{{ templateIssues.length }} 条） <LuckyTag status="neutral">{{ form.template }}</LuckyTag></summary>
             <LuckyTable :data="templateIssues" border aria-label="标准模板导入异常">
@@ -1126,7 +1143,8 @@ const tools = [
               <LuckyTableColumn prop="description" label="问题描述" min-width="240" />
             </LuckyTable>
           </details>
-          <LuckyForm require-asterisk-position="right" class="bill-detail-fields" label-position="left" label-width="var(--bill-detail-label-width, 128px)">
+          <LuckyForm :disabled="submittedReadOnly" require-asterisk-position="right" class="bill-detail-fields" label-position="left" label-width="var(--bill-detail-label-width, 128px)">
+          <fieldset :disabled="submittedReadOnly" class="bill-detail-fieldset">
           <div class="bill-detail-group bill-detail-basics">
             <h3>提单基础信息<LuckyTag v-if="form.template && !templateIssues.length" status="success">标准模板导入成功</LuckyTag><LuckyTag v-if="form.template && !templateIssues.length" status="neutral">{{ form.template }}</LuckyTag></h3>
             <div class="bill-detail-basics-row">
@@ -1155,7 +1173,7 @@ const tools = [
                   :sources="role === '通知方' ? notifySources : fields[role].sources"
                   @update:value="value => { if (role === '通知方') notify = value; else fields[role].value = value }" @edit-text="openTextEditor">
                   <template #title>
-                    <ElDropdown trigger="click" :hide-on-click="false" :append-to="workspace" popper-class="lucky-theme bill-msk-party-type-menu" :class="{ 'is-modified': savedValues && additionalPartyTypes.some(type => (sharedPartyOwners[type] === role) !== (savedValues?.sharedPartyOwners?.[type] === role)) }" @command="toggleSharedParty(role, $event)">
+                    <ElDropdown :disabled="submittedReadOnly" trigger="click" :hide-on-click="false" :append-to="workspace" popper-class="lucky-theme bill-msk-party-type-menu" :class="{ 'is-modified': savedValues && additionalPartyTypes.some(type => (sharedPartyOwners[type] === role) !== (savedValues?.sharedPartyOwners?.[type] === role)) }" @command="toggleSharedParty(role, $event)">
                       <LuckyButton text class="bill-detail-msk-party-types" :aria-label="role + '相关方类型'" :title="[role, ...sharedPartyTypes(role)].join('、')">
                         <span class="bill-detail-msk-party-types__text">{{ [role, ...sharedPartyTypes(role)].join('、') }}</span><ChevronDown :size="14" aria-hidden="true" />
                       </LuckyButton>
@@ -1226,7 +1244,7 @@ const tools = [
                 </LuckyFormItem>
               </div>
               <div class="bill-detail-file-column">
-                <LuckyFormItem label="出单方式" :class="{ 'is-modified': fieldChanged('出单方式') }" required><template #label><BillFieldSource v-model:value="fields.出单方式.value" label="出单方式" :sources="fields.出单方式.sources" :reference-disabled="form.file.issueModeReadonly" reference-hint="出单方式由标准模板提供，当前为只读。" /></template><div class="bill-detail-field-control"><LuckySelect value-on-clear="" :append-to="workspace" v-model="fields.出单方式.value" :disabled="form.file.issueModeReadonly" :class="{ 'bill-detail-msk-issue-mode': form.file.issueModeReadonly }" aria-label="出单方式" filterable clearable><ElOption v-for="record in fields.出单方式.sources" :key="record.id" :label="record.cleaned" :value="record.cleaned" /></LuckySelect><LuckyTooltip v-if="issueSource?.lowConfidence" placement="top-start" :show-after="200" :append-to="workspace" :content="issueSource.lowConfidenceReason || '识别服务未返回具体原因，请核对原始资料。'"><LuckyButton text class="bill-detail-confidence" aria-label="出单方式识别置信度低"><span /></LuckyButton></LuckyTooltip></div></LuckyFormItem>
+                <LuckyFormItem label="出单方式" :error="finalCheckOpen ? requiredError(fields.出单方式.value, '出单方式') : ''" :class="{ 'is-modified': fieldChanged('出单方式') }" required><template #label><BillFieldSource v-model:value="fields.出单方式.value" label="出单方式" :sources="fields.出单方式.sources" :reference-disabled="form.file.issueModeReadonly" reference-hint="出单方式由标准模板提供，当前为只读。" /></template><div class="bill-detail-field-control"><LuckySelect value-on-clear="" :append-to="workspace" v-model="fields.出单方式.value" :disabled="form.file.issueModeReadonly" :class="{ 'bill-detail-msk-issue-mode': form.file.issueModeReadonly }" aria-label="出单方式" filterable clearable><ElOption v-for="record in fields.出单方式.sources" :key="record.id" :label="record.cleaned" :value="record.cleaned" /></LuckySelect><LuckyTooltip v-if="issueSource?.lowConfidence" placement="top-start" :show-after="200" :append-to="workspace" :content="issueSource.lowConfidenceReason || '识别服务未返回具体原因，请核对原始资料。'"><LuckyButton text class="bill-detail-confidence" aria-label="出单方式识别置信度低"><span /></LuckyButton></LuckyTooltip></div></LuckyFormItem>
                 <template v-if="form.file.displayOptions">
                   <LuckyFormItem label="提单展示信息"><template #label><BillFieldSource :value="msk.freeTime.join('、')" label="提单展示信息" :sources="[]" default-kind="system" /></template><ElCheckboxGroup v-model="msk.freeTime" class="bill-detail-display-options"><LuckyCheckbox v-for="option in ['免用箱', '目的港代理', '转运条款', '转货船舶']" :key="option" :value="option" :class="{ 'is-modified': savedValues?.msk && msk.freeTime.includes(option) !== savedValues.msk.freeTime.includes(option) }">{{ option }}</LuckyCheckbox></ElCheckboxGroup></LuckyFormItem>
                   <template v-if="msk.freeTime.includes('免用箱')">
@@ -1309,8 +1327,9 @@ const tools = [
               <BillTextPreview v-model:value="fields.唛头.value" :class="{ 'is-modified': fieldChanged('唛头') }" label="唛头" :sources="fields.唛头.sources" :limit="form.cargo.marks.maxLength" :max-lines="form.cargo.marks.maxLines" required assisted-edit @edit-text="openTextEditor" />
             </div>
           </div>
+          </fieldset>
           </LuckyForm>
-          <BillContainerPreview ref="containerPreview" :initial-snapshot="mskContainerSnapshot ?? preReviewContainerSnapshot" :msk-cargo="cargoOptions" :saved-snapshot="savedValues?.containers" @edit-text="openTextEditor" />
+          <BillContainerPreview :readonly="submittedReadOnly" ref="containerPreview" :initial-snapshot="mskContainerSnapshot ?? preReviewContainerSnapshot" :msk-cargo="cargoOptions" :saved-snapshot="savedValues?.containers" @edit-text="openTextEditor" />
         </div>
           <div class="bill-detail-form__floating-actions">
             <LuckyPopover v-model:visible="portRulesOpen" trigger="click" placement="left-end" :width="520" :append-to="workspace" popper-class="bill-port-guide-popper" :show-arrow="false" :popper-options="{ strategy: 'fixed' }">
@@ -1511,8 +1530,7 @@ const tools = [
 .bill-detail-party-delete { margin-left: auto; }
 .bill-detail-file-layout, .bill-detail-payment-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lucky-space-16) var(--lucky-space-24); }
 .bill-pre-review-port { width: 100%; color: var(--lucky-color-neutral-regular); font-size: var(--lucky-font-size-t5); }
-.bill-pre-review-check { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lucky-space-8); padding: var(--lucky-space-8) var(--lucky-space-16); background: var(--lucky-color-neutral-border-extralight); }
-.bill-pre-review-check__status { font-weight: 600; }
+.bill-detail-fieldset { display: contents; }
 .bill-pre-review-ready { margin: 0 0 var(--lucky-space-16); padding: var(--lucky-space-8) var(--lucky-space-12); background: var(--lucky-color-palette-success-extralight); color: var(--lucky-color-palette-success-deep); border-radius: var(--lucky-radius-small); }
 .bill-detail-file-column { display: grid; align-content: start; gap: var(--lucky-space-8); min-width: 0; }
 .bill-detail-display-options { display: flex; flex-wrap: wrap; gap: var(--lucky-space-16); }

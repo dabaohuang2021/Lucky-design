@@ -5,7 +5,7 @@ import type { Editor } from '@tiptap/vue-3'
 import { Undo2, Redo2, Eraser, Bold, Italic, Underline, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, Link, ImagePlus, X, Paperclip, Eye } from '@lucide/vue'
 import { LuckyButton, LuckyDialog, LuckyForm, LuckyFormItem, LuckyInput, LuckyRadio, LuckyRadioGroup, LuckySelect, LuckyTooltip, LuckyTable, LuckyTableColumn } from '../../components'
 
-const props = defineProps<{ bill: string; appendTo?: HTMLElement; issues?: string[] }>()
+const props = defineProps<{ bill: string; appendTo?: HTMLElement; issues?: string[]; readonly?: boolean }>()
 const recordsRoot = ref<HTMLElement>()
 const PatternPdfPreview = defineAsyncComponent(() => import('../../components/PatternPdfPreview.vue'))
 const EditorContent = defineAsyncComponent(() => import('@tiptap/vue-3').then(module => module.EditorContent))
@@ -170,7 +170,7 @@ function setInk(token: string) {
       <LuckyTableColumn label="状态" width="64"><template #default>正常</template></LuckyTableColumn>
       <LuckyTableColumn label="异常原因" min-width="88"><template #default>—</template></LuckyTableColumn>
       <LuckyTableColumn label="比对状态" min-width="88"><template #default>—</template></LuckyTableColumn>
-      <LuckyTableColumn label="操作" width="144" fixed="right" align="center"><template #default="{ row }"><div class="bill-preview-records__actions"><a :href="`/demo-mail/${row.file}`" :download="`${row.id}-${row.type}.pdf`">下载</a><LuckyButton link type="primary" @click="contact(row)">联系客户</LuckyButton></div></template></LuckyTableColumn>
+      <LuckyTableColumn label="操作" width="144" fixed="right" align="center"><template #default="{ row }"><div class="bill-preview-records__actions"><a :href="`/demo-mail/${row.file}`" :download="`${row.id}-${row.type}.pdf`">下载</a><LuckyButton v-if="!readonly" link type="primary" @click="contact(row)">联系客户</LuckyButton></div></template></LuckyTableColumn>
     </LuckyTable>
   </div>
   <LuckyDialog v-model="open" title="回复邮件" width="min(880px, calc(100vw - 32px))" top="4vh" :append-to="props.appendTo ?? recordsRoot" :close-on-click-modal="false" :close-on-press-escape="false" :before-close="close" class="bill-reply-dialog" @keydown.esc.stop.prevent="close()">

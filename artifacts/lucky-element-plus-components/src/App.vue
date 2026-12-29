@@ -3535,7 +3535,8 @@ onBeforeUnmount(() => {
                         </LuckyCapsule>
                       </template>
                       <template v-else-if="column.key === 'status'">
-                        <span class="pattern-status-cell">
+                        <span v-if="row.preReviewSubmitted" class="pattern-status-cell"><LuckyTag status="success">已模拟提交</LuckyTag></span>
+                        <span v-else class="pattern-status-cell">
                           <LuckyTooltip v-if="row.statusKey === 'exception'" :content="row.exceptionDetail" placement="top" :show-after="200">
                             <LuckyTag :status="row.status" tabindex="0">{{ row.statusLabel }}</LuckyTag>
                           </LuckyTooltip>
