@@ -81,17 +81,26 @@ function constrainPanel() {
     offset.value = { x: offset.value.x + left - rect.left, y: offset.value.y + top - rect.top }
   }
 }
+const previewHost = ref<HTMLElement>()
+const detailHeaderBottom = ref(0)
+function updateDetailHeader(header?: HTMLElement | null) {
+  detailHeaderBottom.value = header ? Math.ceil(header.getBoundingClientRect().bottom) : 0
+}
 let panelObserver: ResizeObserver | undefined
 watch(panel, element => {
   panelObserver?.disconnect()
   if (element) {
-    panelObserver = new ResizeObserver(constrainPanel)
+    const header = props.page === 'detail' ? previewHost.value?.querySelector<HTMLElement>('.bill-detail-form__header') : undefined
+    updateDetailHeader(header)
+    panelObserver = new ResizeObserver(() => {
+      updateDetailHeader(header)
+      void nextTick(constrainPanel)
+    })
     panelObserver.observe(element.$el)
-    constrainPanel()
+    if (header) panelObserver.observe(header)
   }
 })
 watch(() => props.besideAssistant, constrainPanel, { flush: 'post' })
-const previewHost = ref<HTMLElement>()
 onMounted(() => {
   previewHost.value = toolbar.value?.closest<HTMLElement>('.pattern-frame--preview') ?? undefined
   window.addEventListener('resize', constrainPanel)
@@ -168,7 +177,7 @@ function togglePanel() {
     <LuckyButton v-if="open" size="small" class="review-share" @click="shareReview"><Share2 :size="14" />分享演示</LuckyButton>
   </div>
   <Teleport v-if="open && previewHost" to="body">
-  <LuckyFloatingFrame ref="panel" class="review-panel" :class="{ 'review-panel--beside-assistant': besideAssistant }" title="需求列表" close-label="关闭需求说明" aria-label="需求说明" :style="{ transform: `translate(${offset.x}px, ${offset.y}px)` }" @header-pointerdown="startDrag" @close="emit('update:open', false)" @keydown.esc.stop.prevent="emit('update:open', false)">
+  <LuckyFloatingFrame ref="panel" class="review-panel" :class="{ 'review-panel--beside-assistant': besideAssistant, 'review-panel--detail': page === 'detail' }" title="需求列表" close-label="关闭需求说明" aria-label="需求说明" :data-review-page="page" :style="{ '--review-detail-header-bottom': detailHeaderBottom + 'px', transform: `translate(${offset.x}px, ${offset.y}px)` }" @header-pointerdown="startDrag" @close="emit('update:open', false)" @keydown.esc.stop.prevent="emit('update:open', false)">
     <template v-if="detailOpen" #title><button type="button" class="review-panel__title-back" aria-label="返回需求列表" @click="returnToList"><ArrowLeft :size="16" />{{ activeRequirement.title }}</button></template>
     <div :key="detailOpen ? requirement : 'list'" class="review-panel__body">
       <nav v-if="!detailOpen" class="review-requirements" aria-label="需求列表">
@@ -208,7 +217,8 @@ function togglePanel() {
 
 <style scoped>
 .review-toolbar { display: inline-flex; align-items: center; gap: var(--lucky-space-8); }
-.lucky-floating-frame.review-panel { position: fixed; z-index: var(--lucky-z-review); top: calc(var(--lucky-space-64) + var(--lucky-space-32)); right: var(--lucky-space-24); box-sizing: border-box; width: 420px; height: 480px; min-width: 320px; min-height: 200px; max-width: calc(100vw - var(--lucky-space-32)); max-height: calc(100vh - var(--lucky-space-64) - var(--lucky-space-32) - var(--lucky-space-16)); display: flex; flex-direction: column; overflow: hidden; resize: both; white-space: normal; }
+.lucky-floating-frame.review-panel { position: fixed; z-index: var(--lucky-z-review); --review-panel-top: max(calc(var(--lucky-space-64) + var(--lucky-space-32)), calc(var(--review-detail-header-bottom, 0px) + var(--lucky-space-8))); top: var(--review-panel-top); right: var(--lucky-space-24); box-sizing: border-box; width: 420px; height: 480px; min-width: 320px; min-height: 200px; max-width: calc(100vw - var(--lucky-space-32)); max-height: calc(100vh - var(--review-panel-top) - var(--lucky-space-16)); display: flex; flex-direction: column; overflow: hidden; resize: both; white-space: normal; }
+.lucky-floating-frame.review-panel--detail { left: var(--lucky-space-24); right: auto; }
 .review-panel__version { color: var(--lucky-color-neutral-secondary); font-size: var(--lucky-font-size-t5); }
 @media (width > 720px) {
   .lucky-floating-frame.review-panel--beside-assistant {
@@ -239,5 +249,6 @@ function togglePanel() {
 .review-panel__body li button { padding: 0; border: 0; background: transparent; color: var(--lucky-color-brand-primary); font: inherit; font-weight: 500; cursor: pointer; }
 .review-panel__body li span { display: block; color: var(--lucky-color-neutral-primary); }
 .review-panel__boundary { padding: var(--lucky-space-12); background: var(--lucky-color-neutral-border-extralight); border-radius: var(--lucky-radius-small); }
+.lucky-floating-frame.review-panel--detail { left: var(--lucky-space-24); right: auto; }
 .review-panel__version { line-height: var(--lucky-line-height-t5); white-space: pre-line; }
 </style>

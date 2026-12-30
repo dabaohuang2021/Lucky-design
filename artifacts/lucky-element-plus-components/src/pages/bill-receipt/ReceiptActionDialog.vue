@@ -44,9 +44,9 @@ watch(source, () => { values.bill = '' })
         </LuckyFormItem>
       </template>
       <template v-else-if="action === '转为拆单'">
-        <template v-if="relation"><LuckyFormItem label="当前拆单关系"><span>{{ relation }}</span></LuckyFormItem><p class="receipt-action-help">该提单已完成拆单，不支持变更主单或子单。</p></template>
+        <template v-if="relation"><LuckyFormItem label="当前拆单关系"><span>{{ relation }}</span></LuckyFormItem><p class="receipt-action-help">该提单已有拆单关系，此处仅供查看。若要拆单改单票，请到详情将单据类型切换为单票。</p></template>
         <template v-else>
-          <p class="receipt-action-help">同一拆单只能有一个主单，可有多个子单；建立关系后不支持变更主子单。</p>
+          <p class="receipt-action-help">同一拆单只能有一个主单，可有多个子单。此操作用于建立关系，不用于调整已有拆单组。</p>
           <LuckyFormItem label="关联提单号" required :error="error"><LuckySelect :append-to="appendTo" v-model="values.relatedKey" filterable clearable aria-label="关联提单号" placeholder="请选择关联提单号"><ElOption v-for="row in candidates" :key="row.key" :value="row.key" :label="`${row.bill}${row.main ? '（已有主单）' : ''}`" /></LuckySelect></LuckyFormItem>
           <LuckyFormItem label="当前提单身份"><LuckyRadioGroup v-model="values.role" aria-label="当前提单身份"><LuckyRadio value="主单" :disabled="existingMain">主单</LuckyRadio><LuckyRadio value="子单">子单</LuckyRadio></LuckyRadioGroup></LuckyFormItem>
           <p v-if="existingMain" class="receipt-action-help">关联提单已有主单，当前提单只能作为子单加入。</p>

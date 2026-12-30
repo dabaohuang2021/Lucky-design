@@ -27,14 +27,14 @@ import LuckyFloatingFrame from '../../components/LuckyFloatingFrame.vue'
 import RequirementLocationHighlight from '../../pattern-review/RequirementLocationHighlight.vue'
 import { isMskReviewTarget, type DetailTarget } from '../../pattern-review/requirements'
 import { createBillPartyExtensionFields, createBillSourceFields, type BillFieldSource as SourceRecord } from './bill-field-sources'
-import type { BillDetailRecord, BillFormValues, BillSupplementPatch } from './bill-detail-record'
+import { validateSplitPlan, type BillDetailRecord, type BillFormValues, type BillSupplementPatch, type SplitBillEntry, type SplitBillRole, type SplitBillRequest } from './bill-detail-record'
 import { receiptDetailButtonMatrix, type ReceiptAction } from '../bill-receipt/receipt-actions'
 import { portReviewSample, supplementedCargoDescription } from '../bill-receipt/pre-review-demo'
 import BillCutoffCountdown from '../bill-receipt/BillCutoffCountdown.vue'
 import type { LuckyStatus } from '../../components/types'
 
-const props = defineProps<{ rowActions?: ReceiptAction[]; tagOptions?: string[]; billNumber?: string; record?: BillDetailRecord; statusLabel?: string; statusTone?: LuckyStatus; reviewVersion?: 'baseline' | 'proposal' }>()
-const emit = defineEmits<{ 'return-list': []; 'row-action': [action: ReceiptAction]; 'record-saved': [values: BillFormValues]; 'supplement-saved': [patch: BillSupplementPatch] }>()
+const props = defineProps<{ rowActions?: ReceiptAction[]; tagOptions?: string[]; billNumber?: string; record?: BillDetailRecord; splitBillEntries?: SplitBillEntry[]; statusLabel?: string; statusTone?: LuckyStatus; reviewVersion?: 'baseline' | 'proposal' }>()
+const emit = defineEmits<{ 'return-list': []; 'row-action': [action: ReceiptAction]; 'convert-split-bill': [request: SplitBillRequest]; 'record-saved': [values: BillFormValues]; 'supplement-saved': [patch: BillSupplementPatch] }>()
 const actionDropdown = ref<InstanceType<typeof ElDropdown>>()
 const submittedReadOnly = computed(() => !!props.record?.preReviewSubmitted)
 const detailButtons = computed(() => submittedReadOnly.value ? [] : receiptDetailButtonMatrix[props.record?.statusLabel ?? props.statusLabel ?? '待生成预览件'] ?? [])
@@ -454,12 +454,125 @@ watch(() => [props.record?.tag, props.record?.note, props.record?.feedback] as c
 function saveDraft() {
   persistDraft(false)
 }
+function recordValues(): BillFormValues {
+  return { origin: fields.装货港.value, destination: fields.卸货港.value, placeOfReceipt: fields.起运地.value, placeOfDelivery: fields.目的地.value, mergeType: fields.单据类型.value, mergeNo: fields.单据类型.value === '合单' ? mergedBillNumbers.value || '—' : '—', detailDraft: snapshot(), savedFieldIssues: qualityIssues.value, ...(portReview.value ? { portConflictResolved: portConflictResolved.value } : {}) }
+}
 function persistDraft(submitted: boolean) {
-  savedDraft.value = snapshot()
+  const values = recordValues()
+  savedDraft.value = values.detailDraft
   draftSaved.value = true
   ElMessage({ message: submitted ? '已完成模拟提交，未向船公司发送数据' : '草稿已保存', type: 'success', duration: 2000, customClass: 'lucky-theme', appendTo: workspace.value, grouping: true })
-  const savedFieldIssues = qualityIssues.value
-  emit('record-saved', { origin: fields.装货港.value, destination: fields.卸货港.value, placeOfReceipt: fields.起运地.value, placeOfDelivery: fields.目的地.value, mergeType: fields.单据类型.value, mergeNo: fields.单据类型.value === '合单' ? mergedBillNumbers.value || '—' : '—', detailDraft: savedDraft.value, savedFieldIssues, ...(portReview.value ? { portConflictResolved: portConflictResolved.value } : {}), ...(submitted ? { preReviewSubmitted: true } : {}) })
+  emit('record-saved', { ...values, ...(submitted ? { preReviewSubmitted: true } : {}) })
+}
+
+const billTypeRevision = ref(0)
+const mergedSplitOpen = ref(false)
+const mergedSplitConfirmOpen = ref(false)
+const mergedSplitModes = ref<Record<string, '转为单票' | '保留拆单'>>({})
+const mergedSplitRoles = ref<Record<string, SplitBillRole>>({})
+const mergedSplitError = ref('')
+const splitValidationVisible = ref(false)
+const explicitlyRetainedSplitKeys = new Set<string>()
+const mergedSplitMail = ref<SplitBillEntry | null>(null)
+const mergedSplitMailOpen = ref(false)
+const mergedSplitMailHost = ref<HTMLElement>()
+const splitTypeControl = ref<HTMLElement>()
+const splitItems = computed(() => props.splitBillEntries ?? [])
+const splitAssignments = computed(() => splitItems.value.map(item => ({
+  key: item.key, bill: item.bill,
+  role: mergedSplitModes.value[item.key] === '保留拆单' ? mergedSplitRoles.value[item.key] ?? item.relation : '单票' as const,
+})))
+const mergedSplitSingles = computed(() => splitAssignments.value.filter(item => item.role === '单票').map(item => item.bill))
+const mergedSplitRetained = computed(() => splitAssignments.value.filter(item => item.role !== '单票').map(item => item.bill + '（' + item.role + '）'))
+const splitPlanError = computed(() => validateSplitPlan(splitItems.value, splitAssignments.value))
+const displayedSplitError = computed(() => mergedSplitError.value || (splitValidationVisible.value ? splitPlanError.value : ''))
+watch(mergedSplitOpen, async open => {
+  if (open) return
+  mergedSplitConfirmOpen.value = false
+  mergedSplitMailOpen.value = false
+  mergedSplitMail.value = null
+  await nextTick()
+  splitTypeControl.value?.querySelector<HTMLElement>('input:checked')?.focus({ preventScroll: true })
+})
+function openMergedSplitMail(record: SplitBillEntry) {
+  mergedSplitMail.value = record
+  mergedSplitMailOpen.value = true
+}
+function changeBillType(value: string | number | boolean | undefined) {
+  if (submittedReadOnly.value || typeof value !== 'string') return
+  const current = splitItems.value.find(item => item.isCurrent)
+  if (current && value === '单票' && fields.单据类型.value === '拆单') {
+    billTypeRevision.value += 1
+    if (current.locked) return
+    setSplitDefaults('default')
+    splitValidationVisible.value = splitItems.value.some(item => item.locked)
+    mergedSplitOpen.value = true
+    return
+  }
+  if (value === '拆单' && props.record?.billKind !== '主单' && props.record?.billKind !== '子单') {
+    billTypeRevision.value += 1
+    return
+  }
+  fields.单据类型.value = value
+}
+function setSplitDefaults(scope: 'default' | 'current' | 'all') {
+  explicitlyRetainedSplitKeys.clear()
+  const current = splitItems.value.find(item => item.isCurrent)
+  const convertGroup = scope === 'all' || (scope === 'default' && (current?.relation === '主单' || splitItems.value.length === 2))
+  mergedSplitModes.value = Object.fromEntries(splitItems.value.map(item => [item.key, !item.locked && (convertGroup || item.isCurrent) ? '转为单票' : '保留拆单']))
+  mergedSplitRoles.value = Object.fromEntries(splitItems.value.map(item => [item.key, item.relation]))
+  if (scope === 'current') {
+    for (const item of splitItems.value) if (!item.isCurrent && !item.locked) explicitlyRetainedSplitKeys.add(item.key)
+  }
+  mergedSplitError.value = ''
+}
+function applySplitShortcut(all: boolean) {
+  setSplitDefaults(all ? 'all' : 'current')
+  splitValidationVisible.value = true
+}
+function changeSplitMode(item: SplitBillEntry) {
+  mergedSplitError.value = ''
+  splitValidationVisible.value = true
+  if (mergedSplitModes.value[item.key] === '保留拆单') {
+    explicitlyRetainedSplitKeys.add(item.key)
+    return
+  }
+  explicitlyRetainedSplitKeys.delete(item.key)
+  if (item.relation === '主单' && !explicitlyRetainedSplitKeys.size) {
+    setSplitDefaults('all')
+  }
+}
+function changeSplitRole(item: SplitBillEntry) {
+  explicitlyRetainedSplitKeys.add(item.key)
+  mergedSplitError.value = ''
+  splitValidationVisible.value = true
+}
+function setSplitConfirmationVisible(open: boolean) {
+  if (open) splitValidationVisible.value = true
+  mergedSplitConfirmOpen.value = open && !displayedSplitError.value
+}
+function dismissSplitConfirmation(event: KeyboardEvent) {
+  if (!mergedSplitConfirmOpen.value) return
+  event.stopPropagation()
+  event.preventDefault()
+  mergedSplitConfirmOpen.value = false
+}
+function confirmMergedSplit() {
+  mergedSplitConfirmOpen.value = false
+  emit('convert-split-bill', {
+    assignments: splitAssignments.value,
+    reject: message => { mergedSplitError.value = message },
+    apply: record => {
+      const saved = savedValues.value
+      syncMergeFromList(record)
+      if (saved) {
+        saved.values.单据类型 = fields.单据类型.value
+        saved.mergedBillNumbers = mergedBillNumbers.value
+        savedDraft.value = JSON.stringify(saved)
+      }
+      mergedSplitOpen.value = false
+    },
+  })
 }
 function discardDraft() {
   const draft = JSON.parse(savedDraft.value)
@@ -855,9 +968,10 @@ function handleQualityShortcut(event: KeyboardEvent) {
   if (props.reviewVersion !== 'proposal' || props.record?.preReviewSubmitted || !preview || !qualityIssues.value.length || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
   const target = event.target
   if (!(target instanceof HTMLElement) || target.closest('input, textarea, select, [contenteditable], [role="textbox"], [role="combobox"]')) return
-  if (target !== document.body && !preview.contains(target)) return
   const dialog = target.closest('[role="dialog"]:not(.bill-detail-preview)')
-  if (dialog && !(toolOpen.value && activeTool.value === 'AI 质检')) return
+  const detailReview = dialog?.matches('.review-panel[data-review-page="detail"]')
+  if (target !== document.body && !preview.contains(target) && !detailReview) return
+  if (dialog && !detailReview && !(toolOpen.value && activeTool.value === 'AI 质检')) return
   if (['[', '【', ']', '】'].includes(event.key)) {
     event.preventDefault()
     stepQualityError(event.key === '[' || event.key === '【' ? -1 : 1)
@@ -985,6 +1099,7 @@ onMounted(() => {
   if (props.record?.detailDraft) {
     savedDraft.value = props.record.detailDraft
     discardDraft()
+    syncMergeFromList(props.record)
     if (isMsk) savedDraft.value = snapshot()
     draftSaved.value = true
   }
@@ -1152,7 +1267,7 @@ const tools = [
             <LuckyFormItem class="bill-detail-contract"><template #label><BillFieldSource v-model:value="contractNumber" label="合约号" :sources="[]" default-kind="system" /></template><span>{{ contractNumber }}</span></LuckyFormItem>
             <LuckyFormItem class="bill-detail-type" :class="{ 'is-modified': fieldChanged('单据类型') }" required>
               <template #label><BillFieldSource v-model:value="fields.单据类型.value" label="单据类型" :sources="fields.单据类型.sources" /></template>
-              <LuckyRadioGroup v-model="fields.单据类型.value" aria-label="单据类型"><LuckyRadio value="单票">单票</LuckyRadio><LuckyRadio value="合单">合单</LuckyRadio><LuckyRadio value="拆单">拆单</LuckyRadio></LuckyRadioGroup>
+              <div ref="splitTypeControl"><LuckyRadioGroup :key="billTypeRevision" :model-value="fields.单据类型.value" aria-label="单据类型" @update:model-value="changeBillType"><LuckyRadio value="单票" :disabled="splitItems.some(item => item.isCurrent && item.locked)">单票</LuckyRadio><LuckyRadio value="合单" :disabled="!!splitItems.length">合单</LuckyRadio><LuckyRadio value="拆单" :disabled="!!record && record.billKind !== '主单' && record.billKind !== '子单'">拆单</LuckyRadio></LuckyRadioGroup></div>
             </LuckyFormItem>
             </div>
             <LuckyFormItem v-if="fields.单据类型.value === '合单'" label-position="top" required :error="mergedBillError" class="bill-detail-merged-bills">
@@ -1361,6 +1476,61 @@ const tools = [
       :details="lookupRole === '通知方' ? notify : fields[lookupRole].value" :details-locked="lookupRole === '通知方' && notifySynced"
       :saved-draft="companyDraft" :append-to="workspace"
       @close="closeCompanyLookup" @select="applyCompany" @favorite="toggleCompanyFavorite" @save-draft="persistCompanyDraft" />
+    <LuckyDialog v-if="mergedSplitOpen" v-model="mergedSplitOpen" title="拆单改单票" width="min(1200px, calc(100vw - 32px))" top="8vh" append-to-body modal-class="bill-merged-split-overlay" :close-on-click-modal="false">
+      <div class="bill-merged-split-shortcuts">
+        <span>快捷处理</span>
+        <div class="bill-merged-split-shortcut-buttons">
+          <LuckyButton @click="applySplitShortcut(false)">仅当前单据转为单票</LuckyButton><LuckyButton @click="applySplitShortcut(true)">整个拆单组改为单票</LuckyButton>
+        </div>
+      </div>
+      <LuckyTable :data="splitItems" row-key="key" max-height="50vh" :scrollbar-tabindex="0" class="bill-merged-split-table" aria-label="拆单委托">
+        <LuckyTableColumn label="处理方式" width="120" :resizable="false">
+          <template #default="{ row: item }">
+            <LuckySelect v-model="mergedSplitModes[item.key]" :aria-label="'处理方式 ' + item.bill" :disabled="item.locked" append-to="body" popper-class="bill-merged-split-popper" @change="changeSplitMode(item)">
+              <ElOption label="转为单票" value="转为单票" /><ElOption label="保留拆单" value="保留拆单" />
+            </LuckySelect>
+          </template>
+        </LuckyTableColumn>
+        <LuckyTableColumn label="提单号" width="220" :resizable="false">
+          <template #default="{ row: item }">
+            <div class="bill-merged-split-number"><span class="bill-merged-split-no">{{ item.bill }}</span><span v-if="item.isCurrent" class="bill-merged-split-current">当前单据</span></div>
+            <div class="bill-merged-split-meta"><small v-if="item.handler">处理人：{{ item.handler }}</small><LuckyTag variant="outline" status="warning">{{ item.relation }}</LuckyTag></div>
+          </template>
+        </LuckyTableColumn>
+        <LuckyTableColumn label="委托状态" width="116" :resizable="false">
+          <template #default="{ row: item }">
+            <div class="pattern-cell-stack"><LuckyTag :status="item.status" size="small">{{ item.statusLabel }}</LuckyTag><small v-if="item.locked">关系已锁定</small></div>
+          </template>
+        </LuckyTableColumn>
+        <LuckyTableColumn label="转换后关系" width="112" :resizable="false">
+          <template #default="{ row: item }">
+            <LuckySelect v-if="mergedSplitModes[item.key] === '保留拆单'" v-model="mergedSplitRoles[item.key]" :aria-label="'转换后关系 ' + item.bill" :disabled="item.locked" append-to="body" popper-class="bill-merged-split-popper" @change="changeSplitRole(item)">
+              <ElOption label="主单" value="主单" /><ElOption label="子单" value="子单" />
+            </LuckySelect>
+            <span v-else>单票</span>
+          </template>
+        </LuckyTableColumn>
+        <LuckyTableColumn label="委托内容" min-width="232" :resizable="false">
+          <template #default="{ row: item }"><button type="button" class="pattern-content-text bill-merged-split-content" :title="item.content" :aria-label="'预览原始邮件：' + item.bill" @click="openMergedSplitMail(item)">{{ item.content }}</button></template>
+        </LuckyTableColumn>
+      </LuckyTable>
+      <p v-if="displayedSplitError" role="alert" class="el-form-item__error bill-merged-split-error">{{ displayedSplitError }}</p>
+      <div ref="mergedSplitMailHost">
+        <PatternMailDialog v-if="mergedSplitMail" v-model="mergedSplitMailOpen" :row="mergedSplitMail" :append-to="mergedSplitMailHost" match-expanded-style />
+      </div>
+      <template #footer>
+        <LuckyButton @click="mergedSplitOpen = false">取消</LuckyButton>
+        <LuckyPopover :visible="mergedSplitConfirmOpen" trigger="click" placement="top-end" :width="360" :teleported="false" :show-arrow="false" @update:visible="setSplitConfirmationVisible">
+          <template #reference><LuckyButton type="primary" @keydown.esc="dismissSplitConfirmation">确定</LuckyButton></template>
+          <div role="group" aria-label="确认拆单结果" class="bill-merged-split-confirm" @keydown.esc="dismissSplitConfirmation">
+            <strong><CircleAlert :size="16" aria-hidden="true" />请确认拆单后的处理结果</strong>
+            <div v-if="mergedSplitSingles.length">转为单票：{{ mergedSplitSingles.join('、') }}</div>
+            <div v-if="mergedSplitRetained.length">保留拆单：{{ mergedSplitRetained.join('、') }}</div>
+            <div class="bill-merged-split-confirm-actions"><LuckyButton @click="mergedSplitConfirmOpen = false">取消</LuckyButton><LuckyButton type="primary" @click="confirmMergedSplit">确定</LuckyButton></div>
+          </div>
+        </LuckyPopover>
+      </template>
+    </LuckyDialog>
     <LuckyDialog v-model="mailOverwriteOpen" title="确认覆盖已有内容" width="480px" :append-to="workspace">
       <p>以下字段已有不同内容：{{ pendingMailFields.filter(item => currentCustomerValue(item.label) && currentCustomerValue(item.label) !== item.value).map(item => item.label).join('、') }}。确定采用将覆盖这些字段。</p>
       <template #footer><LuckyButton @click="mailOverwriteOpen = false">取消</LuckyButton><LuckyButton type="primary" @click="adoptMailFields(pendingMailFields, true)">确定采用</LuckyButton></template>
@@ -1530,6 +1700,26 @@ const tools = [
 .bill-detail-party-delete { margin-left: auto; }
 .bill-detail-file-layout, .bill-detail-payment-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lucky-space-16) var(--lucky-space-24); }
 .bill-pre-review-port { width: 100%; color: var(--lucky-color-neutral-regular); font-size: var(--lucky-font-size-t5); }
+.bill-merged-split-shortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lucky-space-16); margin-bottom: var(--lucky-space-16); }
+.bill-merged-split-shortcuts > span { color: var(--lucky-color-neutral-regular); font-size: var(--lucky-font-size-body); }
+.bill-merged-split-shortcut-buttons { display: flex; flex-wrap: wrap; gap: var(--lucky-space-8); }
+.bill-merged-split-shortcut-buttons :deep(.el-button + .el-button) { margin-inline-start: 0; }
+.bill-merged-split-table { border: var(--lucky-border-width) solid var(--lucky-border-color-weak); border-radius: var(--lucky-radius-small); }
+.bill-merged-split-table :deep(small) { color: var(--lucky-color-neutral-primary); font-size: var(--lucky-font-size-caption); line-height: var(--lucky-line-height-caption); }
+.bill-merged-split-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lucky-space-4) var(--lucky-space-8); margin-top: var(--lucky-space-4); }
+.bill-merged-split-table :deep(.bill-merged-split-meta > small) { color: var(--lucky-color-neutral-regular); }
+.bill-merged-split-number { display: flex; align-items: center; gap: var(--lucky-space-8); min-width: 0; }
+.bill-merged-split-no { min-width: 0; overflow-wrap: anywhere; border: var(--lucky-border-width) solid var(--lucky-color-neutral-border-base); border-radius: var(--lucky-radius-small); padding: var(--lucky-space-4); }
+.bill-merged-split-current { flex: none; color: var(--lucky-color-brand-primary); font-size: var(--lucky-font-size-caption); }
+:global(.el-overlay.bill-merged-split-overlay) { z-index: calc(var(--lucky-z-review) + 2) !important; }
+:global(.bill-merged-split-popper) { z-index: calc(var(--lucky-z-review) + 3) !important; }
+.bill-merged-split-content { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.bill-merged-split-confirm { display: grid; gap: var(--lucky-space-8); text-align: left; color: var(--lucky-color-neutral-primary); }
+.bill-merged-split-confirm strong { display: flex; align-items: center; gap: var(--lucky-space-8); }
+.bill-merged-split-confirm strong svg { color: var(--lucky-color-palette-danger-primary); }
+.bill-merged-split-confirm-actions { display: flex; justify-content: flex-end; gap: var(--lucky-space-16); }
+.bill-merged-split-confirm-actions :deep(.el-button + .el-button) { margin-left: 0; }
+.bill-merged-split-error { margin: var(--lucky-space-4) 0 0; }
 .bill-detail-fieldset { display: contents; }
 .bill-pre-review-ready { margin: 0 0 var(--lucky-space-16); padding: var(--lucky-space-8) var(--lucky-space-12); background: var(--lucky-color-palette-success-extralight); color: var(--lucky-color-palette-success-deep); border-radius: var(--lucky-radius-small); }
 .bill-detail-file-column { display: grid; align-content: start; gap: var(--lucky-space-8); min-width: 0; }

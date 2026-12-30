@@ -5,12 +5,12 @@ import { LuckyButton, LuckyDialog } from '../../components'
 import BillDetailWorkspace from './BillDetailWorkspace.vue'
 import { isListTarget, isMskReviewTarget, type MskReviewTarget, type ListTarget, type RequirementId, type ReviewTarget } from '../../pattern-review/requirements'
 import PatternRequirementReview from '../../components/PatternRequirementReview.vue'
-import type { BillDetailRecord, BillFormValues, BillSupplementPatch } from './bill-detail-record'
+import type { BillDetailRecord, BillFormValues, BillSupplementPatch, SplitBillEntry, SplitBillRequest } from './bill-detail-record'
 import type { ReceiptAction } from '../bill-receipt/receipt-actions'
 import type { LuckyStatus } from '../../components/types'
 
-const props = defineProps<{ rowActions?: ReceiptAction[]; tagOptions?: string[]; billNumber?: string; record?: BillDetailRecord; statusLabel?: string; statusTone?: LuckyStatus; reviewOpen: boolean; reviewVersion: 'baseline' | 'proposal'; reviewRequirement: RequirementId; reviewDetailOpen: boolean }>()
-const emit = defineEmits<{ 'return-list': []; 'row-action': [action: ReceiptAction]; 'record-saved': [values: BillFormValues]; 'supplement-saved': [patch: BillSupplementPatch]; 'preview-change': [open: boolean, preserveReview?: boolean]; 'update:reviewOpen': [value: boolean]; 'update:reviewRequirement': [value: RequirementId]; 'locate-list': [target: ListTarget]; 'locate-msk': [target: MskReviewTarget]; 'update:reviewDetailOpen': [value: boolean] }>()
+const props = defineProps<{ rowActions?: ReceiptAction[]; tagOptions?: string[]; billNumber?: string; record?: BillDetailRecord; splitBillEntries?: SplitBillEntry[]; statusLabel?: string; statusTone?: LuckyStatus; reviewOpen: boolean; reviewVersion: 'baseline' | 'proposal'; reviewRequirement: RequirementId; reviewDetailOpen: boolean }>()
+const emit = defineEmits<{ 'return-list': []; 'row-action': [action: ReceiptAction]; 'convert-split-bill': [request: SplitBillRequest]; 'record-saved': [values: BillFormValues]; 'supplement-saved': [patch: BillSupplementPatch]; 'preview-change': [open: boolean, preserveReview?: boolean]; 'update:reviewOpen': [value: boolean]; 'update:reviewRequirement': [value: RequirementId]; 'locate-list': [target: ListTarget]; 'locate-msk': [target: MskReviewTarget]; 'update:reviewDetailOpen': [value: boolean] }>()
 const previewOpen = ref(false)
 const frame = ref<HTMLElement | null>(null)
 const frameWidth = ref(0)
@@ -153,7 +153,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <KeepAlive>
-      <BillDetailWorkspace :row-actions="rowActions" @row-action="emit('row-action', $event)" :key="record?.key ?? billNumber ?? 'DEMO-MBL-001'" ref="detailWorkspace" :bill-number="billNumber" :record="record" :status-label="statusLabel" :status-tone="statusTone" :review-version="reviewVersion" @return-list="emit('return-list')" @record-saved="emit('record-saved', $event)" :tag-options="tagOptions" @supplement-saved="emit('supplement-saved', $event)" />
+      <BillDetailWorkspace :row-actions="rowActions" @row-action="emit('row-action', $event)" :key="record?.key ?? billNumber ?? 'DEMO-MBL-001'" ref="detailWorkspace" :bill-number="billNumber" :record="record" :split-bill-entries="splitBillEntries" :status-label="statusLabel" :status-tone="statusTone" :review-version="reviewVersion" @return-list="emit('return-list')" @record-saved="emit('record-saved', $event)" @convert-split-bill="emit('convert-split-bill', $event)" :tag-options="tagOptions" @supplement-saved="emit('supplement-saved', $event)" />
     </KeepAlive>
     <LuckyDialog v-model="leaveOpen" title="未保存的本地修改" width="440px" :append-to="frame || undefined" :close-on-click-modal="false" :close-on-press-escape="false" :before-close="() => finishLeave('continue')" @keydown.esc.stop.prevent="finishLeave('continue')">
       <p>本提单有未保存的修改。草稿仅保留在本次会话，刷新后不保留，也不会提交服务器。</p>

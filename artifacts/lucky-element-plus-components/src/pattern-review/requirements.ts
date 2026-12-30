@@ -12,7 +12,7 @@ export function isMskReviewTarget(target: ReviewTarget): target is MskReviewTarg
 export type DetailTarget = MskReviewTarget | 'mail' | 'reference' | 'merge' | 'collaboration' | 'summary' | 'detail-actions' | 'detail-ports' | 'long-text' | 'mail-extraction' | 'party-overflow' | 'pre-review-mail' | 'pre-review-quality' | 'pre-review-port' | 'pre-review-form'
 export type ReviewTarget = ListTarget | DetailTarget | 'management' | 'share'
 export type RequirementPriority = 'P0' | 'P1' | 'P2' | 'P3'
-export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management' | 'receipt-tab-groups' | 'keyword-search' | 'bill-long-text' | 'modified-fields' | 'mail-extraction' | 'review-share' | 'party-overflow' | 'msk-template' | 'pre-review-agent'
+export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management' | 'receipt-tab-groups' | 'keyword-search' | 'bill-long-text' | 'modified-fields' | 'mail-extraction' | 'review-share' | 'party-overflow' | 'msk-template' | 'pre-review-agent' | 'split-to-single'
 
 type RequirementSection = {
   title: string
@@ -220,7 +220,7 @@ export const requirementItems: ReviewRequirement[] = [
         "steps": [
           {
             "label": "条件展示 ↗",
-            "text": "单据类型选择合单后，在合约号右侧显示合单单号；切换到单票或拆单时隐藏。",
+            "text": "单据类型选择合单后，在合约号右侧显示合单单号；直接切换到单票时隐藏。",
             "target": "merge"
           },
           {
@@ -238,13 +238,20 @@ export const requirementItems: ReviewRequirement[] = [
       {
         "title": "验收要点",
         "text": "选择合单后字段与合约号顶部对齐；空值显示错误；填写后错误消失；切换类型后重新选择合单，之前输入保留。保存草稿后重新进入同一提单，合单单号保留。"
-      },
-      {
-        "title": "版本与实现边界",
-        "text": "此需求用于展示多个需求的阅读方式，原始版与演示版均已有该交互；提交服务尚未接入。",
-        "boundary": true
       }
     ]
+  },
+  {
+    id: 'split-to-single', number: '20', title: '拆单改单票', priority: 'P1',
+    version: '适用范围 · 原始版与演示版',
+    sections: [
+      { title: '操作路径', text: '从提单接单列表打开已有拆单关系的主单或子单，在提单基础信息的单据类型选择「单票」。弹窗按已有拆单组展示各票，不读取合单单号。示例：COSU69278·10512（主单）。' },
+      { title: '默认转换规则', text: '仅转换子单时，默认保留仍有一主一子的拆单组；转出最后一个子单时原主单也转为单票。原主单转出时，剩余委托默认也转为单票。可快捷整组转为单票。' },
+      { title: '仅当前单据转为单票', text: '点击此快捷操作后，只将当前委托设为单票，其余委托设为保留拆单，显示转换后关系下拉框。锁定委托的下拉框不可操作；若剩余委托无法组成一主至少一子的关系，拦截确认，不自动扩大本次快捷操作的范围。' },
+      { title: '手动保留拆单', text: '处理方式选择「保留拆单」后，可手动指定转换后的主单或子单。保留的结果必须恰好一主且至少一子；只有主单、只有子单或有多个主单时拦截确认。' },
+      { title: '操作反馈与确认', text: '快捷处理立即更新表格中的处理方式和转换后关系；原身份沿用列表提单号列的描边标签。不合法的方案在进入二次确认前说明原因。二次确认列出所有转为单票及保留拆单的号码、角色。取消不改数据。确认后列表与详情同步，不改动组外委托。点击委托内容可预览该票独立邮件，关闭后保留弹窗选择。' },
+      { title: '实现边界', text: '已提交船公司的委托锁定；如方案改变其角色或关联关系，整次转换拦截。仅更新本次会话数据，不提交船公司。', boundary: true },
+    ],
   },
   {
     "id": "mail-preview",

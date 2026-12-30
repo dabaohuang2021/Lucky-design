@@ -371,7 +371,7 @@ try {
   await page.reload()
   await detail.getByText('预审未发现待处理项。请浏览整单，再决定是否提交。').waitFor()
   assert.equal(page.url(), detailUrl, 'refresh keeps the detail address and exact record')
-  for (const [label, choices] of [['单据类型', ['合单', '拆单', '单票']], ['显示费用', ['是', '否']], ['货物申报类型', ['货代单', '直单']]]) {
+  for (const [label, choices] of [['单据类型', ['合单', '单票']], ['显示费用', ['是', '否']], ['货物申报类型', ['货代单', '直单']]]) {
     const group = detail.getByRole('radiogroup', { name: label, exact: true })
     for (const choice of choices) {
       await group.getByText(choice, { exact: true }).click()
@@ -422,6 +422,15 @@ try {
   await activeError.filter({ hasText: '通知方公司名称不能为空' }).waitFor()
   assert.equal(await mskDetail.getByText('已模拟提交 · 未发送船公司', { exact: true }).count(), 0)
   assert.equal(await mskDetail.getByRole('textbox', { name: 'EORI', exact: true }).isEditable(), true)
+  await page.goto(base + '/?review=pre-review-agent&record=row-20#pattern-detail')
+  const detailReview = page.getByRole('dialog', { name: '需求说明', exact: true })
+  const reviewBack = detailReview.getByRole('button', { name: '返回需求列表' })
+  await reviewBack.focus()
+  await page.keyboard.press(']')
+  await activeError.filter({ hasText: '通知方公司名称不能为空' }).waitFor()
+  await reviewBack.focus()
+  await page.keyboard.press('[')
+  await activeError.filter({ hasText: '箱号列表' }).waitFor()
   assert.deepEqual(pageErrors, [])
   console.log('PASS: Agent scope, cutoff exclusions, waiting evidence, saved-error reclassification, port conflict to source adoption and linked recheck, ready-form review')
 } finally { await browser.close() }

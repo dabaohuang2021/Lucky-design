@@ -118,7 +118,7 @@ try {
   assert.equal(await relatedText(child), `主单${firstBill}`)
   await openAction(child, '转为拆单')
   assert.equal(await dialog('转为拆单').getByRole('combobox').count(), 0)
-  assert.ok(await dialog('转为拆单').getByText('该提单已完成拆单，不支持变更主单或子单。').isVisible())
+  assert.ok(await dialog('转为拆单').getByText('该提单已有拆单关系，此处仅供查看。若要拆单改单票，请到详情将单据类型切换为单票。').isVisible())
   await dialog('转为拆单').getByRole('button', { name: '知道了' }).click()
 
   const anotherChild = rows.nth(8)

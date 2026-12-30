@@ -71,7 +71,7 @@ try {
   assert.equal((await status('customer').innerText()).trim(), '进行中')
   await page.reload({ waitUntil: 'networkidle' })
   await list.locator('.pattern-preview-close').waitFor({ state: 'visible' })
-  await list.getByRole('button', { name: '演示说明', exact: true }).click()
+  await panel.waitFor({ state: 'visible' }) // Reload restores the open demo panel.
   assert.equal(await history.getAttribute('aria-expanded'), 'false')
   assert.deepEqual(await order(), originalOrder.filter(id => id !== 'merge'))
   await history.click()

@@ -75,8 +75,9 @@ try {
     assert.equal(await editor(label).getByRole('textbox', { name: `${label}内容`, exact: true }).inputValue(), value)
     await finish(label, 'Esc', trigger)
   }
-  await detail.getByRole('radiogroup', { name: '单据类型', exact: true }).getByText('合单', { exact: true }).click()
-  await detail.getByRole('textbox', { name: '合单单号', exact: true }).fill('FORM-UNSAVED')
+  const shipper = detail.getByRole('textbox', { name: '发货人', exact: true })
+  const originalShipper = await shipper.inputValue()
+  await shipper.fill('FORM-UNSAVED')
   const savedNote = '  详情独立保存\n不应随草稿放弃\n  '
   const savedFeedback = '详情反馈独立保存\n不覆盖备注'
   for (const [label, value] of [['备注', savedNote], ['反馈', savedFeedback]]) {
@@ -106,7 +107,7 @@ try {
   }
   await second.locator('.pattern-cell-action').click()
   await detail.waitFor()
-  assert.ok(await detail.getByRole('radio', { name: '单票', exact: true }).isChecked())
+  assert.equal(await shipper.inputValue(), originalShipper, 'Discarding the form draft restores the original field value')
   assert.equal(await detailEntry('标签').innerText(), '测试标签')
   await detailEntry('备注').click()
   assert.equal(await editor('备注').getByRole('textbox', { name: '备注内容', exact: true }).inputValue(), savedNote)

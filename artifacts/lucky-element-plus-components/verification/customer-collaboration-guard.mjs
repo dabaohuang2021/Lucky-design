@@ -38,7 +38,8 @@ try {
   await submission.locator('.pattern-mail-heading__toggle').click()
   await submission.getByRole('button', { name: '一键引用' }).click()
   await detail.locator('.bill-customer-reference-tree:visible').getByRole('button', { name: '确定', exact: true }).click()
-  assert.equal(await detail.locator('.bill-detail-form .is-error:visible').count(), 0)
+  const remainingErrors = await detail.locator('.bill-detail-form .el-form-item__error:visible').allTextContents()
+  assert.deepEqual(remainingErrors, ['多个来源取值不一致，请点击字段名选择引用'], 'source conflict remains an internal review task, not a customer material request')
   // Verify that the no-error path neither generates an invitation nor writes to clipboard.
   await page.evaluate(() => {
     window.clipboardWrites = []

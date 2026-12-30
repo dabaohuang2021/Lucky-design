@@ -30,7 +30,7 @@ try {
     assert.ok(normalize(await detail.getByRole('combobox', { name: '卸货港', exact: true }).locator('..').locator('..').innerText()).includes(normalize(dischargePort)))
     if (index === 0) {
       assert.ok(await detail.getByRole('radio', { name: '合单', exact: true }).isChecked())
-      assert.equal(await detail.getByRole('textbox', { name: '合单单号', exact: true }).inputValue(), '260416123···')
+      assert.equal(await detail.getByRole('textbox', { name: '合单单号', exact: true }).inputValue(), 'COSU69273·10507\nCOSU69274·10508\nCOSU69275·10509')
       assert.ok(await detail.getByRole('button', { name: /修改备注：客户要求出单前确认收货人信息/ }).isVisible())
       assert.ok(await detail.getByRole('button', { name: /修改反馈：等待客户确认/ }).isVisible())
       assert.ok(await detail.getByRole('button', { name: /修改标签：需关注/ }).isVisible())
@@ -64,7 +64,7 @@ try {
       await detail.waitFor()
       assert.ok(await detail.getByRole('button', { name: '修改备注：已核对备注' }).isVisible())
       assert.ok(await detail.getByRole('button', { name: '修改反馈：等待客户确认' }).isVisible())
-      assert.equal(await detail.getByRole('textbox', { name: '合单单号', exact: true }).inputValue(), '260416123···')
+      assert.equal(await detail.getByRole('textbox', { name: '合单单号', exact: true }).inputValue(), 'COSU69273·10507\nCOSU69274·10508\nCOSU69275·10509')
       await detail.getByRole('button', { name: '返回列表' }).click()
     }
   }

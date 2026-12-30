@@ -93,7 +93,7 @@ import { isListTarget, isMskReviewTarget, type MskReviewTarget, type ListTarget,
 import { sharedReview, sharedRequirement } from './pattern-review/review-storage'
 import PatternRequirementReview from './components/PatternRequirementReview.vue'
 import PatternRecordEditor from './components/PatternRecordEditor.vue'
-import type { BillFormValues, BillSupplementPatch } from './pages/bill-detail/bill-detail-record'
+import { validateSplitPlan, type BillFormValues, type BillSupplementPatch, type SplitBillRequest } from './pages/bill-detail/bill-detail-record'
 import SelectShowcase from './components/SelectShowcase.vue'
 import ShowcaseCode from './components/ShowcaseCode.vue'
 import { editableGridExampleCode, feedbackExampleCode, navigationExampleCode, overlayExampleCode } from './showcase/integration-examples'
@@ -270,6 +270,17 @@ const billDetailPattern = ref<InstanceType<typeof BillDetailPatternComponent> | 
 const detailRecordKey = ref('')
 const detailRecord = computed<PatternRecord | undefined>(() => [...patternRecords, ...vgmRecords].find(row => row.key === detailRecordKey.value))
 const detailBillNumber = computed(() => detailRecord.value?.bill ?? 'DEMO-MBL-001')
+const detailSplitBillEntries = computed(() => {
+  const current = detailRecord.value
+  const group = current && receiptGroup(current.key)
+  if (!group) return []
+  return [group.mainKey, ...group.childKeys].flatMap(key => {
+    const record = patternRecords.find(item => item.key === key)
+    if (!record) return []
+    return [{ ...record, relation: key === group.mainKey ? '主单' as const : '子单' as const,
+      isCurrent: key === current.key, locked: isSplitBillLocked(record) }]
+  })
+})
 const patternTagsOpen = ref(false)
 const patternTagsRow = ref<PatternRecord | null>(null)
 const patternTagsDraft = ref<string[]>([])
@@ -657,6 +668,8 @@ const patternRecordSeeds: PatternRecord[] = [
     cutoffWithin5h: true,
   }),
   makePatternRecord('row-4', {
+    billKind: '单票',
+    mergeType: '单票',
     cutoff: '2026-04-25 17:00',
     status: 'danger',
     exception: '提单重复',
@@ -774,7 +787,7 @@ const submitReadyFixture = {
   exception: '—', mergeType: '单票', mergeNo: '—', placeOfReceipt: 'NINGBO, CHINA', placeOfDelivery: 'COCHIN, INDIA',
 } satisfies Partial<PatternRecord>
 const patternPreReviewFixtures: Partial<Record<string, Partial<PatternRecord>>> = {
-  'row-1': { preReview: { request: {
+  'row-1': { mergeNo: 'COSU69273·10507\nCOSU69274·10508\nCOSU69275·10509', preReview: { request: {
     sentAt: '10:20', material: '装箱清单', response: { channel: '补充邮件', receivedAt: '10:48', text: '已收到，我再找仓库确认。' },
   } } },
   'row-8': {
@@ -786,6 +799,8 @@ const patternPreReviewFixtures: Partial<Record<string, Partial<PatternRecord>>> 
   },
   'row-15': { destination: portReviewSample.original, placeOfReceipt: 'NINGBO, CHINA', placeOfDelivery: portReviewSample.original, preReview: { portConflict: true } },
   'row-21': { ...submitReadyFixture, preReview: { materialsComplete: true, checkedAt: '11:46' } },
+  'row-17': { billKind: '子单', mergeType: '拆单' },
+  'row-20': { billKind: '单票', mergeType: '单票' },
   'row-29': { ...submitReadyFixture, preReview: {
     materialsComplete: true, checkedAt: '11:53', request: {
       sentAt: '10:15', material: '货描确认', response: { channel: '补充邮件', receivedAt: '11:42', text: '请按以下货描出单：\n货描：EMBEDDED STAINLESS STEEL PLATE' },
@@ -796,12 +811,19 @@ const completePatternSample = (seed: PatternRecord, index: number): PatternRecor
   const cutoff = seed.cutoffWithin5h ? '2026-04-25 13:00' : index % 4 === 3 ? '2026-04-24 09:00' : '2026-04-26 17:00'
   const hoursRemaining = (Date.parse(cutoff.replace(' ', 'T')) - Date.parse(patternSampleTime.replace(' ', 'T'))) / 3600000
   const mailUpdateCount = seed.orderType === '邮件' && seed.mailUpdated ? [4, 12, 128][index % 3] : 0
+  const defaultBillKind = (['单票', '主单', '子单', '合票'] as const)[index % 4]
+  const billKind = seed.mergeType === '合单' ? '合票'
+    : seed.mergeType === '单票' ? '单票'
+      : seed.mergeType === '拆单' ? seed.billKind === '主单' || seed.billKind === '子单' ? seed.billKind : defaultBillKind === '合票' || defaultBillKind === '单票' ? '主单' : defaultBillKind
+        : defaultBillKind
+  const mergeType = billKind === '合票' ? '合单' : billKind === '单票' ? '单票' : '拆单'
   return {
     ...seed,
     tag: [...seed.tag],
     cutoff,
     cutoffSecondary: hoursRemaining <= 0 ? '截单已超时' : `剩余${hoursRemaining}小时`,
-    billKind: (['单票', '主单', '子单', '合票'] as const)[index % 4],
+    billKind,
+    mergeType,
     exceptionDetail: seed.statusKey === 'exception'
       ? `提单补料过程中检测到箱号无法完全匹配：数量不匹配，任务 ${seed.containerTotal} 个，SI ${Math.max(0, Number(seed.containerTotal) - 1)} 个。请核对委托正文与附件中的箱号。`
       : seed.exception !== '—' ? `${seed.exception}：请核对提单号、船公司及关联委托信息后重新处理。` : '',
@@ -1973,7 +1995,12 @@ const inspectPreReviewResult = async (result: PreReviewResult) => {
 }
 
 const syncDetailToList = (values: BillFormValues) => {
-  if (detailRecord.value) Object.assign(detailRecord.value, values)
+  if (!detailRecord.value) return
+  Object.assign(detailRecord.value, values, {
+    billKind: values.mergeType === '合单' ? '合票' : values.mergeType === '拆单'
+      ? (detailRecord.value.billKind === '主单' || detailRecord.value.billKind === '子单' ? detailRecord.value.billKind : '单票')
+      : '单票',
+  })
 }
 const syncDetailSupplement = (patch: BillSupplementPatch) => {
   if (detailRecord.value) Object.assign(detailRecord.value, patch)
@@ -2052,6 +2079,39 @@ const returnToPatternList = async () => {
     preReviewDock.value?.querySelector('.pre-review-assistant__body')?.scrollTo({ top: assistant.panelTop })
     if (assistant.tableScroll) patternTableShellRef.value?.querySelector<HTMLElement>('.el-scrollbar__wrap')?.scrollTo(assistant.tableScroll)
   }
+}
+
+const isSplitBillLocked = (record: PatternRecord) => !!record.preReviewSubmitted || record.statusLabel === '已提交船公司'
+const convertSplitBill = ({ assignments, apply, reject }: SplitBillRequest) => {
+  const current = detailRecord.value
+  const group = current && receiptGroup(current.key)
+  if (!current || !group || isSplitBillLocked(current)) return reject('当前委托不可转换。')
+  const keys = [group.mainKey, ...group.childKeys]
+  const members = keys.flatMap(key => {
+    const record = patternRecords.find(item => item.key === key)
+    const assignment = record && assignments.find(item => item.key === key)
+    return record && assignment ? [{ record, role: assignment.role }] : []
+  })
+  if (members.length !== keys.length || assignments.length !== keys.length) return reject('拆单关系已变化，请重新打开弹窗。')
+  const error = validateSplitPlan(members.map(({ record }) => ({
+    key: record.key, relation: record.key === group.mainKey ? '主单' : '子单', locked: isSplitBillLocked(record),
+  })), assignments)
+  if (error) return reject(error)
+  const mains = members.filter(item => item.role === '主单')
+  const children = members.filter(item => item.role === '子单')
+  const main = mains[0]?.record
+
+  const groupIndex = receiptSplitGroups.indexOf(group)
+  if (main) receiptSplitGroups.splice(groupIndex, 1, { mainKey: main.key, childKeys: children.map(item => item.record.key) })
+  else receiptSplitGroups.splice(groupIndex, 1)
+  for (const { record, role } of members) {
+    if (isSplitBillLocked(record)) continue
+    record.billKind = role
+    record.mergeType = role === '单票' ? '单票' : '拆单'
+    record.mergeNo = role === '主单' ? children.map(child => child.record.bill).join('\n') : role === '子单' ? main!.bill : '—'
+  }
+  apply(current)
+  receiptNotify('success', main ? '已更新拆单关系' : '已转为单票')
 }
 
 const locateListTarget = async (target: ListTarget) => {
@@ -2136,6 +2196,7 @@ for (let index = 0; index < patternRecords.length - 1; index++) {
   const child = patternRecords[index + 1]
   if (main.billKind === '主单' && child.billKind === '子单') receiptSplitGroups.push({ mainKey: main.key, childKeys: [child.key] })
 }
+receiptSplitGroups.find(group => group.mainKey === 'row-6')?.childKeys.push('row-17')
 const receiptDesignatedBills = reactive<Record<string, string>>({})
 const receiptCurrentAccount = '迅德国际货代'
 const receiptNotify = (type: 'success' | 'info', message: string) => ElMessage({ type, message, customClass: 'lucky-theme' })
@@ -2218,7 +2279,8 @@ const confirmReceiptAction = (values: ReceiptActionValues) => {
     else receiptSplitGroups.push({ mainKey: values.role === '主单' ? row.key : related.key, childKeys: [values.role === '主单' ? related.key : row.key] })
     row.billKind = values.role
     related.billKind = values.role === '主单' ? '子单' : '主单'
-    receiptNotify('success', '已建立拆单关系，主子单不可变更')
+    row.mergeType = related.mergeType = '拆单'
+    receiptNotify('success', '已建立拆单关系')
   } else if (receiptAction.value === '关闭') {
     Object.assign(row, { statusKey: 'closed', statusChildKey: '', statusLabel: '已关闭', status: 'neutral', closeReason: '终止跟进', updater: receiptCurrentAccount, updatedAt: receiptActionTime() })
     receiptNotify('success', '已终止跟进该提单号')
@@ -3690,7 +3752,7 @@ onBeforeUnmount(() => {
             <div><p class="section-kicker">11 / DETAIL PATTERN</p><h2>详情范式</h2></div>
             <p>资料与表单对照，支持查看字段来源并引用清洗值。保存与提交按阶段接入。</p>
           </div>
-          <component v-if="billDetailPatternComponent" :is="billDetailPatternComponent" :row-actions="detailRecord ? receiptActions(detailRecord) : []" @row-action="detailRecord && openReceiptAction($event, detailRecord)" ref="billDetailPattern" v-model:review-open="reviewOpen" :review-version="reviewVersion" v-model:review-requirement="reviewRequirement" v-model:review-detail-open="reviewDetailOpen" :bill-number="detailBillNumber" :record="detailRecord" :status-label="detailRecord?.statusLabel" :status-tone="detailRecord?.status" @return-list="returnToPatternList" @record-saved="syncDetailToList" :tag-options="patternTagOptions" @supplement-saved="syncDetailSupplement" @preview-change="handleDetailPreviewChange" @locate-list="locateListTarget" @locate-msk="locateMskReview" />
+          <component v-if="billDetailPatternComponent" :is="billDetailPatternComponent" :row-actions="detailRecord ? receiptActions(detailRecord) : []" @row-action="detailRecord && openReceiptAction($event, detailRecord)" ref="billDetailPattern" v-model:review-open="reviewOpen" :review-version="reviewVersion" v-model:review-requirement="reviewRequirement" v-model:review-detail-open="reviewDetailOpen" :bill-number="detailBillNumber" :record="detailRecord" :split-bill-entries="detailSplitBillEntries" :status-label="detailRecord?.statusLabel" :status-tone="detailRecord?.status" @return-list="returnToPatternList" @record-saved="syncDetailToList" @convert-split-bill="convertSplitBill" :tag-options="patternTagOptions" @supplement-saved="syncDetailSupplement" @preview-change="handleDetailPreviewChange" @locate-list="locateListTarget" @locate-msk="locateMskReview" />
         </section>
 
         <footer class="site-footer">
