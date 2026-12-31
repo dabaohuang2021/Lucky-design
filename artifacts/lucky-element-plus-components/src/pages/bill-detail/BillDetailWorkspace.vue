@@ -30,13 +30,16 @@ import { isMskReviewTarget, type DetailTarget } from '../../pattern-review/requi
 import { createBillPartyExtensionFields, createBillSourceFields, type BillFieldSource as SourceRecord } from './bill-field-sources'
 import { validateSplitPlan, type BillDetailRecord, type BillFormValues, type BillSupplementPatch, type MergedBillEntry, type SplitBillEntry, type SplitBillRole, type SplitBillRequest } from './bill-detail-record'
 import { receiptDetailButtonMatrix, type ReceiptAction, type ReceiptSplitGroup } from '../bill-receipt/receipt-actions'
-import { portReviewSample, supplementedCargoDescription } from '../bill-receipt/pre-review-demo'
+import { portReviewSample, preReviewCommands, supplementedCargoDescription, type PreReviewCommand } from '../bill-receipt/pre-review-demo'
 import BillCutoffCountdown from '../bill-receipt/BillCutoffCountdown.vue'
+import PreReviewBriefing from '../bill-receipt/PreReviewBriefing.vue'
+import { buildPreReviewBriefing, type PreReviewBriefingIssue, type PreReviewBriefingItem } from '../bill-receipt/pre-review-briefing'
 import type { LuckyStatus } from '../../components/types'
 
 type BillMailPreviewRecord = Pick<BillDetailRecord, 'bill' | 'content' | 'customer' | 'customerEmail' | 'carrier' | 'billKind' | 'bookingNo' | 'createdAt'>
+type ReviewIssue = PreReviewBriefingIssue & { label: string; target: 'field' | 'template' | 'mail' }
 
-const props = defineProps<{ rowActions?: ReceiptAction[]; tagOptions?: string[]; billNumber?: string; record?: BillDetailRecord; detailState?: [BillDetailRecord[], ReceiptSplitGroup[]]; statusLabel?: string; statusTone?: LuckyStatus; reviewVersion?: 'baseline' | 'proposal' }>()
+const props = defineProps<{ rowActions?: ReceiptAction[]; tagOptions?: string[]; billNumber?: string; record?: BillDetailRecord; detailState?: [BillDetailRecord[], ReceiptSplitGroup[]]; statusLabel?: string; statusTone?: LuckyStatus; reviewVersion?: 'baseline' | 'proposal'; preReviewCommand?: PreReviewCommand | null }>()
 const emit = defineEmits<{ 'return-list': []; 'row-action': [action: ReceiptAction]; 'convert-split-bill': [request: SplitBillRequest]; 'record-saved': [values: BillFormValues]; 'supplement-saved': [patch: BillSupplementPatch] }>()
 const actionDropdown = ref<InstanceType<typeof ElDropdown>>()
 const submittedReadOnly = computed(() => !!props.record?.preReviewSubmitted)
@@ -161,6 +164,7 @@ const completePreReviewSample = props.record?.preReview?.materialsComplete === t
 const supplementRequest = props.record?.preReview?.request
 const customerReply = supplementRequest?.response
 const autoFilledCargoDescription = supplementedCargoDescription(supplementRequest)
+const preReviewMailKey = () => customerReply && supplementRequest?.material === '货描确认' ? 'pre-review-reply' : 'pre-review-request'
 const showPreReviewMail = computed(() => props.reviewVersion === 'proposal' && !!supplementRequest)
 const detailMail = computed(() => ({
   bill: props.billNumber || 'DEMO-MBL-001', content: props.record?.content ?? '提单补料资料，请核对后办理',
@@ -694,12 +698,19 @@ const reviewHighlight = ref<InstanceType<typeof RequirementLocationHighlight>>()
 function clearReviewLocation() { reviewHighlight.value?.clear() }
 function highlightReviewLocation(...elements: (HTMLElement | null | undefined)[]) { reviewHighlight.value?.highlight(...elements) }
 async function locateReview(target: DetailTarget) {
-  if (target === 'pre-review-port' || target === 'pre-review-form') {
-    const selectors = {
-      'pre-review-form': '.bill-pre-review-ready',
-      'pre-review-port': '[data-pre-review-field="卸货港"]',
-    }
-    const element = workspace.value?.querySelector<HTMLElement>(selectors[target])
+  if (target === 'pre-review-form') {
+    portRulesOpen.value = true
+    await nextTick()
+    const element = workspace.value?.querySelector<HTMLElement>('.bill-port-rules')
+    element?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    highlightReviewLocation(element)
+    element?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+    return
+  }
+  // A concrete target takes priority over the fill guide: close the guide so it never covers the located field.
+  portRulesOpen.value = false
+  if (target === 'pre-review-port') {
+    const element = workspace.value?.querySelector<HTMLElement>('[data-pre-review-field="卸货港"]')
     element?.scrollIntoView({ block: 'center', behavior: 'instant' })
     highlightReviewLocation(element)
     element?.focus({ preventScroll: true })
@@ -754,7 +765,7 @@ async function locateReview(target: DetailTarget) {
   }
   evidenceTab.value = 'mail'
   if (target === 'pre-review-mail') {
-    expandedMail.value = customerReply && supplementRequest?.material === '货描确认' ? 'pre-review-reply' : 'pre-review-request'
+    expandedMail.value = preReviewMailKey()
     await nextTick()
     const mail = workspace.value?.querySelector<HTMLElement>('[data-pre-review-mail="' + expandedMail.value + '"]')
     mail?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
@@ -781,7 +792,7 @@ async function locateReview(target: DetailTarget) {
   highlightReviewLocation(target === 'reference' ? trigger : heading)
   if (target === 'reference') trigger?.focus({ preventScroll: true })
 }
-defineExpose({ dirty, saveDraft, discardDraft, locateReview, clearReviewLocation })
+defineExpose({ dirty, saveDraft, discardDraft, locateReview, clearReviewLocation, openPreReviewGuideOnEntry })
 const notify = computed({
   get: () => notifySynced.value ? fields.收货人.value : notifyValue.value,
   set: (value: string) => {
@@ -989,43 +1000,53 @@ const requiredError = (value: string, label: string) => value.trim() ? '' : `${l
 const nonnegativeIntegerError = (value: number) => Number.isInteger(value) && value >= 0 ? '' : '请输入非负整数'
 const mskDeclarationError = computed(() => requiredError(msk.declarationMode, '货物申报模式'))
 const mskTransitError = computed(() => msk.freeTime.includes('转运条款') ? requiredError(msk.transitTerms, '转运条款') : '')
+function briefingModule(group: string) {
+  if (group === '文件信息' || group === '提单基础信息') return '文件信息'
+  if (group === '付款信息') return '费用与用箱'
+  if (group === '相关方' || group === '货物信息') return group
+  if (group === form.customs.title) return '申报与条款'
+  return '表单校验'
+}
 const fieldQualityIssues = computed(() => customerCandidates.value.flatMap(field => {
   if (field.label === '卸货港' && portConflictError.value) return []
   const error = customerFieldError(field)
-  return error ? [{ label: field.label, message: error.startsWith(field.label) ? error : field.label + '：' + error }] : []
+  return error ? [{ label: field.label, module: briefingModule(field.group), message: error.startsWith(field.label) ? error : field.label + '：' + error }] : []
 }))
-function qualityField(issue: string) {
-  if (issue === '卸货港：' + portConflictError.value) return '卸货港'
-  if (issue === portDeliveryError.value) return '目的地'
-  if (issue === portRemarkError.value) return '提单备注-BL显示'
-  if (issue.startsWith('EORI：')) return 'EORI'
-  if (issue === mskDeclarationError.value) return '货物申报模式'
-  if (issue === mskTransitError.value) return '转运条款'
-  const companyRole = form.party.companyLookup && mskRoles.find(role => issue === companyError(role))
-  if (companyRole) return companyRole + '公司名称'
-  if (issue === '出单方式不能为空') return '出单方式'
-  if (issue === longLinkError.value) return '超长链接'
-  if (issue.startsWith('货描与客户补充资料不一致')) return '货描'
-  if (issue.startsWith('免堆期天数：')) return '免堆期天数'
-  if (issue.startsWith('免箱期天数：')) return '免箱期天数'
-  if (/^最多填写 \d+ 个邮箱$/.test(issue)) return '回执接收邮箱'
-  return fieldQualityIssues.value.find(field => field.message === issue)?.label
+function formIssue(key: string, module: string, message: string, label: string): ReviewIssue | undefined {
+  return message ? { key, module, message, label, source: 'form', target: 'field' } : undefined
 }
-function qualityTarget(issue: string) {
-  if (issue.startsWith('箱号列表：')) return detailFormBody.value?.querySelector<HTMLElement>('.bill-container-preview')
-  const cargo = /^货物 (\d+)：/.exec(issue)
+function qualityField(issue: ReviewIssue) {
+  if (issue.target === 'template') return '模板导入异常'
+  if (issue.target === 'mail') return '补料往来'
+  return issue.label
+}
+function qualityTarget(issue: ReviewIssue) {
+  if (issue.target === 'template') return detailFormBody.value?.querySelector<HTMLElement>('.bill-template-issues > summary')
+  if (issue.target === 'mail') return workspace.value?.querySelector<HTMLElement>('[data-pre-review-mail="' + preReviewMailKey() + '"]')
+  if (issue.key === 'form-container') return detailFormBody.value?.querySelector<HTMLElement>('.bill-container-preview')
+  const cargo = /^form-cargo-(\d+)-/.exec(issue.key)
   if (cargo) return detailFormBody.value?.querySelectorAll<HTMLElement>('.bill-msk-cargo__header')[Number(cargo[1]) - 1]
-  const label = qualityField(issue)
-  if (!label) return
+  const label = issue.label
   const control = detailFormBody.value?.querySelector<HTMLElement>('[aria-label="' + CSS.escape(label) + '"]')
   const companyLookup = label.endsWith('公司名称') && detailFormBody.value?.querySelector<HTMLElement>(
     '[aria-label="查询' + CSS.escape(label.slice(0, -4)) + '公司"]',
   )
   return (control || companyLookup || undefined)?.closest<HTMLElement>('.el-form-item, .bill-party-details')
 }
-async function locateQualityField(issue: string) {
+async function locateReviewIssue(issue: ReviewIssue) {
+  if (issue.target === 'mail') {
+    await locateReview('pre-review-mail')
+    const field = qualityTarget(issue)
+    if (!field) return
+    lastErrorTarget.value = field
+    currentError.value = issue.key
+    toolOpen.value = false
+    if (!field.hasAttribute('tabindex')) field.tabIndex = -1
+    field.focus({ preventScroll: true })
+    return
+  }
   const field = qualityTarget(issue)
-  if (field) await focusQualityTarget(field, issue)
+  if (field) await focusQualityTarget(field, issue.key)
 }
 async function focusQualityTarget(field: HTMLElement, issue = '') {
   finalCheckOpen.value = true
@@ -1042,7 +1063,7 @@ const finalCheckOpen = ref(false)
 const lastErrorTarget = ref<HTMLElement>()
 const currentError = ref('')
 function orderedQualityTargets() {
-  return qualityIssues.value.flatMap(issue => {
+  return reviewIssues.value.flatMap(issue => {
     const field = qualityTarget(issue)
     return field ? [{ issue, field }] : []
   }).sort((a, b) => a.field.compareDocumentPosition(b.field) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : a.field === b.field ? 0 : 1)
@@ -1050,17 +1071,25 @@ function orderedQualityTargets() {
 function stepQualityError(direction: 1 | -1) {
   const targets = orderedQualityTargets()
   const last = lastErrorTarget.value
-  const position = targets.findIndex(entry => entry.issue === currentError.value)
+  const position = targets.findIndex(entry => entry.issue.key === currentError.value)
   const relative = direction === 1 ? targets : [...targets].reverse()
   const next = position >= 0 ? targets[(position + direction + targets.length) % targets.length]
     : relative.find(({ field }) => !last || last.compareDocumentPosition(field) & (direction === 1 ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING)) ?? relative[0]
-  if (next) void locateQualityField(next.issue)
+  if (next) void locateReviewIssue(next.issue)
 }
 function handleQualityShortcut(event: KeyboardEvent) {
   const preview = workspace.value?.closest('.bill-detail-preview')
-  if (props.reviewVersion !== 'proposal' || props.record?.preReviewSubmitted || !preview || !qualityIssues.value.length || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
+  if (props.record?.preReviewSubmitted || !preview || !reviewIssues.value.length || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
   const target = event.target
-  if (!(target instanceof HTMLElement) || target.closest('input, textarea, select, [contenteditable], [role="textbox"], [role="combobox"]')) return
+  if (!(target instanceof HTMLElement)) return
+  const control = target.closest('input, textarea, select, [contenteditable], [role="textbox"], [role="combobox"]')
+  // Toggles and a collapsed select (after picking an option) are not receiving text,
+  // so the shortcut keeps working right after an error is fixed with them.
+  const passive = control instanceof HTMLInputElement && (
+    control.type === 'radio' || control.type === 'checkbox' ||
+    (control.getAttribute('role') === 'combobox' && control.getAttribute('aria-expanded') === 'false' && control.value === '')
+  )
+  if (control && !passive) return
   const dialog = target.closest('[role="dialog"]:not(.bill-detail-preview)')
   const detailReview = dialog?.matches('.review-panel[data-review-page="detail"]')
   if (target !== document.body && !preview.contains(target) && !detailReview) return
@@ -1070,44 +1099,137 @@ function handleQualityShortcut(event: KeyboardEvent) {
     stepQualityError(event.key === '[' || event.key === '【' ? -1 : 1)
   }
 }
-const qualityIssues = computed(() => [
-  portConflictError.value && '卸货港：' + portConflictError.value, portDeliveryError.value, portRemarkError.value,
-  requiredError(fields.出单方式.value, '出单方式'),
-  ...fieldQualityIssues.value.map(issue => issue.message),
-  completePreReviewSample && autoFilledCargoDescription && fields.货描.value.trim() && fields.货描.value !== autoFilledCargoDescription
-    ? '货描与客户补充资料不一致，请核对' : '',
-  longLinkError.value,
-  form.receiptEmail.maxEntries && entryLines(fields.回执接收邮箱.value) > form.receiptEmail.maxEntries
-    ? `最多填写 ${form.receiptEmail.maxEntries} 个邮箱` : '',
-  ...(containerPreview.value?.hasErrors ? ['箱号列表：请核对标红字段'] : []),
-  ...(form.party.companyLookup ? mskRoles.map(companyError) : []),
-  ...(form.customs.europeanDeclaration ? [
-    mskDeclarationError.value,
-    mskEoriError.value && `EORI：${mskEoriError.value}`,
-  ] : []),
-  ...(form.cargo.classification ? [
-    ...cargoGroups.value.flatMap((group, index) => [requiredError(group.packaging, '包装种类'), requiredError(group.hsCode, 'HS CODE'), ...(['marks', 'description'] as const).map(key => billTextFieldError(group[key], { label: cargoFields[key], required: true, ...(key === 'marks' ? form.cargo.marks : form.cargo.description) }))].filter(Boolean).map(error => '货物 ' + (index + 1) + '：' + error)),
-  ] : []),
-  ...(form.file.displayOptions ? [
-    mskTransitError.value,
-    ...(msk.freeTime.includes('免用箱') ? [
-      nonnegativeIntegerError(msk.demurrage) && '免堆期天数：请输入非负整数',
-      nonnegativeIntegerError(msk.detention) && '免箱期天数：请输入非负整数',
+const preReviewSupplementIssue = computed<ReviewIssue | undefined>(() => (
+  supplementRequest?.material === '货描确认' && customerReply && !autoFilledCargoDescription
+    ? {
+        key: 'supplement-cargo-description',
+        module: '货物信息',
+        message: '货描：客户补充内容存在多个取值或无法形成唯一有效值，请人工核对',
+        label: '货描',
+        source: 'supplement',
+        target: 'mail',
+      }
+    : undefined
+))
+const reviewIssues = computed<ReviewIssue[]>(() => {
+  const issues: Array<ReviewIssue | undefined> = [
+    formIssue('form-port-conflict', '文件信息', portConflictError.value && '卸货港：' + portConflictError.value, '卸货港'),
+    formIssue('form-port-delivery', '文件信息', portDeliveryError.value, '目的地'),
+    formIssue('form-port-remark', '文件信息', portRemarkError.value, '提单备注-BL显示'),
+    formIssue('form-outbound-method', '文件信息', requiredError(fields.出单方式.value, '出单方式'), '出单方式'),
+    ...fieldQualityIssues.value.map(issue => formIssue('form-field-' + issue.label, issue.module, issue.message, issue.label)),
+    formIssue(
+      'form-description-mismatch',
+      '货物信息',
+      completePreReviewSample && autoFilledCargoDescription && fields.货描.value.trim() && fields.货描.value !== autoFilledCargoDescription
+        ? '货描与客户补充资料不一致，请核对' : '',
+      '货描',
+    ),
+    formIssue('form-long-link', '相关方', longLinkError.value, '超长链接'),
+    formIssue(
+      'form-email-limit',
+      '接收设置',
+      form.receiptEmail.maxEntries && entryLines(fields.回执接收邮箱.value) > form.receiptEmail.maxEntries
+        ? `最多填写 ${form.receiptEmail.maxEntries} 个邮箱` : '',
+      '回执接收邮箱',
+    ),
+    formIssue('form-container', '箱号列表', containerPreview.value?.hasErrors ? '箱号列表：请核对标红字段' : '', '箱号列表'),
+    ...(form.party.companyLookup ? mskRoles.map(role => formIssue('form-company-' + role, '相关方', companyError(role), role + '公司名称')) : []),
+    ...(form.customs.europeanDeclaration ? [
+      formIssue('form-declaration-mode', '申报与条款', mskDeclarationError.value, '货物申报模式'),
+      formIssue('form-eori', '申报与条款', mskEoriError.value && `EORI：${mskEoriError.value}`, 'EORI'),
     ] : []),
-  ] : []),
-].filter((issue): issue is string => typeof issue === 'string' && !!issue))
+    ...(form.cargo.classification ? cargoGroups.value.flatMap((group, index) => {
+      const number = index + 1
+      const prefix = '货物 ' + number + '：'
+      const errors: [CargoKey, string][] = [
+        ['packaging', requiredError(group.packaging, '包装种类')],
+        ['hsCode', requiredError(group.hsCode, 'HS CODE')],
+        ...(['marks', 'description'] as const).map(key => [key, billTextFieldError(group[key], {
+          label: cargoFields[key],
+          required: true,
+          ...(key === 'marks' ? form.cargo.marks : form.cargo.description),
+        })] as [CargoKey, string]),
+      ]
+      return errors.map(([key, error]) => formIssue('form-cargo-' + number + '-' + key, '货物信息', error ? prefix + error : '', '货物 ' + number))
+    }) : []),
+    ...(form.file.displayOptions ? [
+      formIssue('form-transit', '费用与用箱', mskTransitError.value, '转运条款'),
+      ...(msk.freeTime.includes('免用箱') ? [
+        formIssue('form-demurrage', '费用与用箱', nonnegativeIntegerError(msk.demurrage) ? '免堆期天数：请输入非负整数' : '', '免堆期天数'),
+        formIssue('form-detention', '费用与用箱', nonnegativeIntegerError(msk.detention) ? '免箱期天数：请输入非负整数' : '', '免箱期天数'),
+      ] : []),
+    ] : []),
+    ...templateIssues.value.map((issue, index): ReviewIssue => ({
+      key: 'template-' + index,
+      module: '模板导入',
+      message: issue.description,
+      label: issue.field,
+      source: 'template',
+      target: 'template',
+    })),
+    preReviewSupplementIssue.value,
+  ]
+  return issues.filter((issue): issue is ReviewIssue => !!issue)
+})
+const qualityIssues = computed(() => reviewIssues.value.map(issue => issue.message))
+const preReviewWaiting = computed<{ message: string } | undefined>(() => {
+  if (!supplementRequest) return
+  if (!customerReply) return { message: '正在等待客户补充' + supplementRequest.material }
+  if (supplementRequest.material === '货描确认') return
+  return { message: '客户已回复，但尚未补齐' + supplementRequest.material }
+})
+const preReviewAutomated = computed(() => [
+  autoFilledCargoDescription ? '已从客户补充邮件提取并回填货描' : '',
+  portConflictResolved.value && adoptedSources.卸货港 ? '已采用' + adoptedSources.卸货港.label + '中的卸货港' : '',
+  form.template && !templateIssues.value.length ? '已按标准模板导入基础字段' : '',
+].filter(Boolean))
+const preReviewBriefing = computed(() => buildPreReviewBriefing({
+  issues: reviewIssues.value,
+  waiting: preReviewWaiting.value,
+  automated: preReviewAutomated.value,
+  submitted: submittedReadOnly.value,
+}))
+const preReviewContextLabel = computed(() => {
+  const command = props.preReviewCommand
+  const label = command ? preReviewCommands.find(item => item.key === command)?.label : ''
+  return label ? '来自 Agent · ' + label : ''
+})
+const preReviewGuideCount = computed(() => preReviewBriefing.value.humanCount + preReviewBriefing.value.waitingCount)
+const preReviewGuideDescription = computed(() => preReviewBriefing.value.state === 'submitted'
+  ? '当前委托已模拟提交'
+  : preReviewBriefing.value.humanCount && preReviewBriefing.value.waitingCount
+    ? preReviewBriefing.value.humanCount + ' 项需要处理，另有 ' + preReviewBriefing.value.waitingCount + ' 项等待客户反馈'
+    : preReviewBriefing.value.humanCount
+      ? preReviewBriefing.value.humanCount + ' 项需要处理'
+    : preReviewBriefing.value.waitingCount
+      ? preReviewBriefing.value.waitingCount + ' 项等待客户反馈'
+      : '预审未发现待处理项')
+async function openPreReviewGuideOnEntry() {
+  if (props.reviewVersion !== 'proposal' || preReviewBriefing.value.humanCount <= 0) return
+  await nextTick()
+  portRulesOpen.value = true
+}
+async function locatePreReviewBriefing(item: PreReviewBriefingItem) {
+  portRulesOpen.value = false
+  await nextTick()
+  if (item.kind === 'waiting') {
+    await locateReview('pre-review-mail')
+    return
+  }
+  const issue = reviewIssues.value.find(candidate => item.issueKeys.includes(candidate.key))
+  if (issue) await locateReviewIssue(issue)
+}
 async function submitDemo() {
   if (submittedReadOnly.value) return
   finalCheckOpen.value = true
   if (fields.单据类型.value === '合单') mergedBillTouched.value = true
-  const issueCount = qualityIssues.value.length + templateIssues.value.length
+  const issueCount = reviewIssues.value.length
   if (issueCount) {
     ElMessage({ message: '未提交：还有 ' + issueCount + ' 项问题，修正后再提交', type: 'warning', customClass: 'lucky-theme', appendTo: workspace.value })
     await nextTick()
-    const templateSummary = templateIssues.value.length && detailFormBody.value?.querySelector<HTMLElement>('.bill-template-issues > summary')
     const first = orderedQualityTargets()[0]
-    if (templateSummary) await focusQualityTarget(templateSummary)
-    else if (first) await focusQualityTarget(first.field, first.issue)
+    if (first) await locateReviewIssue(first.issue)
     return
   }
   persistDraft(true)
@@ -1230,6 +1352,7 @@ onMounted(() => {
   if (summary.value) summaryObserver.observe(summary.value)
   document.fonts.ready.then(updateSummaryTools)
 })
+onMounted(() => window.addEventListener('keydown', handleQualityShortcut))
 onActivated(() => { updateSummaryTools(); window.addEventListener('keydown', handleQualityShortcut) })
 onDeactivated(() => window.removeEventListener('keydown', handleQualityShortcut))
 onBeforeUnmount(() => window.removeEventListener('keydown', handleQualityShortcut))
@@ -1328,8 +1451,8 @@ const tools = [
             <div class="bill-detail-summary__tools"><LuckyButton v-for="tool in (submittedReadOnly ? tools.filter(item => item.label === 'AI 质检') : tools)" :key="tool.label" type="primary" text :aria-label="tool.label" :title="tool.label" @click="runTool(tool.label)"><component :is="tool.icon" :size="14" /><span class="bill-detail-tool__label">{{ tool.label }}</span></LuckyButton><BillSourceHelp /></div>
           </div>
           <div class="bill-detail-collaboration">
-            <LuckyTag v-if="reviewVersion === 'proposal' && qualityIssues.length && !record?.preReviewSubmitted" status="danger" class="bill-detail-error-count" role="status" :aria-label="qualityIssues.length + ' 项错误'" title="[ / 【 上一条错误，] / 】 下一条错误">
-              <span class="bill-detail-error-count__content"><CircleAlert :size="14" aria-hidden="true" />{{ qualityIssues.length }}</span>
+            <LuckyTag v-if="reviewVersion === 'proposal' && reviewIssues.length && !record?.preReviewSubmitted" status="danger" class="bill-detail-error-count" role="status" :aria-label="reviewIssues.length + ' 项错误'" title="[ / 【 上一条错误，] / 】 下一条错误">
+              <span class="bill-detail-error-count__content"><CircleAlert :size="14" aria-hidden="true" />{{ reviewIssues.length }}</span>
             </LuckyTag>
             <LuckyTag class="bill-detail-handler">处理人：{{ props.record?.handler ?? 'Demo' }}</LuckyTag>
             <span v-for="key in (['tags', 'note', 'feedback'] as const)" :key="key" class="bill-detail-collaboration__item">
@@ -1341,8 +1464,7 @@ const tools = [
           </div>
         </header>
         <div ref="detailFormBody" class="bill-detail-form__body" @scroll.passive="updateBackToTop">
-          <p v-if="submittedReadOnly" role="status" class="bill-pre-review-ready">已模拟提交 · 未发送船公司</p>
-          <p v-if="reviewVersion === 'proposal' && completePreReviewSample && !customerReply && !qualityIssues.length && !submittedReadOnly" tabindex="-1" class="bill-pre-review-ready">预审未发现待处理项。请浏览整单，再决定是否提交。</p>
+          <p v-if="submittedReadOnly && reviewVersion !== 'proposal'" role="status" class="bill-pre-review-ready">已模拟提交 · 未发送船公司</p>
           <details v-if="templateIssues.length" class="bill-detail-group bill-template-issues" open>
             <summary><CircleAlert :size="16" />标准模板导入异常（{{ templateIssues.length }} 条） <LuckyTag status="neutral">{{ form.template }}</LuckyTag></summary>
             <LuckyTable :data="templateIssues" border aria-label="标准模板导入异常">
@@ -1541,9 +1663,10 @@ const tools = [
         </div>
           <div class="bill-detail-form__floating-actions">
             <LuckyPopover v-model:visible="portRulesOpen" trigger="click" placement="left-end" :width="520" :append-to="workspace" popper-class="bill-port-guide-popper" :show-arrow="false" :popper-options="{ strategy: 'fixed' }">
-              <template #reference><LuckyButton class="bill-detail-port-rules" aria-label="港口填写规则" title="港口填写规则" :aria-expanded="portRulesOpen" @keydown.esc="closePortRulesOnEscape"><Bell :size="20" fill="currentColor" /></LuckyButton></template>
+              <template #reference><LuckyButton class="bill-detail-port-rules" aria-label="填写引导" title="填写引导" :aria-expanded="portRulesOpen" :aria-description="reviewVersion === 'proposal' ? preReviewGuideDescription : undefined" @keydown.esc="closePortRulesOnEscape"><Bell :size="20" fill="currentColor" /><span v-if="reviewVersion === 'proposal' && preReviewGuideCount" class="bill-detail-port-rules__count" :class="{ 'bill-detail-port-rules__count--waiting': !preReviewBriefing.humanCount }" aria-hidden="true">{{ preReviewGuideCount }}</span></LuckyButton></template>
               <LuckyFloatingFrame class="bill-port-rules" title="提单填写引导" close-label="关闭填写引导" aria-label="提单填写引导" @close="portRulesOpen = false" @keydown.esc.stop="portRulesOpen = false">
                 <div class="bill-port-rules__body">
+                  <PreReviewBriefing v-if="reviewVersion === 'proposal'" :briefing="preReviewBriefing" :context-label="preReviewContextLabel" embedded @locate="locatePreReviewBriefing" />
                   <section v-for="group in portRuleGroups" :key="group.title" class="bill-port-rules__group">
                     <h3>{{ group.title }}</h3>
                     <div class="bill-port-rules__card">
@@ -1693,7 +1816,7 @@ const tools = [
     </LuckyDialog>
 
     <LuckyDialog v-model="toolOpen" :title="activeTool" width="520px" :append-to="workspace" @keydown.esc.stop.prevent="toolOpen = false">
-      <template v-if="activeTool === 'AI 质检'"><p>本地表单校验（未接入 AI 服务）<template v-if="portReview"> · [ / ] 或 【 / 】切换错误</template></p><ul><li v-for="issue in qualityIssues" :key="issue"><span>{{ issue }}</span> <LuckyButton v-if="qualityField(issue)" link type="primary" :aria-label="'定位' + qualityField(issue)" @click="locateQualityField(issue)">定位</LuckyButton></li></ul><p v-if="!qualityIssues.length">已检查的字段未发现错误。</p></template>
+      <template v-if="activeTool === 'AI 质检'"><p>本地表单校验（未接入 AI 服务）<template v-if="reviewIssues.length"> · [ / ] 或 【 / 】切换错误</template></p><ul><li v-for="issue in reviewIssues" :key="issue.key"><span>{{ issue.message }}</span> <LuckyButton link type="primary" :aria-label="'定位' + qualityField(issue)" @click="locateReviewIssue(issue)">定位</LuckyButton></li></ul><p v-if="!reviewIssues.length">已检查的字段未发现错误。</p></template>
       <p v-else>{{ toolMessage }}</p>
     </LuckyDialog>
   </div>
@@ -1740,7 +1863,9 @@ const tools = [
 .bill-detail-form__floating-actions { position: absolute; z-index: 4; right: var(--lucky-space-24); bottom: var(--lucky-space-24); display: flex; flex-direction: column; align-items: flex-end; gap: var(--lucky-space-12); margin: 0; pointer-events: none; }
 .bill-detail-form__floating-actions > * { pointer-events: auto; box-shadow: var(--lucky-effect-shadow-overlay); }
 .bill-detail-port-rules.el-button, .bill-detail-back-top.el-button { width: 40px; height: 40px; padding: 0; border: var(--lucky-border-width) solid var(--lucky-color-neutral-border-lighter); border-radius: 50%; background: var(--lucky-color-neutral-white); }
-.bill-detail-port-rules.el-button { color: var(--lucky-color-palette-warning-primary); }
+.bill-detail-port-rules.el-button { position: relative; overflow: visible; color: var(--lucky-color-palette-warning-primary); }
+.bill-detail-port-rules__count { position: absolute; top: calc(var(--lucky-space-4) * -1); right: calc(var(--lucky-space-4) * -1); display: inline-grid; place-items: center; min-width: var(--lucky-space-20); height: var(--lucky-space-20); padding: 0 var(--lucky-space-4); border: var(--lucky-border-width) solid var(--lucky-color-neutral-white); border-radius: var(--lucky-radius-pill); background: var(--lucky-color-palette-danger-primary); color: var(--lucky-color-neutral-white); font-size: var(--lucky-font-size-caption); line-height: var(--lucky-line-height-caption); font-weight: var(--lucky-font-weight-body-semibold); pointer-events: none; }
+.bill-detail-port-rules__count--waiting { background: var(--lucky-color-palette-warning-primary); }
 .bill-detail-form .bill-detail-port-rules.el-button:hover { background: var(--lucky-color-neutral-white); color: var(--lucky-color-palette-warning-primary); }
 .bill-detail-back-top { width: 40px; height: 40px; padding: 0; color: var(--lucky-color-neutral-regular); }
 .bill-detail-back-top :deep(svg) { transform: rotate(180deg); }
@@ -1806,8 +1931,6 @@ const tools = [
   padding: 0;
   line-height: var(--lucky-line-height-t4);
 }
-.bill-detail-type :deep(.el-radio) { margin-right: var(--lucky-space-16); }
-
 .bill-detail-required { color: var(--lucky-color-status-danger-text); }
 .bill-detail-msk-party-types.el-button { height: var(--lucky-space-24); min-width: 0; padding: 0; background: transparent; color: var(--lucky-color-neutral-primary); font: inherit; }
 .bill-detail-msk-party-types :deep(> span) { min-width: 0; gap: var(--lucky-space-4); }
@@ -1816,15 +1939,15 @@ const tools = [
 .bill-detail-msk-party-types:hover :deep(svg) { color: var(--lucky-color-brand-primary); }
 .bill-party-field__heading :deep(.el-dropdown) { min-width: 0; max-width: 100%; font: inherit; }
 .bill-party-field__heading :deep(.el-dropdown.is-modified) { background: var(--lucky-color-status-success-bg); border-radius: var(--lucky-radius-small); }
-.bill-detail-party-options { display: flex; flex-wrap: wrap; gap: 0 var(--lucky-space-16); }
+.bill-detail-party-options { display: flex; flex-wrap: wrap; gap: 0 var(--lucky-space-24); }
 .bill-detail-party-options :deep(.el-checkbox) { margin-right: 0; }
 .bill-detail-msk-company__entry { position: relative; width: 100%; }
 .bill-detail-msk-company__create.el-button { position: absolute; right: var(--lucky-space-8); top: 50%; transform: translateY(-50%); margin: 0; }
-.bill-detail-msk-company__entry .bill-detail-msk-lookup.el-button { padding-right: 64px; }
+.bill-detail-msk-company__entry .bill-detail-msk-lookup.el-button { padding-inline: var(--lucky-space-8); }
 .bill-detail-msk-lookup :deep(> span > span) { overflow: hidden; text-overflow: ellipsis; }
 .bill-detail-msk-company .bill-detail-msk-lookup { justify-content: space-between; width: 100%; }
-.bill-detail-msk-lookup :deep(> span) { display: flex; justify-content: flex-start; gap: var(--lucky-space-8); width: 100%; }
-.bill-detail-msk-lookup :deep(svg) { flex-shrink: 0; }
+.bill-detail-msk-lookup :deep(> span) { display: flex; justify-content: flex-start; gap: var(--lucky-space-8); width: 100%; padding-right: var(--lucky-space-56); }
+.bill-detail-msk-lookup :deep(svg) { flex-shrink: 0; color: var(--lucky-color-neutral-regular); }
 .bill-detail-msk-lookup.is-empty { color: var(--lucky-color-neutral-placeholder); }
 .bill-detail-msk-company.is-error .bill-detail-msk-lookup { border-color: var(--lucky-color-palette-danger-primary); }
 .bill-detail-msk-issue-mode { --el-select-disabled-color: var(--lucky-color-neutral-regular); }
@@ -1871,7 +1994,7 @@ const tools = [
 .bill-detail-fieldset { display: contents; }
 .bill-pre-review-ready { margin: 0 0 var(--lucky-space-16); padding: var(--lucky-space-8) var(--lucky-space-12); background: var(--lucky-color-palette-success-extralight); color: var(--lucky-color-palette-success-deep); border-radius: var(--lucky-radius-small); }
 .bill-detail-file-column { display: grid; align-content: start; gap: var(--lucky-space-8); min-width: 0; }
-.bill-detail-display-options { display: flex; flex-wrap: wrap; gap: var(--lucky-space-16); }
+.bill-detail-display-options { display: flex; flex-wrap: wrap; gap: var(--lucky-space-16) var(--lucky-space-24); }
 .bill-detail-payment-grid { align-items: start; }
 .bill-detail-turkey-fields { display: grid; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lucky-space-8) var(--lucky-space-24); }
 @container (max-width: 640px) {

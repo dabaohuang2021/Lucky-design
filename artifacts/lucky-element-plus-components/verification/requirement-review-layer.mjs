@@ -43,7 +43,7 @@ try {
   await assertCloseHover(replyClose)
   await replyClose.click()
   await reply.waitFor({ state: 'hidden' })
-  const guideTrigger = detail.getByRole('button', { name: '港口填写规则' })
+  const guideTrigger = detail.getByRole('button', { name: '填写引导', exact: true })
   await guideTrigger.click()
   const guide = detail.locator('.bill-port-rules:visible')
   await guide.waitFor()

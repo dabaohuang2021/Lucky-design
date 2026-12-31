@@ -5,6 +5,10 @@ const browser = await chromium.launch()
 try {
   const page = await browser.newPage({ viewport: { width: 1800, height: 1300 } })
   page.setDefaultTimeout(8000)
+  const consoleWarnings = []
+  page.on('console', message => {
+    if (['warning', 'error'].includes(message.type())) consoleWarnings.push(message.text())
+  })
   const base = process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'
   await page.goto(base + '/#patterns')
   const list = page.locator('#pattern-list')
@@ -48,6 +52,21 @@ try {
 
   await open('A')
   await form.getByText('标准模板导入成功').waitFor()
+  const shipperLookupLayout = await form.getByRole('button', { name: '查询发货人公司' }).evaluate(el => {
+    const inner = el.querySelector(':scope > span')
+    const innerStyle = getComputedStyle(inner)
+    const create = el.parentElement.querySelector('.bill-detail-msk-company__create').getBoundingClientRect()
+    const style = getComputedStyle(el)
+    return {
+      padding: [style.paddingLeft, style.paddingRight],
+      iconColor: getComputedStyle(el.querySelector('svg')).color,
+      textLimit: Math.round(inner.getBoundingClientRect().right - parseFloat(innerStyle.paddingRight)),
+      createLeft: Math.round(create.left),
+    }
+  })
+  assert.deepEqual(shipperLookupLayout.padding, ['8px', '8px'], 'company lookup uses the 8px form control horizontal padding')
+  assert.equal(shipperLookupLayout.iconColor, 'rgb(116, 119, 127)', 'company lookup search icon uses auxiliary text color')
+  assert.ok(shipperLookupLayout.textLimit <= shipperLookupLayout.createLeft - 8, 'company name stops before the create link')
   const partyTypeMenu = (role) => form.getByRole('button', { name: role + '相关方类型', exact: true })
   let partyTypes
   const openTypes = async role => {
@@ -181,6 +200,13 @@ try {
   await customerPreview.getByRole('button', { name: '关闭预览' }).click()
   const freeTime = form.getByRole('combobox', { name: '免用箱类型' })
   await freeTime.waitFor()
+  const displayOptionGaps = await form.locator('.bill-detail-display-options').evaluate(group => Array.from(group.children).slice(1)
+    .flatMap((option, index) => {
+      const previous = group.children[index].getBoundingClientRect()
+      const current = option.getBoundingClientRect()
+      return Math.abs(current.top - previous.top) < 1 ? [current.left - previous.right] : []
+    }))
+  assert.ok(displayOptionGaps.every(gap => Math.abs(gap - 24) < 1), 'standard checkbox options keep a 24px gap')
   assert.equal(await form.getByRole('button', { name: '查看免用箱类型来源' }).getAttribute('data-source'), 'system')
   await toggle('免用箱')
   assert.equal(await freeTime.count(), 0)
@@ -394,5 +420,6 @@ try {
   assert.equal(await form.count(), 0)
   await page.getByRole('button', { name: '返回列表' }).click()
   assert.equal(await page.getByText('当前暂未配置 MSC 校对表单。', { exact: true }).count(), 0)
+  assert.deepEqual(consoleWarnings, [])
   console.log('PASS: an unconfigured carrier cannot open another carrier’s form')
 } finally { await browser.close() }

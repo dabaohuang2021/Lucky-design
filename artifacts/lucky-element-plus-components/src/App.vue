@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import type { Component } from 'vue'
 import FoundationGuidelines from './showcase/FoundationGuidelines.vue'
 import {
@@ -82,7 +82,6 @@ import type { LuckyStatus } from './components'
 import PatternMailDialog from './components/PatternMailDialog.vue'
 import PatternKeywordInput from './components/PatternKeywordInput.vue'
 import DemoProductNavigationAccount from './components/DemoProductNavigationAccount.vue'
-import PreReviewAssistant from './pages/bill-receipt/PreReviewAssistant.vue'
 import BillCutoffCountdown from './pages/bill-receipt/BillCutoffCountdown.vue'
 import { portReviewAction, portReviewSample, preReviewCommands, selectPreReviewResults, type PreReviewCommand, type PreReviewMock, type PreReviewResult } from './pages/bill-receipt/pre-review-demo'
 import type BillDetailPatternComponent from './pages/bill-detail/BillDetailPattern.vue'
@@ -109,6 +108,7 @@ import {
   tokenSearchEntries,
 } from './spec-data'
 
+const PreReviewAssistant = defineAsyncComponent(() => import('./pages/bill-receipt/PreReviewAssistant.vue'))
 const productNavigationKey = ref('receive')
 const patternProductNavigationKey = ref('receive')
 const productNavigationItems = [
@@ -1398,7 +1398,18 @@ const preReviewCutoffResults = computed(() => selectPreReviewResults(preReviewRo
 const preReviewResults = computed(() => preReviewCommand.value === 'cutoff' ? preReviewCutoffResults.value
   : preReviewCommand.value ? selectPreReviewResults(preReviewRows.value, preReviewCommand.value) : [])
 const preReviewRisk = computed(() => preReviewCutoffResults.value.some(row => row.sample?.state === 'judgment'))
+const preReviewTask = ref<{ rowKey: string; command: PreReviewCommand }>()
+const preReviewSession = reactive({ opened: [] as string[], saved: [] as string[], reclassified: [] as string[] })
+const preReviewSessionMetrics = computed(() => ({
+  opened: preReviewSession.opened.length,
+  saved: preReviewSession.saved.length,
+  reclassified: preReviewSession.reclassified.length,
+}))
 let preReviewReturn: { command: PreReviewCommand | null; panelTop: number; tableScroll?: { left: number; top: number } } | undefined
+
+function recordPreReviewSession(kind: 'opened' | 'saved' | 'reclassified', key: string) {
+  if (!preReviewSession[kind].includes(key)) preReviewSession[kind].push(key)
+}
 
 function clearPreReviewResults(restorePage = true) {
   const applied = preReviewApplied.value
@@ -1428,6 +1439,7 @@ function closePreReview() {
   void nextTick(() => patternFrameRef.value?.querySelector<HTMLElement>('.pre-review-trigger button')?.focus({ preventScroll: true }))
 }
 watch(preReviewEnabled, enabled => { if (!enabled) preReviewOpen.value = false })
+watch(demoActive, active => { if (!active) { preReviewTask.value = undefined; preReviewOpen.value = false } })
 watch(preReviewOpen, open => { if (open) preReviewCommand.value = null }, { flush: 'sync' })
 watch([demoActive, patternPrimaryTab], ([, tab], [, previousTab]) => {
   clearPreReviewResults(tab === previousTab)
@@ -1951,8 +1963,9 @@ const handlePatternPageSizeChange = async () => {
   await resetPatternTableScroll()
 }
 
-const navigateToBillDetail = async (row: PatternRecord) => {
+const navigateToBillDetail = async (row: PatternRecord, agentCommand?: PreReviewCommand) => {
   preReviewReturn = undefined
+  preReviewTask.value = agentCommand ? { rowKey: row.key, command: agentCommand } : undefined
   if (preReviewOpen.value) {
     const scroller = patternTableShellRef.value?.querySelector<HTMLElement>('.el-scrollbar__wrap')
     preReviewReturn = {
@@ -1977,14 +1990,17 @@ const navigateToBillDetail = async (row: PatternRecord) => {
 const inspectPreReviewResult = async (result: PreReviewResult) => {
   const row = preReviewRows.value.find(item => item.key === result.key)
   if (!row) return
+  const command = preReviewCommand.value ?? undefined
   const sampleTarget = result.sample?.target
   const target = preReviewCommand.value !== 'cutoff' || portReviewAction(sampleTarget) ? sampleTarget : undefined
-  await navigateToBillDetail(row)
+  await navigateToBillDetail(row, command)
+  if (command) recordPreReviewSession('opened', row.key)
   if (target) await billDetailPattern.value?.locateReview(target)
 }
 
 const syncDetailToList = (values: BillFormValues) => {
   if (!detailRecord.value) return
+  if (preReviewTask.value?.rowKey === detailRecord.value.key) recordPreReviewSession('saved', detailRecord.value.key)
   Object.assign(detailRecord.value, values, {
     billKind: values.mergeType === '合单' ? '合票' : values.mergeType === '拆单'
       ? (detailRecord.value.billKind === '主单' || detailRecord.value.billKind === '子单' ? detailRecord.value.billKind : '单票')
@@ -2052,6 +2068,11 @@ const locateReviewFromList = async (target: ReviewTarget) => {
 
 const returnToPatternList = async () => {
   if (await billDetailPattern.value?.closePreview(true) === false) return
+  const task = preReviewTask.value
+  if (task && !selectPreReviewResults(preReviewRows.value, task.command).some(row => row.key === task.rowKey)) {
+    recordPreReviewSession('reclassified', task.rowKey)
+  }
+  preReviewTask.value = undefined
   const listUrl = new URL(location.href)
   listUrl.searchParams.delete('record')
   listUrl.hash = 'patterns'
@@ -3200,7 +3221,7 @@ onBeforeUnmount(() => {
               <template #account="{ compact }">
                 <div v-if="preReviewEnabled" class="pattern-account-controls">
                   <PreReviewAssistant v-model:open="preReviewOpen" v-model:command="preReviewCommand"
-                    :dock="preReviewDock" :results="preReviewResults" :scope-count="preReviewRows.length" :cutoff-count="preReviewCutoffResults.length" :risk="preReviewRisk" @inspect="inspectPreReviewResult" @apply="applyPreReviewResults" />
+                    :dock="preReviewDock" :results="preReviewResults" :scope-count="preReviewRows.length" :cutoff-count="preReviewCutoffResults.length" :risk="preReviewRisk" :session-metrics="preReviewSessionMetrics" @inspect="inspectPreReviewResult" @apply="applyPreReviewResults" />
                   <DemoProductNavigationAccount :compact="compact" />
                 </div>
                 <DemoProductNavigationAccount v-else :compact="compact" />
@@ -3741,7 +3762,7 @@ onBeforeUnmount(() => {
             <div><p class="section-kicker">11 / DETAIL PATTERN</p><h2>详情范式</h2></div>
             <p>资料与表单对照，支持查看字段来源并引用清洗值。保存与提交按阶段接入。</p>
           </div>
-          <component v-if="billDetailPatternComponent" :is="billDetailPatternComponent" :row-actions="detailRecord ? receiptActions(detailRecord) : []" @row-action="detailRecord && openReceiptAction($event, detailRecord)" ref="billDetailPattern" v-model:review-open="reviewOpen" :review-version="reviewVersion" v-model:review-requirement="reviewRequirement" v-model:review-detail-open="reviewDetailOpen" :bill-number="detailBillNumber" :record="detailRecord" :detail-state="[patternRecords, receiptSplitGroups]" :status-label="detailRecord?.statusLabel" :status-tone="detailRecord?.status" @return-list="returnToPatternList" @record-saved="syncDetailToList" @convert-split-bill="convertSplitBill" :tag-options="patternTagOptions" @supplement-saved="syncDetailSupplement" @preview-change="handleDetailPreviewChange" @locate-list="locateListTarget" @locate-msk="locateMskReview" />
+          <component v-if="billDetailPatternComponent" :is="billDetailPatternComponent" :row-actions="detailRecord ? receiptActions(detailRecord) : []" @row-action="detailRecord && openReceiptAction($event, detailRecord)" ref="billDetailPattern" v-model:review-open="reviewOpen" :review-version="reviewVersion" v-model:review-requirement="reviewRequirement" v-model:review-detail-open="reviewDetailOpen" :bill-number="detailBillNumber" :record="detailRecord" :detail-state="[patternRecords, receiptSplitGroups]" :status-label="detailRecord?.statusLabel" :status-tone="detailRecord?.status" :pre-review-command="reviewVersion === 'proposal' ? preReviewTask?.command : null" @return-list="returnToPatternList" @record-saved="syncDetailToList" @convert-split-bill="convertSplitBill" :tag-options="patternTagOptions" @supplement-saved="syncDetailSupplement" @preview-change="handleDetailPreviewChange" @locate-list="locateListTarget" @locate-msk="locateMskReview" />
         </section>
 
         <footer class="site-footer">

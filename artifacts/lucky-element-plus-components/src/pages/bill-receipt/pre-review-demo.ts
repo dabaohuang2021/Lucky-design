@@ -48,7 +48,7 @@ type Row = {
   preReviewSubmitted?: boolean
 }
 type Sample = { state: 'ready' | 'judgment' | 'waiting'; evidence?: { source: string; text: string }; checkedAt?: string; target?: DetailTarget; awaitingConfirmation?: boolean }
-export type PreReviewResult = Pick<Row, 'key' | 'bill' | 'customer' | 'carrier' | 'cutoff' | 'cutoffSecondary' | 'cutoffWithin5h' | 'statusLabel'> & { sample?: Sample }
+export type PreReviewResult = Pick<Row, 'key' | 'bill' | 'customer' | 'carrier' | 'cutoff' | 'cutoffSecondary' | 'cutoffWithin5h' | 'statusLabel'> & { sample?: Sample; priorityReason: string }
 
 function canProcess(row: Row) {
   return !row.preReviewSubmitted && !row.carrierConfirmed && (row.statusKey === 'pending' || row.statusKey === 'exception')
@@ -111,5 +111,18 @@ export function selectPreReviewResults(rows: readonly Row[], command: PreReviewC
     ? Number(!!b.sample?.awaitingConfirmation) - Number(!!a.sample?.awaitingConfirmation) || (b.sample?.checkedAt ?? '').localeCompare(a.sample?.checkedAt ?? '')
     : a.row.cutoff.localeCompare(b.row.cutoff)).map(({ row, sample }) => ({
     key: row.key, bill: row.bill, customer: row.customer, carrier: row.carrier, cutoff: row.cutoff, cutoffSecondary: row.cutoffSecondary, cutoffWithin5h: row.cutoffWithin5h, statusLabel: row.statusLabel, sample,
+    priorityReason: command === 'cutoff'
+      ? sample?.target === 'pre-review-port'
+        ? '先核对卸货港冲突，再检查关联字段'
+        : sample?.target === 'msk-template-issues'
+          ? '先处理模板导入异常，再继续校对表单'
+          : sample?.evidence
+            ? '先处理已指出的问题，再继续核对委托'
+            : '截单时间最近，先确认委托并进入校对'
+      : command === 'ready'
+        ? sample?.awaitingConfirmation ? '资料齐全，确认采用值后即可提交' : '资料齐全，浏览整单后即可提交'
+        : command === 'judgment'
+          ? '先处理预审指出的问题，Agent 会重新判断'
+          : '先查看补料请求，确认客户还需补充什么',
   }))
 }

@@ -12,6 +12,7 @@ const props = defineProps<{
   suffixIcon?: Component
   clearIcon?: Component
   valueOnClear?: InstanceType<typeof ElSelect>['$props']['valueOnClear']
+  emptyValues?: InstanceType<typeof ElSelect>['$props']['emptyValues']
 }>()
 
 const resolvedPopperClass = computed<ClassValue>(() => [
@@ -24,6 +25,11 @@ const resolvedClearIcon = computed(() => props.clearIcon ?? CircleX)
 // Detail forms use an empty string for a cleared single-value field so required
 // validation reacts immediately. Multiple selects retain Element Plus' array default.
 const resolvedValueOnClear = computed(() => props.valueOnClear === undefined ? '' : props.valueOnClear)
+const resolvedEmptyValues = computed(() => {
+  const values = [...(props.emptyValues ?? ['', undefined, null])]
+  const clearValue = typeof resolvedValueOnClear.value === 'function' ? resolvedValueOnClear.value() : resolvedValueOnClear.value
+  return values.some(value => Object.is(value, clearValue)) ? values : [...values, clearValue]
+})
 </script>
 
 <template>
@@ -31,6 +37,7 @@ const resolvedValueOnClear = computed(() => props.valueOnClear === undefined ? '
     v-bind="$attrs"
     :suffix-icon="resolvedSuffixIcon"
     :clear-icon="resolvedClearIcon"
+    :empty-values="resolvedEmptyValues"
     :value-on-clear="resolvedValueOnClear"
     :popper-class="resolvedPopperClass"
   >

@@ -109,7 +109,7 @@ try {
   assert.ok(close((await detailButton.boundingBox()).height, 32), 'detail actions use standard 32px buttons')
   assert.ok((await detailTags.evaluateAll(nodes => nodes.every(node => Math.abs(node.getBoundingClientRect().height - 24) <= 0.5))), 'detail status tags use the shared 24px tag height')
 
-  await preview.getByRole('button', { name: '港口填写规则', exact: true }).click()
+  await preview.getByRole('button', { name: '填写引导', exact: true }).click()
   const frame = page.locator('.bill-port-rules')
   await frame.waitFor()
   const floatingFrame = await frame.evaluate(el => {

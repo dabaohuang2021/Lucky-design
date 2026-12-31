@@ -63,6 +63,24 @@ try {
     await bill(currentBill).click()
     assert.equal(await type.getByRole('radio', { name: '合单', exact: true }).isChecked(), true)
     assert.equal(await type.getByRole('radio', { name: '拆单', exact: true }).isDisabled(), false)
+    for (const label of ['单据类型', '付款方式', '显示费用', '货物申报类型']) {
+      const group = detail.getByRole('radiogroup', { name: label, exact: true })
+      const boxes = await group.locator('.el-radio').evaluateAll(elements => elements.map(element => {
+        const rect = element.getBoundingClientRect()
+        return { x: rect.x, width: rect.width }
+      }))
+      const gaps = boxes.slice(1).map((box, index) => Math.round(box.x - (boxes[index].x + boxes[index].width)))
+      assert.ok(gaps.length > 0, `${label} 至少有两个选项`)
+      assert.ok(gaps.every(gap => gap === 24), `${label} 选项间距应为 24px：${gaps.join(', ')}`)
+    }
+    const checkboxGroup = detail.locator('.bill-detail-display-options')
+    const checkboxBoxes = await checkboxGroup.locator('.el-checkbox').evaluateAll(elements => elements.map(element => {
+      const rect = element.getBoundingClientRect()
+      return { x: rect.x, width: rect.width }
+    }))
+    const checkboxGaps = checkboxBoxes.slice(1).map((box, index) => Math.round(box.x - (checkboxBoxes[index].x + checkboxBoxes[index].width)))
+    assert.ok(checkboxGaps.length > 0, '提单展示信息至少有两个选项')
+    assert.ok(checkboxGaps.every(gap => gap === 24), `提单展示信息选项间距应为 24px：${checkboxGaps.join(', ')}`)
     await openConversion()
 
     assert.equal(await rows.count(), 3)
@@ -166,7 +184,7 @@ try {
   await lockedDialog.getByRole('button', { name: '取消', exact: true }).click()
   await page.close()
 
-  console.log('PASS: merge-to-split dropdown roles, original mail preview, carrier color, validation, cancellation, list/detail parity, missing-content and locked-submit guards in both versions')
+  console.log('PASS: merge-to-split dropdown roles, standard radio spacing, original mail preview, carrier color, validation, cancellation, list/detail parity, missing-content and locked-submit guards in both versions')
 } finally {
   await browser.close()
 }

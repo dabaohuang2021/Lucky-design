@@ -123,14 +123,14 @@ npm run verify
 | `LuckyDatePicker` | 基于 `ElDatePicker`；日期范围默认 32 高、r4；输入文字 T4 14/22；Teleport 浮层继承品牌主题 |
 | `LuckyInput` | 标准 32（默认）/ 大 40 / 紧凑 28；wrapper r4；内部文字 14/22、16/24、12/20；搜索框默认标准态 |
 | `LuckySelect` | 标准 32（默认）/ 大 40 / 紧凑 28；wrapper r4；内部文字 14 / 16 / 12px；下拉选项固定 32 高、T4 14/32、左右各 16px（多选选中项右 32px 为勾选图标留位）；多选值复用中性实心 Tag（24 高 / r4 / 12/20）并保留快捷删除，删除按钮悬停为 `#E1E2E6` 底 + `#74777F` 图标；Teleport 浮层自动继承 `.lucky-theme` |
-| `LuckyCheckbox` | 16 × 16；r2 |
+| `LuckyCheckbox` | 16 × 16；r2；标准横向表单组选项间距 24px，紧凑筛选/网格按场景覆盖 |
 | `LuckyTag` | 24 高；r4；T5；`solid / outline` 与业务状态语义 |
 | `LuckyCapsule` | 24 高；大圆角 r12 / 小圆角 r4；用于流程胶囊与带图标标签 |
 | `LuckyTabs` | 一级 H5 20/28/500、高 40；二级 T4 14/22/400、选中 500、高 32 |
 | `LuckyFilterGroup` | 筛选组布局封装；承载状态单选过滤项并统一组间距与分割线 |
 | `LuckyStatusFilter` | 基于 `ElRadioGroup` + `ElRadioButton`；32 高、T4 14/22/600；数量徽标 22 高 / 最小 19 宽 / r12 / T5 12/20/600 |
 | `LuckyForm` / `LuckyFormItem` | 复用 Element Plus 原生表单能力；标签、必填星号、错误文案按 Lucky design 主题适配 |
-| `LuckyRadio` / `LuckyRadioGroup` | 原生单选交互；16 × 16 控件与 Lucky design 正文排版 |
+| `LuckyRadio` / `LuckyRadioGroup` | 原生单选交互；16 × 16 控件与 Lucky design 正文排版；标准横向组选项间距 24px，特殊布局由业务覆盖 |
 | `LuckySwitch` | 40 × 20 轨道；圆形滑块；正文语义 |
 | `LuckyPagination` | 标准 32（默认）/ 大 40 / 紧凑 28；r4 页码；中文分页文案；尺寸下拉 Teleport 主题 |
 | `LuckyTable` / `LuckyTableColumn` | 薄封装官方 `ElTable / ElTableColumn`；固定列常驻高层级和不透明底，中间列独立横向滚动 |

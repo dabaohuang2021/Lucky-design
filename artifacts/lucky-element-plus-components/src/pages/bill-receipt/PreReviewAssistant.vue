@@ -5,7 +5,7 @@ import { LuckyButton } from '../../components'
 import BillCutoffCountdown from './BillCutoffCountdown.vue'
 import { portReviewAction, preReviewCommands, type PreReviewCommand, type PreReviewResult } from './pre-review-demo'
 
-const props = defineProps<{ open: boolean; dock: HTMLElement | null; command: PreReviewCommand | null; results: PreReviewResult[]; risk: boolean; scopeCount: number; cutoffCount: number }>()
+const props = defineProps<{ open: boolean; dock: HTMLElement | null; command: PreReviewCommand | null; results: PreReviewResult[]; risk: boolean; scopeCount: number; cutoffCount: number; sessionMetrics?: { opened: number; saved: number; reclassified: number } }>()
 const emit = defineEmits<{ 'update:open': [boolean]; 'update:command': [PreReviewCommand]; inspect: [PreReviewResult]; apply: [] }>()
 const trigger = ref<HTMLElement>()
 const panel = ref<HTMLElement>()
@@ -74,15 +74,30 @@ function startWithCutoff() {
           <div class="pre-review-assistant__results"><strong aria-live="polite">{{ preReviewCommands.find(item => item.key === command)?.label }} · {{ results.length }} 票</strong><LuckyButton v-if="results.length" text type="primary" @click="emit('apply')">在列表中查看结果</LuckyButton></div>
           <p v-if="!results.length" class="pre-review-assistant__empty">当前范围没有符合条件的委托。</p>
           <ul v-else class="pre-review-assistant__list">
-            <li v-for="row in results" :key="row.key">
-              <div class="pre-review-assistant__row-title"><strong>{{ row.bill }}</strong><BillCutoffCountdown v-if="command === 'cutoff'" :text="row.cutoffSecondary" :within5h="row.cutoffWithin5h" /><small v-else-if="row.sample?.awaitingConfirmation" class="pre-review-assistant__meta">待人工确认</small><small v-else-if="row.sample?.checkedAt" class="pre-review-assistant__meta pre-review-assistant__checked-at">{{ row.sample.checkedAt }} 模拟预审通过</small></div>
+            <li v-for="(row, index) in results" :key="row.key">
+              <div class="pre-review-assistant__row-title">
+                <span class="pre-review-assistant__row-identity">
+                  <span v-if="index === 0" class="pre-review-assistant__recommended"><Sparkles :size="12" aria-hidden="true" />建议查看</span>
+                  <strong>{{ row.bill }}</strong>
+                </span>
+                <BillCutoffCountdown v-if="command === 'cutoff'" :text="row.cutoffSecondary" :within5h="row.cutoffWithin5h" /><small v-else-if="row.sample?.awaitingConfirmation" class="pre-review-assistant__meta">待人工确认</small><small v-else-if="row.sample?.checkedAt" class="pre-review-assistant__meta pre-review-assistant__checked-at">{{ row.sample.checkedAt }} 模拟预审通过</small>
+              </div>
               <small class="pre-review-assistant__meta pre-review-assistant__customer">{{ row.customer }} · {{ row.carrier }}</small>
               <p v-if="command === 'cutoff'">{{ row.statusLabel }} · {{ row.cutoff }} 截单</p>
               <p v-if="row.sample?.evidence && (command !== 'cutoff' || portReviewAction(row.sample.target))" class="pre-review-assistant__evidence"><small class="pre-review-assistant__meta">{{ row.sample.evidence.source }}</small>{{ row.sample.evidence.text }}</p>
+              <small v-if="index === 0" class="pre-review-assistant__priority">{{ row.priorityReason }}</small>
               <LuckyButton link type="primary" class="pre-review-assistant__row-action" :aria-label="(portReviewAction(row.sample?.target) ?? '打开委托') + ' ' + row.bill" @click="emit('inspect', row)">{{ portReviewAction(row.sample?.target) ?? (command === 'cutoff' ? '查看委托' : row.sample?.state === 'judgment' ? '查看问题依据' : row.sample?.state === 'waiting' ? '查看补料往来' : '浏览待提交表单') }}<ArrowRight :size="14" /></LuckyButton>
             </li>
           </ul>
         </template>
+        <section v-if="sessionMetrics && (sessionMetrics.opened || sessionMetrics.saved || sessionMetrics.reclassified)" class="pre-review-assistant__session" aria-label="本次会话提效记录">
+          <strong>本次会话</strong>
+          <dl>
+            <div><dt>助手打开</dt><dd>{{ sessionMetrics.opened }} 票</dd></div>
+            <div><dt>保存或提交</dt><dd>{{ sessionMetrics.saved }} 票</dd></div>
+            <div><dt>重新判定</dt><dd>{{ sessionMetrics.reclassified }} 票</dd></div>
+          </dl>
+        </section>
       </div>
     </aside>
   </Teleport>
@@ -119,10 +134,20 @@ function startWithCutoff() {
 .pre-review-assistant__welcome-meta { display: block; }
 .pre-review-assistant__results, .pre-review-assistant__row-title { justify-content: space-between; }
 .pre-review-assistant__row-title { flex-wrap: wrap; }
+.pre-review-assistant__row-identity { display: inline-flex; align-items: center; gap: var(--lucky-space-8); min-width: 0; }
+.pre-review-assistant__recommended { display: inline-flex; flex: none; align-items: center; gap: var(--lucky-space-4); height: var(--lucky-space-20); padding: 0 var(--lucky-space-8); border-radius: var(--lucky-radius-pill); background: var(--lucky-color-brand-primary); color: var(--lucky-color-neutral-white); font-size: var(--lucky-font-size-t5); line-height: var(--lucky-line-height-t5); font-weight: var(--lucky-font-weight-body-semibold); white-space: nowrap; }
+.pre-review-assistant__recommended svg { color: currentColor; }
 .pre-review-assistant__checked-at { color: var(--lucky-color-neutral-primary); }
 .pre-review-assistant__list { margin: var(--lucky-space-4) 0 0; padding: 0; list-style: none; }
 .pre-review-assistant__list li { display: grid; gap: var(--lucky-space-4); padding: var(--lucky-space-12) 0; border-top: 1px solid var(--lucky-color-neutral-border-lighter); }
 .pre-review-assistant__evidence { color: var(--lucky-color-neutral-primary); overflow-wrap: anywhere; }
 .pre-review-assistant__evidence > small { display: block; }
+.pre-review-assistant__priority { display: flex; align-items: center; gap: var(--lucky-space-8); color: var(--lucky-color-neutral-regular); font-size: var(--lucky-font-size-t5); line-height: var(--lucky-line-height-t5); }
 .pre-review-assistant__row-action.el-button { justify-self: start; margin: 0; }
+.pre-review-assistant__session { margin-top: var(--lucky-space-16); padding-top: var(--lucky-space-12); border-top: 1px solid var(--lucky-color-neutral-border-lighter); }
+.pre-review-assistant__session > strong { display: block; margin-bottom: var(--lucky-space-8); font-size: var(--lucky-font-size-t5); }
+.pre-review-assistant__session dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--lucky-space-8); margin: 0; }
+.pre-review-assistant__session dl > div { padding: var(--lucky-space-8); border-radius: var(--lucky-radius-small); background: var(--lucky-color-neutral-white); }
+.pre-review-assistant__session dt { color: var(--lucky-color-neutral-regular); font-size: var(--lucky-font-size-caption); line-height: var(--lucky-line-height-caption); }
+.pre-review-assistant__session dd { margin: var(--lucky-space-2) 0 0; color: var(--lucky-color-neutral-primary); font-size: var(--lucky-font-size-t4); font-weight: var(--lucky-font-weight-body-semibold); }
 </style>

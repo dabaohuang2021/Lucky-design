@@ -8,8 +8,9 @@ import PatternRequirementReview from '../../components/PatternRequirementReview.
 import type { BillDetailRecord, BillFormValues, BillSupplementPatch, SplitBillRequest } from './bill-detail-record'
 import type { ReceiptAction, ReceiptSplitGroup } from '../bill-receipt/receipt-actions'
 import type { LuckyStatus } from '../../components/types'
+import type { PreReviewCommand } from '../bill-receipt/pre-review-demo'
 
-const props = defineProps<{ rowActions?: ReceiptAction[]; tagOptions?: string[]; billNumber?: string; record?: BillDetailRecord; detailState?: [BillDetailRecord[], ReceiptSplitGroup[]]; statusLabel?: string; statusTone?: LuckyStatus; reviewOpen: boolean; reviewVersion: 'baseline' | 'proposal'; reviewRequirement: RequirementId; reviewDetailOpen: boolean }>()
+const props = defineProps<{ rowActions?: ReceiptAction[]; tagOptions?: string[]; billNumber?: string; record?: BillDetailRecord; detailState?: [BillDetailRecord[], ReceiptSplitGroup[]]; statusLabel?: string; statusTone?: LuckyStatus; reviewOpen: boolean; reviewVersion: 'baseline' | 'proposal'; reviewRequirement: RequirementId; reviewDetailOpen: boolean; preReviewCommand?: PreReviewCommand | null }>()
 const emit = defineEmits<{ 'return-list': []; 'row-action': [action: ReceiptAction]; 'convert-split-bill': [request: SplitBillRequest]; 'record-saved': [values: BillFormValues]; 'supplement-saved': [patch: BillSupplementPatch]; 'preview-change': [open: boolean, preserveReview?: boolean]; 'update:reviewOpen': [value: boolean]; 'update:reviewRequirement': [value: RequirementId]; 'locate-list': [target: ListTarget]; 'locate-msk': [target: MskReviewTarget]; 'update:reviewDetailOpen': [value: boolean] }>()
 const previewOpen = ref(false)
 const frame = ref<HTMLElement | null>(null)
@@ -66,6 +67,7 @@ const openPreview = async (event?: MouseEvent) => {
     branch = branch.parentElement
   }
   await nextTick()
+  await detailWorkspace.value?.openPreReviewGuideOnEntry()
   frame.value?.querySelector<HTMLElement>('.pattern-preview-close')?.focus({ preventScroll: true })
 }
 const closePreview = async (preserveReview = false) => {
@@ -153,7 +155,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <KeepAlive>
-      <BillDetailWorkspace :row-actions="rowActions" @row-action="emit('row-action', $event)" :key="record?.key ?? billNumber ?? 'DEMO-MBL-001'" ref="detailWorkspace" :bill-number="billNumber" :record="record" :detail-state="detailState" :status-label="statusLabel" :status-tone="statusTone" :review-version="reviewVersion" @return-list="emit('return-list')" @record-saved="emit('record-saved', $event)" @convert-split-bill="emit('convert-split-bill', $event)" :tag-options="tagOptions" @supplement-saved="emit('supplement-saved', $event)" />
+      <BillDetailWorkspace :row-actions="rowActions" @row-action="emit('row-action', $event)" :key="record?.key ?? billNumber ?? 'DEMO-MBL-001'" ref="detailWorkspace" :bill-number="billNumber" :record="record" :detail-state="detailState" :status-label="statusLabel" :status-tone="statusTone" :review-version="reviewVersion" :pre-review-command="preReviewCommand" @return-list="emit('return-list')" @record-saved="emit('record-saved', $event)" @convert-split-bill="emit('convert-split-bill', $event)" :tag-options="tagOptions" @supplement-saved="emit('supplement-saved', $event)" />
     </KeepAlive>
     <LuckyDialog v-model="leaveOpen" title="未保存的本地修改" width="440px" :append-to="frame || undefined" :close-on-click-modal="false" :close-on-press-escape="false" :before-close="() => finishLeave('continue')" @keydown.esc.stop.prevent="finishLeave('continue')">
       <p>本提单有未保存的修改。草稿仅保留在本次会话，刷新后不保留，也不会提交服务器。</p>

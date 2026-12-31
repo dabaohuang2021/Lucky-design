@@ -13,6 +13,8 @@ const all = [
   'mail-extraction',
   'pattern-keyword-input',
   'pre-review-agent',
+  'pre-review-depth',
+  'detail-error-shortcut',
   'requirement-review-layer',
   'requirement-priority',
   'requirement-status',
@@ -43,7 +45,7 @@ const all = [
 ]
 const suites = {
   'pm-review': ['requirement-review-flow', 'requirement-locations', 'requirement-persistence', 'mail-extraction', 'requirement-panel-position'],
-  'bill-submit': ['list-detail-record', 'split-bill-conversion', 'merge-to-split', 'detail-state-buttons', 'pre-review-agent', 'receipt-record-drafts'],
+  'bill-submit': ['list-detail-record', 'split-bill-conversion', 'merge-to-split', 'detail-state-buttons', 'detail-error-shortcut', 'pre-review-agent', 'pre-review-depth', 'receipt-record-drafts'],
   'design-system': ['foundation-guidelines', 'basic-controls-layout', 'showcase-conformance', 'design-system-acceptance', 'requirement-panel-position'],
 }
 const requested = process.argv.slice(2)

@@ -947,6 +947,27 @@
   font-weight: var(--lucky-font-weight-body);
 }
 
+/* Standard horizontal radio groups use a 24px gap; special layouts can override it. */
+.lucky-theme .el-radio-group {
+  gap: var(--lucky-space-24);
+}
+
+.lucky-theme .el-radio-group > .el-radio {
+  margin-right: 0;
+}
+
+/* Standard horizontal checkbox groups share the 24px selection-control gap. */
+:where(.lucky-theme) .el-checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lucky-space-24);
+}
+
+:where(.lucky-theme) .el-checkbox-group > .el-checkbox {
+  margin-right: 0;
+}
+
 /* Switch: 40 × 20 core, r10, circular thumb. */
 .lucky-theme .el-switch {
   min-height: var(--lucky-control-height-standard);
