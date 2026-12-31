@@ -6,7 +6,10 @@ const selectShowcase = fs.readFileSync(new URL('./src/components/SelectShowcase.
 const specData = fs.readFileSync(new URL('./src/spec-data.ts', import.meta.url), 'utf8')
 const packageJson = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 const componentIndex = fs.readFileSync(new URL('./src/components/index.ts', import.meta.url), 'utf8')
-const componentCount = [...componentIndex.matchAll(/export \{ default as (Lucky[A-Z]\w*) \}/g)].length
+const exportedComponents = [...componentIndex.matchAll(/export \{ default as (Lucky[A-Z]\w*) \}/g)].map(
+  (match) => match[1],
+)
+const componentCount = exportedComponents.length
 const elementPlusVersion =
   String(packageJson.dependencies['element-plus']).match(/\d+\.\d+\.\d+/)?.[0] ?? ''
 
@@ -108,6 +111,19 @@ expect(
 )
 expect(workbenchReadme.includes(`共 ${componentCount} 个封装`), 'Workbench README component count must match the export index')
 expect(workbenchReadme.includes('LuckyFloatingFrame'), 'Workbench README must document LuckyFloatingFrame')
+const componentSearchSource = app.slice(
+  app.indexOf('const componentSearchEntries'),
+  app.indexOf('const patternSearchEntries'),
+)
+const searchableComponents = new Set(
+  [...componentSearchSource.matchAll(/\{ title: '(Lucky[A-Z]\w*)'/g)].map((match) => match[1]),
+)
+expect(
+  exportedComponents.every((name) => searchableComponents.has(name)),
+  `Every exported Lucky component must be searchable; missing: ${exportedComponents
+    .filter((name) => !searchableComponents.has(name))
+    .join(', ')}`,
+)
 expect(workbenchReadme.includes('16/24 padding'), 'Workbench README must document the shared 16/24 dialog frame')
 expect(!workbenchReadme.includes('20/24 padding'), 'Workbench README must not retain the obsolete 20/24 dialog padding')
 expect(!/共 22 个封装|22 个封装/.test(workbenchReadme), 'Workbench README must not retain the stale 22-component count')

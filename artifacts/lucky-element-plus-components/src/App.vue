@@ -1550,6 +1550,7 @@ const componentSearchEntries: SearchEntry[] = [
   { title: 'LuckyTableColumn', meta: '组件 · 表格列', target: 'component-table', keywords: 'table column 表格 列 固定', group: '组件' },
   { title: 'LuckyTableField', meta: '组件 · 编辑网格字段', target: 'component-editable-table', keywords: 'table editable 编辑 表格 字段 错误 红框', group: '组件' },
   { title: 'LuckyPagination', meta: '组件 · 分页', target: 'component-pagination', keywords: 'pagination 分页 页码', group: '组件' },
+  { title: 'LuckyFloatingFrame', meta: '组件 · 非模态浮窗框架', target: 'overlays', keywords: 'floating frame 浮窗 需求浮窗 填写引导 可拖动 缩放 非模态', group: '组件' },
   { title: 'LuckyDialog', meta: '组件 · 弹窗', target: 'component-dialog', keywords: 'dialog modal 弹窗 脏状态', group: '组件' },
   { title: 'LuckyTooltip', meta: '组件 · 提示', target: 'component-dialog', keywords: 'tooltip 提示 悬停', group: '组件' },
   { title: 'LuckyPopover', meta: '组件 · 浮层卡片', target: 'component-dialog', keywords: 'popover 浮层 补充说明', group: '组件' },
@@ -3152,7 +3153,7 @@ onBeforeUnmount(() => {
         <section id="overlays" class="site-section demo-section">
           <div class="section-heading">
             <div><p class="section-kicker">09 / COMPONENTS</p><h2>浮层</h2></div>
-            <p>Popover 锚定触发器、无蒙层且不阻断页面；Dialog 有蒙层并管理焦点。浮层 r8，Popover padding 16，Dialog padding 16/24。</p>
+            <p>Popover 锚定触发器、无蒙层且不阻断页面；Dialog 有蒙层并管理焦点。需求浮窗等可拖动业务面板使用 LuckyFloatingFrame，沿用 r8、标题、关闭按钮和 16/24 padding，不提供蒙层。</p>
           </div>
           <div class="demo-grid">
             <div class="demo-card demo-field">
