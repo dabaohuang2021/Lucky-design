@@ -12,7 +12,7 @@ export function isMskReviewTarget(target: ReviewTarget): target is MskReviewTarg
 export type DetailTarget = MskReviewTarget | 'mail' | 'reference' | 'merge' | 'collaboration' | 'summary' | 'detail-actions' | 'detail-ports' | 'long-text' | 'mail-extraction' | 'party-overflow' | 'pre-review-mail' | 'pre-review-quality' | 'pre-review-port' | 'pre-review-form'
 export type ReviewTarget = ListTarget | DetailTarget | 'management' | 'share'
 export type RequirementPriority = 'P0' | 'P1' | 'P2' | 'P3'
-export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management' | 'receipt-tab-groups' | 'keyword-search' | 'bill-long-text' | 'modified-fields' | 'mail-extraction' | 'review-share' | 'party-overflow' | 'msk-template' | 'pre-review-agent' | 'split-to-single'
+export type RequirementId = 'customer' | 'merge' | 'mail-preview' | 'collaboration' | 'list-detail' | 'receipt-actions' | 'list-presentation' | 'port-locations' | 'detail-state-actions' | 'review-management' | 'receipt-tab-groups' | 'keyword-search' | 'bill-long-text' | 'modified-fields' | 'mail-extraction' | 'review-share' | 'party-overflow' | 'msk-template' | 'pre-review-agent' | 'split-to-single' | 'merge-to-split'
 
 type RequirementSection = {
   title: string
@@ -251,6 +251,16 @@ export const requirementItems: ReviewRequirement[] = [
       { title: '手动保留拆单', text: '处理方式选择「保留拆单」后，可手动指定转换后的主单或子单。保留的结果必须恰好一主且至少一子；只有主单、只有子单或有多个主单时拦截确认。' },
       { title: '操作反馈与确认', text: '快捷处理立即更新表格中的处理方式和转换后关系；原身份沿用列表提单号列的描边标签。不合法的方案在进入二次确认前说明原因。二次确认列出所有转为单票及保留拆单的号码、角色。取消不改数据。确认后列表与详情同步，不改动组外委托。点击委托内容可预览该票独立邮件，关闭后保留弹窗选择。' },
       { title: '实现边界', text: '已提交船公司的委托锁定；如方案改变其角色或关联关系，整次转换拦截。仅更新本次会话数据，不提交船公司。', boundary: true },
+    ],
+  },
+  {
+    id: 'merge-to-split', number: '21', title: '合单拆单', priority: 'P2',
+    version: '适用范围 · 原始版与演示版',
+    sections: [
+      { title: '操作路径', text: '合单详情将单据类型切换为「拆单」，弹窗逐行展示合单单号；取消不改当前类型和列表关系。' },
+      { title: '主单与成员', text: '优先匹配列表已有委托，当前单据须保留；处理方式下拉可在设为主单/设为子单间选择，必须一主且至少一子。未匹配显示「暂无独立内容」，不可设为主单或完成转换。客户与船公司分两行展示，船公司使用次要文字色 #74777F。' },
+      { title: '邮件与反馈', text: '点击委托内容打开原始邮件预览，关闭后保留处理方式；确认后同步当前合单及匹配成员的列表、详情和拆单关系。已提交船公司的委托锁定。' },
+      { title: '实现边界', text: '原始版与演示版一致，仅更新本次会话数据，不接真实接口。', boundary: true },
     ],
   },
   {

@@ -12,6 +12,31 @@ export type SplitBillRequest = {
   reject: (message: string) => void
 }
 
+export type MergedBillEntry = {
+  bill: string
+  matched: boolean
+  isCurrent: boolean
+  key?: string
+  billKind?: BillDetailRecord['billKind']
+  statusLabel?: string
+  status?: LuckyStatus
+  locked?: boolean
+  content?: string
+  handler?: string
+  customer?: string
+  customerEmail?: string
+  carrier?: string
+  bookingNo?: string
+  createdAt?: string
+}
+
+export type MergedBillToSplitRequest = {
+  mainBill: string
+  bills: string[]
+  apply: (record: BillDetailRecord) => void
+  reject: (message: string) => void
+}
+
 export function validateSplitPlan(
   members: Pick<SplitBillEntry, 'key' | 'relation' | 'locked'>[],
   assignments: SplitBillRequest['assignments'],

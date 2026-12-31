@@ -54,7 +54,13 @@ try {
     }
 
     await bill('COSU69273·10507').click()
-    assert.equal(await type.getByRole('radio', { name: '拆单', exact: true }).isDisabled(), true)
+    assert.equal(await type.getByRole('radio', { name: '拆单', exact: true }).isDisabled(), false)
+    await type.getByText('拆单', { exact: true }).click()
+    const mergeToSplit = page.getByRole('dialog', { name: '合单拆单', exact: true })
+    await mergeToSplit.waitFor()
+    await mergeToSplit.getByRole('button', { name: '取消', exact: true }).click()
+    await mergeToSplit.waitFor({ state: 'hidden' })
+    assert.equal(await type.getByRole('radio', { name: '合单', exact: true }).isChecked(), true)
     assert.equal(await split.count(), 0)
     await closeDetail()
 

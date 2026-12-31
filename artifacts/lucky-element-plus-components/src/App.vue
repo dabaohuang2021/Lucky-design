@@ -270,17 +270,6 @@ const billDetailPattern = ref<InstanceType<typeof BillDetailPatternComponent> | 
 const detailRecordKey = ref('')
 const detailRecord = computed<PatternRecord | undefined>(() => [...patternRecords, ...vgmRecords].find(row => row.key === detailRecordKey.value))
 const detailBillNumber = computed(() => detailRecord.value?.bill ?? 'DEMO-MBL-001')
-const detailSplitBillEntries = computed(() => {
-  const current = detailRecord.value
-  const group = current && receiptGroup(current.key)
-  if (!group) return []
-  return [group.mainKey, ...group.childKeys].flatMap(key => {
-    const record = patternRecords.find(item => item.key === key)
-    if (!record) return []
-    return [{ ...record, relation: key === group.mainKey ? '主单' as const : '子单' as const,
-      isCurrent: key === current.key, locked: isSplitBillLocked(record) }]
-  })
-})
 const patternTagsOpen = ref(false)
 const patternTagsRow = ref<PatternRecord | null>(null)
 const patternTagsDraft = ref<string[]>([])
@@ -3752,7 +3741,7 @@ onBeforeUnmount(() => {
             <div><p class="section-kicker">11 / DETAIL PATTERN</p><h2>详情范式</h2></div>
             <p>资料与表单对照，支持查看字段来源并引用清洗值。保存与提交按阶段接入。</p>
           </div>
-          <component v-if="billDetailPatternComponent" :is="billDetailPatternComponent" :row-actions="detailRecord ? receiptActions(detailRecord) : []" @row-action="detailRecord && openReceiptAction($event, detailRecord)" ref="billDetailPattern" v-model:review-open="reviewOpen" :review-version="reviewVersion" v-model:review-requirement="reviewRequirement" v-model:review-detail-open="reviewDetailOpen" :bill-number="detailBillNumber" :record="detailRecord" :split-bill-entries="detailSplitBillEntries" :status-label="detailRecord?.statusLabel" :status-tone="detailRecord?.status" @return-list="returnToPatternList" @record-saved="syncDetailToList" @convert-split-bill="convertSplitBill" :tag-options="patternTagOptions" @supplement-saved="syncDetailSupplement" @preview-change="handleDetailPreviewChange" @locate-list="locateListTarget" @locate-msk="locateMskReview" />
+          <component v-if="billDetailPatternComponent" :is="billDetailPatternComponent" :row-actions="detailRecord ? receiptActions(detailRecord) : []" @row-action="detailRecord && openReceiptAction($event, detailRecord)" ref="billDetailPattern" v-model:review-open="reviewOpen" :review-version="reviewVersion" v-model:review-requirement="reviewRequirement" v-model:review-detail-open="reviewDetailOpen" :bill-number="detailBillNumber" :record="detailRecord" :detail-state="[patternRecords, receiptSplitGroups]" :status-label="detailRecord?.statusLabel" :status-tone="detailRecord?.status" @return-list="returnToPatternList" @record-saved="syncDetailToList" @convert-split-bill="convertSplitBill" :tag-options="patternTagOptions" @supplement-saved="syncDetailSupplement" @preview-change="handleDetailPreviewChange" @locate-list="locateListTarget" @locate-msk="locateMskReview" />
         </section>
 
         <footer class="site-footer">

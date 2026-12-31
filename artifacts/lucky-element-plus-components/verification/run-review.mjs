@@ -24,6 +24,7 @@ const all = [
   'requirement-panel-position',
   'list-detail-record',
   'split-bill-conversion',
+  'merge-to-split',
   'list-location-columns',
   'list-detail-status',
   'list-fixed-columns',
@@ -42,7 +43,7 @@ const all = [
 ]
 const suites = {
   'pm-review': ['requirement-review-flow', 'requirement-locations', 'requirement-persistence', 'mail-extraction', 'requirement-panel-position'],
-  'bill-submit': ['list-detail-record', 'split-bill-conversion', 'detail-state-buttons', 'pre-review-agent', 'receipt-record-drafts'],
+  'bill-submit': ['list-detail-record', 'split-bill-conversion', 'merge-to-split', 'detail-state-buttons', 'pre-review-agent', 'receipt-record-drafts'],
   'design-system': ['foundation-guidelines', 'basic-controls-layout', 'showcase-conformance', 'design-system-acceptance', 'requirement-panel-position'],
 }
 const requested = process.argv.slice(2)
