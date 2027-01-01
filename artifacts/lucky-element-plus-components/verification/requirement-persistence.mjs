@@ -8,8 +8,8 @@ try {
   const page = await context.newPage()
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('migration-test-initialized')) {
-      sessionStorage.setItem('lucky-review-statuses', JSON.stringify({ customer: 'completed', merge: 'closed' }))
-      sessionStorage.setItem('lucky-review-priorities', JSON.stringify({ 'receipt-actions': 'P3' }))
+      sessionStorage.setItem('lucky-review-statuses-v2', JSON.stringify({ customer: 'completed', merge: 'closed' }))
+      sessionStorage.setItem('lucky-review-priorities-v2', JSON.stringify({ 'receipt-actions': 'P3' }))
       sessionStorage.setItem('migration-test-initialized', 'yes')
     }
   })
@@ -21,10 +21,11 @@ try {
     return target.getByRole('dialog', { name: '需求说明' })
   }
   let panel = await open(page)
-  assert.match(await panel.locator('[data-requirement-id="mail-extraction"] .review-requirements__status').innerText(), /进行中/, 'New requirements must not replace existing saved statuses')
-  assert.match(await panel.locator('[data-requirement-id="mail-extraction"] .review-requirements__priority').innerText(), /P2/)
-  const history = panel.getByRole('button', { name: '查看已完成 / 已关闭需求（2）', exact: true })
+  assert.match(await panel.locator('[data-requirement-id="mail-preview"] .review-requirements__status').innerText(), /进行中/)
+  const history = panel.getByRole('button', { name: '查看已完成 / 已关闭需求（20）', exact: true })
   await history.click()
+  assert.match(await panel.locator('[data-requirement-id="mail-extraction"] .review-requirements__status').innerText(), /已完成/)
+  assert.match(await panel.locator('[data-requirement-id="mail-extraction"] .review-requirements__priority').innerText(), /P2/)
   assert.match(await panel.locator('[data-requirement-id="customer"] .review-requirements__status').innerText(), /已完成/)
   assert.match(await panel.locator('[data-requirement-id="merge"] .review-requirements__status').innerText(), /已关闭/)
   assert.match(await panel.locator('[data-requirement-id="receipt-actions"] .review-requirements__priority').innerText(), /P3/)
@@ -40,7 +41,7 @@ try {
   await page.close()
   const reopened = await context.newPage()
   panel = await open(reopened)
-  await panel.getByRole('button', { name: '查看已完成 / 已关闭需求（2）', exact: true }).click()
+  await panel.getByRole('button', { name: '查看已完成 / 已关闭需求（20）', exact: true }).click()
   assert.match(await panel.locator('[data-requirement-id="customer"] .review-requirements__status').innerText(), /已关闭/)
   assert.match(await panel.locator('[data-requirement-id="merge"] .review-requirements__status').innerText(), /已关闭/)
   assert.match(await panel.locator('[data-requirement-id="receipt-actions"] .review-requirements__priority').innerText(), /P1/)

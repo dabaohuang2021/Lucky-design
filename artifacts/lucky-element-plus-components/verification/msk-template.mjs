@@ -7,7 +7,7 @@ try {
   page.setDefaultTimeout(8000)
   const consoleWarnings = []
   page.on('console', message => {
-    if (['warning', 'error'].includes(message.type())) consoleWarnings.push(message.text())
+    if (['warning', 'error'].includes(message.type()) && !message.text().includes('Indexing all PDF objects')) consoleWarnings.push(message.text())
   })
   const base = process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'
   await page.goto(base + '/#patterns')

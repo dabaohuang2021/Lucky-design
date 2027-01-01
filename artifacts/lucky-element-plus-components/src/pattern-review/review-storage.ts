@@ -1,5 +1,8 @@
 import { requirementItems } from './requirements'
 
+export const reviewPriorityStorageKey = 'lucky-review-priorities-v2'
+export const reviewStatusStorageKey = 'lucky-review-statuses-v2'
+
 const params = new URLSearchParams(location.search)
 const sharedId = params.get('review')
 export const sharedReview = sharedId === 'list' || requirementItems.some(item => item.id === sharedId)
@@ -15,8 +18,8 @@ if (settings) {
     if (priority) priorities[id] = priority
     if (status) statuses[id] = status
   }
-  snapshot.set('lucky-review-priorities', JSON.stringify(priorities))
-  snapshot.set('lucky-review-statuses', JSON.stringify(statuses))
+  snapshot.set(reviewPriorityStorageKey, JSON.stringify(priorities))
+  snapshot.set(reviewStatusStorageKey, JSON.stringify(statuses))
 }
 
 // Import previous tab-session settings once, without overwriting persistent choices.

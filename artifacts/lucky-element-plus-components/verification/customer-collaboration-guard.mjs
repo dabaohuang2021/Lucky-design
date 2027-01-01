@@ -11,6 +11,7 @@ try {
   const detail = page.locator('.bill-detail-preview')
   await detail.getByRole('button', { name: '演示说明' }).click()
   const panel = page.getByRole('dialog', { name: '需求说明' })
+  await panel.getByRole('button', { name: /查看已完成 \/ 已关闭需求/ }).click()
   await panel.locator('[data-requirement-id="collaboration"] .review-requirements__title').click()
   assert.match(await panel.innerText(), /当前提单无需客户协作补充资料/)
   await panel.getByRole('button', { name: '定位到复制链接' }).click()

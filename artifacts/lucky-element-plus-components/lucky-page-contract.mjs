@@ -187,8 +187,9 @@ const contract = fs.readFileSync(new URL('../lucky-homepage/generation-contract.
 const contractBlock = contract.split('```text')[1]?.split('```')[0]?.trim() ?? ''
 expect(contractBlock.length > 0, 'generation-contract.md must keep the copyable prompt block')
 const resolvedPromptBody = promptBody.replace('${elementPlusVersion}', elementPlusVersion)
+const normalizeNewlines = value => value.replace(/\r\n?/g, '\n')
 expect(
-  contractBlock === resolvedPromptBody.trim(),
+  normalizeNewlines(contractBlock) === normalizeNewlines(resolvedPromptBody.trim()),
   'Workbench AI prompt must stay identical to generation-contract.md §12.1',
 )
 

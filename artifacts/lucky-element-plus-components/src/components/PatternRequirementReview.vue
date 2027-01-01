@@ -6,7 +6,7 @@ import { LuckyButton, LuckyTag } from './index'
 import type { LuckyStatus } from './types'
 import LuckyFloatingFrame from './LuckyFloatingFrame.vue'
 import { requirementItems, type RequirementId, type RequirementPriority, type ReviewPage, type ReviewTarget } from '../pattern-review/requirements'
-import { readReviewStorage, writeReviewStorage } from '../pattern-review/review-storage'
+import { readReviewStorage, reviewPriorityStorageKey, writeReviewStorage } from '../pattern-review/review-storage'
 import RequirementLocationHighlight from '../pattern-review/RequirementLocationHighlight.vue'
 import { requirementStatuses, requirementStatusOptions, requirementStatusMeta, setRequirementStatus } from '../pattern-review/requirement-status'
 
@@ -16,16 +16,15 @@ type Priority = RequirementPriority
 const priorityOptions: Priority[] = ['P0', 'P1', 'P2', 'P3']
 const activeRequirement = computed(() => requirementItems.find(item => item.id === props.requirement)!)
 const priorityStatus: Record<Priority, LuckyStatus> = { P0: 'danger', P1: 'warning', P2: 'progress', P3: 'neutral' }
-const priorityKey = 'lucky-review-priorities'
 const priorities = ref(Object.fromEntries(requirementItems.map(item => [item.id, item.priority ?? 'P2'])) as Record<RequirementId, Priority>)
 try {
-  const saved = JSON.parse(readReviewStorage(priorityKey) || '{}') as Partial<Record<RequirementId, Priority>>
+  const saved = JSON.parse(readReviewStorage(reviewPriorityStorageKey) || '{}') as Partial<Record<RequirementId, Priority>>
   for (const item of requirementItems) if (saved[item.id] && priorityOptions.includes(saved[item.id]!)) priorities.value[item.id] = saved[item.id]!
 } catch { /* Start with default priorities if session storage is unavailable or invalid. */ }
 const sortedRequirements = computed(() => [...requirementItems].sort((a, b) => priorityOptions.indexOf(priorities.value[a.id]) - priorityOptions.indexOf(priorities.value[b.id])))
 function setPriority(id: RequirementId, priority: Priority) {
   priorities.value = { ...priorities.value, [id]: priority }
-  writeReviewStorage(priorityKey, JSON.stringify(priorities.value))
+  writeReviewStorage(reviewPriorityStorageKey, JSON.stringify(priorities.value))
 }
 const closedExpanded = ref(false)
 const requirementGroups = computed(() => [

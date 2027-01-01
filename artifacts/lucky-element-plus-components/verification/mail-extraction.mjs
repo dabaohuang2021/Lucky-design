@@ -7,6 +7,7 @@ try {
     await page.goto((process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175') + '/?review=list#pattern-detail')
     const detail = page.locator('.bill-detail-preview')
     const panel = page.locator('.review-panel')
+    await panel.getByRole('button', { name: /查看已完成 \/ 已关闭需求/ }).click()
     await panel.locator('[data-requirement-id="mail-extraction"] .review-requirements__title').click()
     await panel.getByRole('button', { name: /定位.*智能识别/ }).click()
     await detail.locator('[aria-label="智能识别"].review-location-highlight').waitFor()

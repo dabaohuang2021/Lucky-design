@@ -28,6 +28,17 @@ try {
   }
   await list.getByRole('button', { name: '视口预览', exact: true }).click()
   await list.getByRole('button', { name: '演示说明', exact: true }).click()
+  const initialHistory = panel.getByRole('button', { name: /查看已完成 \/ 已关闭需求/ })
+  if (await initialHistory.count()) await initialHistory.click()
+  const requirementIds = await rows.evaluateAll(items => items.map(item => item.dataset.requirementId))
+  await page.evaluate(ids => {
+    sessionStorage.setItem('lucky-review-statuses-v2', JSON.stringify(Object.fromEntries(ids.map(id => [id, 'in-progress']))))
+  }, requirementIds)
+  await page.reload({ waitUntil: 'networkidle' })
+  if (!(await panel.isVisible().catch(() => false))) {
+    await list.getByRole('button', { name: '视口预览', exact: true }).click()
+    await list.getByRole('button', { name: '演示说明', exact: true }).click()
+  }
   const originalOrder = await order()
   assert.ok(originalOrder.includes('receipt-tab-groups'), 'new status grouping requirement is present')
   for (const id of originalOrder) assert.equal((await status(id).innerText()).trim(), '进行中')
@@ -39,7 +50,7 @@ try {
   assert.equal(await history.getAttribute('aria-expanded'), 'false')
   await history.click()
   assert.equal(await history.getAttribute('aria-expanded'), 'true')
-  assert.deepEqual(await order(), [...originalOrder.filter(id => !['customer', 'merge'].includes(id)), 'customer', 'merge'])
+  assert.deepEqual(await order(), [...originalOrder.filter(id => !['customer', 'merge'].includes(id)), 'merge', 'customer'])
   assert.equal((await status('merge').innerText()).trim(), '已完成')
   await row('merge').locator('.review-requirements__priority').click()
   await page.locator('.review-priority-menu:visible').getByRole('menuitem', { name: 'P0', exact: true }).click()

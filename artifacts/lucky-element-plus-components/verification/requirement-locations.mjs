@@ -7,8 +7,8 @@ try {
   page.setDefaultTimeout(6000)
   await page.goto(`${process.env.REVIEW_BASE_URL ?? 'http://127.0.0.1:4175'}/#patterns`, { waitUntil: 'networkidle' })
   await page.evaluate(() => {
-    localStorage.setItem('lucky-review-priorities', JSON.stringify({ 'keyword-search': 'P0' }))
-    localStorage.setItem('lucky-review-statuses', JSON.stringify({ customer: 'completed', merge: 'closed' }))
+    localStorage.setItem('lucky-review-priorities-v2', JSON.stringify({ 'keyword-search': 'P0' }))
+    localStorage.setItem('lucky-review-statuses-v2', JSON.stringify({ customer: 'completed', merge: 'closed' }))
   })
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.copiedReview = text } } })
@@ -31,16 +31,21 @@ try {
   reviewer.setDefaultTimeout(6000)
   await reviewer.goto(listLink.href)
   const sharedPanel = reviewer.locator('.review-panel')
-  await sharedPanel.getByText('查看已完成 / 已关闭需求（2）').click()
+  await sharedPanel.getByText('查看已完成 / 已关闭需求（20）').click()
   const status = id => sharedPanel.locator('[data-requirement-id="' + id + '"] .review-requirements__status')
   assert.equal(await status('customer').innerText(), '已完成')
   assert.equal(await status('merge').innerText(), '已关闭')
   await status('merge').click()
   await reviewer.locator('.review-status-menu:visible').getByRole('menuitem', { name: '进行中' }).click()
   assert.equal(await status('merge').innerText(), '进行中')
-  assert.equal(await reviewer.evaluate(() => localStorage.getItem('lucky-review-statuses')), null)
+  assert.equal(await reviewer.evaluate(() => localStorage.getItem('lucky-review-statuses-v2')), null)
   await reviewer.close()
+  await panel.getByRole('button', { name: /查看已完成 \/ 已关闭需求/ }).click()
   const back = panel.getByRole('button', { name: '返回需求列表' })
+  const ensureHistoryExpanded = async () => {
+    const history = panel.getByRole('button', { name: /查看已完成 \/ 已关闭需求/ })
+    if (await history.count() && await history.getAttribute('aria-expanded') === 'false') await history.click()
+  }
   for (const [id, label, selector] of [
     ['review-share', '定位到分享演示', '.review-share'],
     ['keyword-search', '定位到搜索框', '.pattern-keyword-input'],
@@ -56,6 +61,7 @@ try {
     ['keyword-search', '返回列表定位到搜索框', '.pattern-keyword-input'],
     ['review-management', '定位到优先级与状态', '.review-requirements__priority'],
   ]) {
+    await ensureHistoryExpanded()
     await panel.locator(`[data-requirement-id="${id}"] .review-requirements__title`).click()
     await panel.getByRole('button', { name: label }).click()
     const target = page.locator(`${selector}.review-location-highlight`).first()
@@ -83,9 +89,12 @@ try {
       await guest.getByRole('button', { name: '定位到提单摘要' }).click()
       await guest.locator('.bill-detail-summary__items.review-location-highlight').waitFor()
       await guest.locator('.review-panel__title-back').filter({ hasText: '列表与详情信息对应' }).click()
+      const guestHistory = guest.getByRole('button', { name: /查看已完成 \/ 已关闭需求/ })
+      await guestHistory.waitFor()
+      assert.equal((await guestHistory.innerText()).trim(), '查看已完成 / 已关闭需求（20）')
+      await guestHistory.click()
       assert.equal(await guest.locator('[data-requirement-id="keyword-search"] .review-requirements__priority').innerText(), 'P0')
-      await guest.getByText('查看已完成 / 已关闭需求（2）').waitFor()
-      assert.equal(await guest.evaluate(() => localStorage.getItem('lucky-review-statuses')), null)
+      assert.equal(await guest.evaluate(() => localStorage.getItem('lucky-review-statuses-v2')), null)
       await guest.close()
     }
     await back.click()

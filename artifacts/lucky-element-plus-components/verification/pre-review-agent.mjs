@@ -20,6 +20,7 @@ try {
   await list.getByRole('button', { name: '视口预览', exact: true }).click()
   assert.equal(await agent.count(), 0)
   await list.getByRole('button', { name: '演示说明', exact: true }).click()
+  await review.getByRole('button', { name: /查看已完成 \/ 已关闭需求/ }).click()
   const requirement = review.getByRole('button', { name: '接单预审 Agent 助手', exact: true })
   await requirement.click()
   const returnToRequirements = review.getByRole('button', { name: '返回需求列表' })

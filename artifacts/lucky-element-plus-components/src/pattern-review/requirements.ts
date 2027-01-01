@@ -140,7 +140,7 @@ export const requirementItems: ReviewRequirement[] = [
   },
   {
     "id": "customer",
-    "priority": "P1",
+    "priority": "P2",
     "number": "01",
     "title": "客户多次提交补料资料",
     "sections": [
@@ -267,7 +267,7 @@ export const requirementItems: ReviewRequirement[] = [
   },
   {
     "id": "mail-preview",
-    "priority": "P3",
+    "priority": "P1",
     "number": "03",
     "title": "列表邮件详情预览样式",
     "sections": [

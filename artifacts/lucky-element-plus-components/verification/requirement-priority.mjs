@@ -17,18 +17,38 @@ try {
       priority: item.querySelector('.review-requirements__priority').textContent.trim(),
     })),
   )
+  const readGroupPriorities = (container, label) => container.locator(`[role="group"][aria-label="${label}"] .review-requirements__row`).evaluateAll(items =>
+    items.map(item => ({
+      id: item.getAttribute('data-requirement-id'),
+      priority: item.querySelector('.review-requirements__priority').textContent.trim(),
+    })),
+  )
   const expectedOrder = (items) => [...items].sort((a, b) =>
     priorityOrder.indexOf(a.priority) - priorityOrder.indexOf(b.priority),
   )
+  const history = panel.getByRole('button', { name: /查看已完成 \/ 已关闭需求/ })
+  const expandHistory = async container => {
+    const button = container.getByRole('button', { name: /查看已完成 \/ 已关闭需求/ })
+    if (await button.count() && await button.getAttribute('aria-expanded') === 'false') await button.click()
+  }
   const initial = await readPriorities(panel)
   assert.deepEqual(initial, expectedOrder(initial))
-  const defaults = new Map(initial.map(({ id, priority }) => [id, priority]))
+  assert.deepEqual(initial.map(({ id }) => id), ['merge', 'mail-preview', 'customer'])
   for (const [id, priority] of Object.entries({
-    'list-detail': 'P0', merge: 'P1', 'receipt-tab-groups': 'P2', 'mail-preview': 'P3',
+    merge: 'P1', 'mail-preview': 'P1', customer: 'P2',
+  })) assert.equal(initial.find(item => item.id === id)?.priority, priority, id)
+  await history.click()
+  const defaults = new Map((await readPriorities(panel)).map(({ id, priority }) => [id, priority]))
+  for (const [id, priority] of Object.entries({
+    'list-detail': 'P0', merge: 'P1', 'receipt-tab-groups': 'P2', 'mail-preview': 'P1', customer: 'P2',
   })) assert.equal(defaults.get(id), priority, id)
   const assertPriorities = async (container, changes) => {
+    await expandHistory(container)
     const actual = await readPriorities(container)
-    assert.deepEqual(actual, expectedOrder(actual))
+    for (const label of ['当前需求', '已完成 / 已关闭需求']) {
+      const group = await readGroupPriorities(container, label)
+      assert.deepEqual(group, expectedOrder(group), `${label} stays sorted by priority`)
+    }
     assert.deepEqual(
       Object.fromEntries(actual.map(({ id, priority }) => [id, priority])),
       { ...Object.fromEntries(defaults), ...changes },

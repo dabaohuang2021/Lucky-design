@@ -29,6 +29,7 @@ try {
   assert.equal(await form.locator('.is-modified').count(), 0)
   assert.match(await draft.inputValue(), /Lucky Logistics Co.，Ltd. 深圳/)
   assert.match(await draft.inputValue(), /Export {3}Operations/)
+  await dialog.locator('.el-form-item__error').waitFor()
   const inlineParty = form.locator('.bill-party-field').first()
   assert.equal(await inlineParty.locator('textarea').inputValue(), await draft.inputValue())
   for (const selector of ['.el-form-item__error', '.bill-long-text-line-number', '.bill-long-text-line-length', '.bill-long-text-count', '.bill-long-text-mirror .invalid']) {
